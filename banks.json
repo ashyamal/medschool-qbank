@@ -1,3 +1,14 @@
 [
-  {"id":"block3","title":"Block 3 Final Review","subtitle":"Cardiovascular, respiratory and renal","path":"banks/block3/"}
+  {
+    "id": "block3",
+    "title": "Block 3 Final Review",
+    "subtitle": "Cardiovascular, respiratory and renal",
+    "path": "banks/block3/",
+    "links": [
+      {
+        "label": "Lecture explanations & study files (Google Drive)",
+        "url": "https://drive.google.com/drive/folders/1fSpu3z3kvpWAkzNF34HIxipQHITTg32L"
+      }
+    ]
+  }
 ]
