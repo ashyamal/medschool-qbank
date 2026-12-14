@@ -199,6 +199,7 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .gtag{color:var(--acc);font-weight:600}
 .togbtn[aria-pressed=true]{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:600}
 .pp{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;cursor:pointer}.pp input{margin-top:5px;width:18px;height:18px}
+.nfig{margin:14px 0 18px;max-width:640px}.nfig img{display:block;max-width:100%;max-height:420px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:zoom-in}.nfig figcaption{color:var(--mute);font-size:13px;margin-top:6px}
 .pop{animation:popin .5s ease-out both}@keyframes popin{from{opacity:0}}
 .lgb{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;border-radius:999px;font-size:13px}.lgb[aria-pressed=false]{opacity:.45;text-decoration:line-through}.lgb i{display:inline-block;width:10px;height:10px;border-radius:50%}
 .radar text{font-size:11px}
@@ -435,7 +436,7 @@ function noteHTML(c,pre){const secs=D.notes[c]||[];const n=Q.filter(q=>q.T===c).
   return `<p class="hint">Week ${LEC[c].w} · ${esc(c)}</p><h2>${esc(LEC[c].nt)}</h2>
   <div class="secbar"><button class="pri" data-pl="${esc(c)}">Practice all ${n} questions</button>${secs.length>1?`<span>Jump to:</span>${secs.map((s,i)=>`<button class="link" data-jump="${pre}-${i}">${esc(s.h)}</button>`).join('')}`:''}</div>
   ${(()=>{const ids=Object.keys(st.nt||{}).map(Number).filter(id=>Q[id]&&Q[id].T===c&&myNote(id));return ids.length?`<h3>Your notes for this lecture (${ids.length})</h3>${noteCards(ids)}`:''})()}
-  ${secs.map((s,i)=>{const k=secQs(c,i).length;return `<h3 id="${pre}-${i}">${esc(s.h)}</h3>${k?`<button class="link" data-ps="${esc(c)}|${i}">Practice ${k} linked question${k>1?'s':''}</button>`:''}${md(s.md)}`}).join('')}`}
+  ${secs.map((s,i)=>{const k=secQs(c,i).length;return `<h3 id="${pre}-${i}">${esc(s.h)}</h3>${k?`<button class="link" data-ps="${esc(c)}|${i}">Practice ${k} linked question${k>1?'s':''}</button>`:''}${md(s.md)}${(s.im||[]).map(m=>`<figure class="nfig"><img src="img/${esc(m.f)}.jpg" alt="${esc(m.c)}" loading="lazy" decoding="async" data-zoom="1"><figcaption>${esc(m.c)} · tap to enlarge</figcaption></figure>`).join('')}`}).join('')}`}
 
 /* ---------- views ---------- */
 const VIEWS=['practice','quiz','results','notes','progress','drugs','flash'];
@@ -1069,6 +1070,7 @@ document.addEventListener('click',e=>{const d=e.target.closest('[data-ndel],[dat
   if(d.dataset.pq){closeDrawer();startSession([+d.dataset.pq],'note')}});$('labsx').onclick=closeLabs;
 $('qimga').addEventListener('click',e=>{e.preventDefault();$('lbimg').src=$('qimg').src;$('lb').hidden=false;$('lbx').hidden=false;$('lb').classList.remove('z')});
 $('lbimg').onclick=e=>{e.stopPropagation();$('lb').classList.toggle('z')};
+document.addEventListener('click',e=>{const im=e.target.closest('img[data-zoom]');if(!im)return;$('lbimg').src=im.src;$('lb').hidden=false;$('lbx').hidden=false;$('lb').classList.remove('z')});
 const closeLb=()=>{$('lb').hidden=true;$('lbx').hidden=true};$('lb').onclick=closeLb;$('lbx').onclick=closeLb;$('next').onclick=()=>move(1);$('end').onclick=finish;
 $('flag').onclick=()=>{const id=st.ses.ids[st.ses.i];const k=st.f.indexOf(id);k<0?st.f.push(id):st.f.splice(k,1);save();renderQ()};
 $('d-close').onclick=closeDrawer;$('d-open').onclick=()=>{const c=$('drawer').dataset.c;closeDrawer();view='notes';curNote=c;location.hash='notes';renderNotes()};
