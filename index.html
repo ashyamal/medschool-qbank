@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Question Banks</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#14110f,#ecebe8);--mute:light-dark(#5d5a55,#a5a29c);--line:light-dark(#e4e2dd,#2c2e33);--panel:light-dark(#f6f5f2,#1b1d21);--acc:light-dark(#1d2bd8,#8f99ff);--accbg:light-dark(#eceefe,#1e2140);--ok:light-dark(#1f7a45,#5cc98a)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:48px max(5vw,16px) 80px}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.15}
+h1{font-size:clamp(34px,5vw,52px);margin:0 0 8px}
+.lede{color:var(--mute);margin:0 0 28px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:28px;font-size:14px;color:var(--mute)}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 16px;font:inherit}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.link{border:0;background:none;color:var(--acc);text-decoration:underline;min-height:32px;padding:0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+a.card{display:block;border:1px solid var(--line);border-radius:16px;padding:22px;text-decoration:none;color:inherit;background:var(--bg);transition:border-color .15s}
+a.card:hover{border-color:var(--acc)}
+a.card h2{font-size:26px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 14px}
+.meter{height:8px;border-radius:4px;background:var(--panel);overflow:hidden}.meter i{display:block;height:100%;background:var(--ok)}
+.n{font-size:14px;color:var(--mute);margin-top:8px}
+.soon{border:1px dashed var(--line);border-radius:16px;padding:22px;color:var(--mute)}
+.err{color:#c0392b;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><span id="who">Checking sign-in…</span><span id="act"></span></div>
+<h1>Question banks</h1>
+<p class="lede">Pick a bank to study. Your progress in each one is saved to your account and follows you to any device.</p>
+<p class="err" id="err" role="alert"></p>
+<div class="grid" id="banks"></div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="assets/firebase-config.js"></script>
+<script src="assets/cloud.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function counts(u,banks){const out={};if(!u||!Cloud.ok)return out;
+  await Promise.all(banks.map(async b=>{try{const sn=await Cloud.db.doc('users/'+u.uid+'/progress/'+b.id).get();
+    if(sn.exists){const st=JSON.parse(sn.data().s||'{}');out[b.id]=Object.keys(st.h||{}).length}}catch(e){}}));return out}
+(async()=>{
+  let banks=[];try{banks=await (await fetch('banks.json',{cache:'no-cache'})).json()}catch(e){$('err').textContent='Could not load the list of banks.'}
+  const u=await Cloud.currentUser();
+  if(!Cloud.ok){$('who').textContent='Cloud saving is not set up yet: progress is saved in this browser only.'}
+  else if(u){$('who').innerHTML='Signed in as <b>'+esc(u.label)+'</b>';$('act').innerHTML='<button class="link" id="so">Sign out</button>';
+    $('so').onclick=async()=>{await Cloud.signOut();location.reload()}}
+  else{$('who').textContent='Not signed in';$('act').innerHTML='<button class="pri" id="si">Sign in with GitHub</button>';
+    $('si').onclick=async()=>{try{await Cloud.signIn();location.reload()}catch(e){$('err').textContent=Cloud.why(e)}}}
+  const c=await counts(u,banks);
+  $('banks').innerHTML=banks.map(b=>{const n=c[b.id];return `<a class="card" href="${esc(b.path)}"><h2>${esc(b.title)}</h2><p class="sub">${esc(b.subtitle||'')}</p>
+    ${n!=null?`<div class="n">${n} questions answered</div>`:`<div class="n">Not started</div>`}</a>`}).join('')+
+    '<div class="soon">More banks will appear here as they are added.</div>';
+})();
+</script>
+</body>
+</html>
