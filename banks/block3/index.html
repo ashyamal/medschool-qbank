@@ -344,6 +344,7 @@ function merge(a,b){const o=Object.assign(blank(),a);o.h=Object.assign({},a.h||{
   for(const [k,v] of Object.entries(b.h||{}))if(!o.h[k]||(v.t||0)>(o.h[k].t||0))o.h[k]=v;
   for(const [k,v] of Object.entries(b.dh||{}))if(!o.dh[k]||(v.t||0)>(o.dh[k].t||0))o.dh[k]=v;
   {const seen=new Set(),L=[];for(const e of [...(a.log||[]),...(b.log||[])]){const k=e[0]+'|'+e[2];if(!seen.has(k)){seen.add(k);L.push(e)}}L.sort((x,y)=>x[2]-y[2]);o.log=L}
+  o.pl=Object.assign({},a.pl||{});for(const [k,v] of Object.entries(b.pl||{}))if(!o.pl[k]||(v.t||0)>(o.pl[k].t||0))o.pl[k]=v;
   o.opt=Object.assign({},b.opt||{},a.opt||{});o.nt=Object.assign({},a.nt||{});for(const [k,v] of Object.entries(b.nt||{}))if(!o.nt[k]||(v.t||0)>(o.nt[k].t||0))o.nt[k]=v;
   o.f=[...new Set([...(a.f||[]),...(b.f||[])])];o.ptr=Math.max(a.ptr||0,b.ptr||0);return o}
 async function pushRemote(){if(!DOCREF)return;if(writing){pending=true;return}writing=true;
@@ -554,27 +555,45 @@ function myNotesHTML(){const fl=(($('nq')||{}).value||'').toLowerCase();
   return `<p class="hint">Your notes</p><h2>My notes</h2><p class="hint">Notes you've written while doing questions, grouped by lecture. Edit them here; changes save automatically and sync to your other devices.</p>
   ${ids.length?`<div class="secbar"><button id="ncopy" type="button">Copy all notes</button><span id="ncopym"></span></div><textarea id="ncopyt" hidden readonly rows="8" style="width:100%;margin-top:8px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink)">${esc(all)}</textarea>`+order.map(c=>`<h3>${esc(lt(c))}</h3>${noteCards(by[c])}`).join(''):`<p>${fl?'No notes match your search.':'No notes yet. While doing questions, tap <b>Note</b> at the top of a question to write one.'}</p>`}`}
 
-/* ---------- pearls flash review ---------- */
+/* ---------- pearls flash review (progress saved in st.pl: {qid:{s:1 seen, g:1 got it, f:1 flagged, t}}) ---------- */
 let FL=null;
-function startFlash(){const seen=new Set(),cards=[];
-  const qs=Q.filter(q=>q&&cfg.weeks.has(q.w)&&(!cfg.lects.size||cfg.lects.has(q.T))&&tok(q)).sort((a,b)=>(POS[a.id]??0)-(POS[b.id]??0));
-  const lo={};D.lects.forEach((l,i)=>lo[l.c]=i);qs.sort((a,b)=>(lo[a.T]-lo[b.T])||(a.s-b.s));
-  for(const q of qs){const k=q.p.trim().toLowerCase();if(!q.p||seen.has(k))continue;seen.add(k);cards.push(q.id)}
-  if(!cards.length)return;FL={deck:cards,i:0,shown:false,ok:0,again:0,shuffled:false};view='flash';show('flash');renderFlash()}
-function renderFlash(){const F=FL,box=$('flash');if(!F){view='practice';show('practice');return}
-  if(F.i>=F.deck.length){box.innerHTML=`<h2 style="font-size:clamp(28px,4vw,40px)">Pearls review done</h2><p>${F.ok} pearl${F.ok===1?'':'s'} marked “Got it”; ${F.again} repeat${F.again===1?'':'s'} along the way.</p><div class="go"><button class="pri" data-go="practice">Back to Practice</button><button id="fcagain2" type="button">Go through again</button></div>`;
-    $('fcagain2').onclick=()=>{F.deck=[...new Set(F.deck)];F.i=0;F.ok=0;F.again=0;F.shown=false;renderFlash()};return}
-  const q=Q[F.deck[F.i]];const left=F.deck.length-F.i;
-  box.innerHTML=`<div class="qtop"><span class="meta">Pearl ${F.i+1} of ${F.deck.length} · ${esc(lt(q.T))}</span><button id="fcshuf" type="button">${F.shuffled?'Shuffled':'Shuffle'}</button><button data-go="practice">End</button></div>
+function pearlCards(){const seen=new Set(),cards=[];const lo={};D.lects.forEach((l,i)=>lo[l.c]=i);
+  const byY=st.opt&&st.opt.plord==='yield';const qs=Q.filter(q=>q&&q.p&&cfg.weeks.has(q.w)&&(!cfg.lects.size||cfg.lects.has(q.T))&&tok(q)).sort(byY?(a,b)=>(POS[a.id]??1e9)-(POS[b.id]??1e9):(a,b)=>(lo[a.T]-lo[b.T])||(a.s-b.s)||(a.id-b.id));
+  for(const q of qs){const k=q.p.trim().toLowerCase();if(seen.has(k))continue;seen.add(k);cards.push(q.id)}return cards}
+const PL=id=>(st.pl||{})[id]||{};
+function setPL(id,o){st.pl=st.pl||{};st.pl[id]=Object.assign({},st.pl[id],o,{t:Date.now()});save()}
+function startFlash(){FL=null;view='flash';show('flash');flashHome()}
+function flashHome(){const box=$('flash'),cards=pearlCards();
+  const unseen=cards.filter(id=>!PL(id).s),flag=cards.filter(id=>PL(id).f),seenN=cards.length-unseen.length;
+  const scope=(cfg.lects.size||cfg.tops.size||KWG.length||cfg.weeks.size<WEEKS.length)?'for the weeks, lectures, subtopics or search you chose':'across the whole bank';
+  box.innerHTML=`<h2 style="font-size:clamp(28px,4vw,40px);margin:0 0 6px">Pearls flash review</h2>
+  <p class="lede" style="margin-bottom:14px">${cards.length} pearls ${scope}. Your place is saved, so you can work through every pearl once across several sittings, then come back to the ones you flagged.</p>
+  <div class="kpis" style="margin-bottom:18px"><div class="kpi"><b>${seenN}/${cards.length}</b><span>pearls seen</span></div><div class="kpi"><b>${unseen.length}</b><span>not seen yet</span></div><div class="kpi"><b>${flag.length}</b><span>flagged to review</span></div></div>
+  <div class="vctl"><span class="hint" style="margin:0">Order:</span><div class="seg"><button type="button" data-plo="lec" aria-pressed="${!(st.opt&&st.opt.plord==='yield')}">Lecture by lecture</button><button type="button" data-plo="yield" aria-pressed="${!!(st.opt&&st.opt.plord==='yield')}">Highest yield first</button></div></div>
+  <div class="go" style="margin-top:0"><button class="pri" data-fk="new" ${unseen.length?'':'disabled'}>${seenN?'Continue':'Start'}: ${unseen.length} new pearl${unseen.length===1?'':'s'}</button>
+  <button data-fk="flag" ${flag.length?'':'disabled'}>Review ${flag.length} flagged</button><button data-fk="all" ${cards.length?'':'disabled'}>All ${cards.length}</button><button data-go="practice">Back</button></div>
+  <p class="hint">“Review again” flags a pearl and also brings it back a few cards later in this sitting; “Got it” clears its flag. Use ⚑ on a card to flag it without repeating it now.${seenN?' <button class="link" id="plreset" type="button">Reset pearl progress</button>':''}</p>`;
+  box.querySelectorAll('[data-plo]').forEach(b=>b.onclick=()=>{st.opt=Object.assign({},st.opt,{plord:b.dataset.plo});save();flashHome()});
+  box.querySelectorAll('[data-fk]').forEach(b=>b.onclick=()=>{const k=b.dataset.fk;startDeck(k==='new'?unseen:k==='flag'?flag:cards,k)});
+  const r=$('plreset');if(r)r.onclick=()=>{if(r.dataset.arm){for(const id of cards)if(st.pl)delete st.pl[id];save();flashHome()}else{r.dataset.arm=1;r.textContent='Tap again to reset seen/flagged for these pearls'}}}
+function startDeck(ids,kind){if(!ids.length)return;FL={deck:ids.slice(),i:0,shown:false,ok:0,again:0,shuffled:false,kind};renderFlash()}
+function renderFlash(){const F=FL,box=$('flash');if(!F){flashHome();return}
+  if(F.i>=F.deck.length){F.key=null;const cards=pearlCards(),un=cards.filter(id=>!PL(id).s).length,fl=cards.filter(id=>PL(id).f).length;
+    box.innerHTML=`<h2 style="font-size:clamp(28px,4vw,40px)">Done with this set</h2><p>${F.ok} “Got it”, ${F.again} “Review again”. ${un?`${un} pearl${un===1?'':'s'} still not seen.`:'You have now seen every pearl in this set.'} ${fl?`${fl} flagged for next time.`:''}</p><div class="go"><button class="pri" id="fchome" type="button">Pearls menu</button><button data-go="practice">Back to Practice</button></div>`;
+    $('fchome').onclick=()=>{FL=null;flashHome()};return}
+  const id=F.deck[F.i],q=Q[id],pl=PL(id);
+  box.innerHTML=`<div class="qtop"><span class="meta">Pearl ${F.i+1} of ${F.deck.length} · ${esc(lt(q.T))}${pl.f?' · <b style="color:#b07d00">⚑ flagged</b>':''}</span><button id="fcflag" type="button" aria-pressed="${!!pl.f}" class="flag">${pl.f?'⚑ Flagged':'⚑ Flag'}</button><button id="fcshuf" type="button">${F.shuffled?'Shuffled':'Shuffle'}</button><button id="fcend" type="button">End</button></div>
   <div class="prog"><i style="width:${pct(F.i,F.deck.length)}%"></i></div>
   <div class="fc"><p class="hint" style="margin:0">Topic</p><p class="k">${esc(q.K)}</p>${F.shown?`<p class="pl">${esc(q.p)}</p><p style="margin:0"><button class="link" data-note="${esc(q.T)}|${q.s}">Read the notes</button> <button class="link" data-pq="${q.id}">Try the question</button></p>`:'<p class="hint" style="margin:0">Recall the key point, then reveal it.</p>'}</div>
   <div class="fcbtns">${F.shown?'<button id="fcno" type="button">Review again</button><button class="pri" id="fcyes" type="button">Got it</button>':'<button class="pri" id="fcshow" type="button">Show pearl</button>'}</div>
-  <p class="kbd">Keys: Space to reveal, → or Y for “Got it”, ← or N for “Review again”.</p>`;
-  const nx=good=>{if(good)F.ok++;else{F.again++;F.deck.splice(Math.min(F.deck.length,F.i+1+4),0,F.deck[F.i])}F.i++;F.shown=false;renderFlash()};
-  if($('fcshow'))$('fcshow').onclick=()=>{F.shown=true;renderFlash()};
+  <p class="kbd">Keys: Space to reveal, → or Y for “Got it”, ← or N for “Review again”, F to flag.</p>`;
+  const nx=good=>{if(good){F.ok++;setPL(id,{s:1,g:1,f:0})}else{F.again++;setPL(id,{s:1,f:1});if(F.deck.slice(F.i+1).indexOf(id)<0)F.deck.splice(Math.min(F.deck.length,F.i+1+4),0,id)}F.i++;F.shown=false;renderFlash()};
+  if($('fcshow'))$('fcshow').onclick=()=>{F.shown=true;setPL(id,{s:1});renderFlash()};
   if($('fcyes'))$('fcyes').onclick=()=>nx(true);if($('fcno'))$('fcno').onclick=()=>nx(false);
+  $('fcflag').onclick=()=>{setPL(id,{f:PL(id).f?0:1});renderFlash()};
+  $('fcend').onclick=()=>{FL=null;flashHome()};
   $('fcshuf').onclick=()=>{const rest=shuffle(F.deck.slice(F.i));F.deck=F.deck.slice(0,F.i).concat(rest);F.shuffled=true;F.shown=false;renderFlash()};
-  F.key=k=>{if(!F.shown&&(k===' '||k==='enter')){F.shown=true;renderFlash();return true}if(F.shown&&(k==='arrowright'||k==='y'))return nx(true),true;if(F.shown&&(k==='arrowleft'||k==='n'))return nx(false),true;return false}}
+  F.key=k=>{if(k==='f'){$('fcflag').click();return true}if(!F.shown&&(k===' '||k==='enter')){$('fcshow').click();return true}if(F.shown&&(k==='arrowright'||k==='y'))return nx(true),true;if(F.shown&&(k==='arrowleft'||k==='n'))return nx(false),true;return false}}
 
 /* ---------- quiz ---------- */
 function startSession(ids,mode){if(!ids.length)return;
@@ -903,7 +922,7 @@ function renderProgress(){const s=stats();
   <h3 style="font-size:22px;margin-top:28px">Start over</h3><p class="hint">Clears your question-bank answers and flags on every device (the drug quiz keeps its own history).</p><button id="reset">${resetArm?'Click again to confirm reset':'Reset progress'}</button></div></div>`+boardHTML();
   xferWire();$('repload').onclick=loadReports;wireOT();wireBoard();
   const pmb=$('pm');if(pmb)pmb.onclick=()=>startSession(shuffle(missed.slice()),'missed');
-  $('reset').onclick=()=>{if(!resetArm){resetArm=true;renderProgress();return}resetArm=false;st={h:{},f:[],ptr:0,ses:null,dh:st.dh,dses:st.dses,nt:st.nt,log:st.log,opt:st.opt};lsSet(LKEY(AUTH.uid),JSON.stringify(st));clearTimeout(wTimer);wTimer=null;pushRemote();renderProgress()}}
+  $('reset').onclick=()=>{if(!resetArm){resetArm=true;renderProgress();return}resetArm=false;st={h:{},f:[],ptr:0,ses:null,dh:st.dh,dses:st.dses,nt:st.nt,log:st.log,opt:st.opt,pl:st.pl};lsSet(LKEY(AUTH.uid),JSON.stringify(st));clearTimeout(wTimer);wTimer=null;pushRemote();renderProgress()}}
 
 
 /* ---------- drug quiz ---------- */
