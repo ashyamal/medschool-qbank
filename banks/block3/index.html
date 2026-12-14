@@ -44,7 +44,7 @@ main{max-width:1240px;margin:auto;padding:24px max(4vw,14px) 80px}
 <style>
 .who{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
 .who b{color:var(--ink)}
-.meta .score{color:var(--ink);font-weight:600}
+.meta .qscore{color:var(--ink);font-weight:600}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--mute);display:inline-block}
 .dot.on{background:var(--ok)}.dot.off{background:var(--bad)}
 #gate{max-width:460px;margin:8vh auto 0}
@@ -138,16 +138,48 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .flag[aria-pressed=true]{background:#f7e9b6;border-color:#d9b84a;color:#5a4300}
 .qimg{margin:0 0 20px}.qimg img{display:block;max-width:100%;max-height:62vh;border-radius:12px;border:1px solid var(--line);background:var(--panel)}.qimg figcaption{color:var(--mute);font-size:13px;margin-top:6px}
 .kbd{color:var(--mute);font-size:13px;margin-top:14px}
+.orow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;align-items:stretch}
+.stk{padding:0;min-width:44px;border-radius:12px;color:var(--mute);font-size:18px}
+.stk[aria-pressed=true]{background:var(--panel);color:var(--ink)}
+.opt.struck>span:last-child{text-decoration:line-through;opacity:.45}
+.stem mark{background:#ffe680;color:#14110f;border-radius:3px;padding:0 1px;cursor:pointer}
+#hlbtn{position:fixed;z-index:30;min-height:40px;box-shadow:0 6px 20px rgb(0 0 0/.2)}
+.qtools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.qtools button{min-height:40px;font-size:14px}
+.guess[aria-pressed=true]{background:#f7e9b6;border-color:#d9b84a;color:#5a4300}
+.rep{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+.rep select,.rep textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);font:inherit;margin:6px 0}
+.labs table{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 18px}
+.labs td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+.labs td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.labs h3{font-size:20px;margin:18px 0 4px}
+#lb[hidden],#lbx[hidden],#hlbtn[hidden]{display:none!important}
+#lb{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.92);overflow:auto;display:grid;place-items:center}
+#lb img{max-width:100vw;max-height:100vh;cursor:zoom-in;touch-action:pinch-zoom}
+#lb.z{place-items:start}#lb.z img{max-width:none;max-height:none;width:220vw;cursor:zoom-out}
+#lbx{position:fixed;top:10px;right:10px;z-index:41;background:#fff;color:#000}
+@media(max-width:600px){
+ .hd{gap:6px;padding:6px 12px}.hd h1{font-size:18px}nav{flex-wrap:wrap}nav a{padding:0 10px;min-height:40px}
+ .who{width:100%;font-size:13px}
+ main{padding:14px 12px 90px}
+ .qtop{gap:6px}.qtop .meta{flex-basis:100%;order:-1}.qtop button{min-height:40px;padding:0 12px;font-size:14px}
+ .qnav{position:sticky;bottom:0;background:var(--bg);margin:18px -12px 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:4}
+ .qnav button{flex:1}
+ .kbd{display:none}
+ .stem{font-size:19px}
+ .opt{padding:12px}
+ .card{padding:16px;border-radius:14px}
+}
 </style>
 <section id="v-quiz" hidden><div class="qwrap">
-<div class="qtop"><span class="meta" id="qmeta"></span><button class="flag" id="flag" aria-pressed="false">Flag</button><button id="end">Finish</button></div>
+<div class="qtop"><span class="meta" id="qmeta"></span><button id="labsb" type="button">Lab values</button><button class="flag" id="flag" aria-pressed="false">Flag</button><button id="end">Finish</button></div>
 <div class="prog"><i id="qbar"></i></div>
 <p class="stem" id="stem"></p>
-<figure class="qimg" id="qfig" hidden><a id="qimga" target="_blank" rel="noopener"><img id="qimg" alt="" decoding="async"></a><figcaption>Image from your lecture slides · tap to open full size</figcaption></figure>
+<figure class="qimg" id="qfig" hidden><a id="qimga" target="_blank" rel="noopener"><img id="qimg" alt="" decoding="async"></a><figcaption>Tap the image to enlarge</figcaption></figure>
 <ol class="opts" id="opts"></ol>
 <div id="fb" class="fb" aria-live="polite" hidden></div>
 <div class="qnav"><button id="prev">Previous</button><button class="pri" id="next">Next</button></div>
-<p class="kbd">Keys: A–E or 1–5 to answer, Enter or → for next, ← for previous, F to flag, N for notes.</p>
+<p class="kbd">Keys: A–E or 1–5 to answer, Enter or → for next, ← for previous, F to flag, G for "I guessed", L for lab values, N for notes. Right-click a choice (or tap ✕) to cross it out; select words in the question to highlight them.</p>
 </div></section>
 
 <style>
@@ -163,6 +195,9 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .tag{display:inline-block;font-size:13px;border-radius:999px;padding:1px 9px;margin-right:6px}
 .tag.ok{background:var(--okbg);color:var(--ok)}.tag.no{background:var(--badbg);color:var(--bad)}
 </style>
+<button id="hlbtn" type="button" hidden>Highlight</button>
+<div id="lb" hidden><img id="lbimg" alt="Enlarged question image"></div><button id="lbx" type="button" hidden>Close</button>
+<div class="drawer labs" id="labs" role="dialog" aria-modal="true" aria-label="Lab values" hidden><div class="dtop"><button id="labsx">Close</button></div><div id="labsbody"></div></div>
 <section id="v-results" hidden><div class="qwrap res" id="res"></div></section>
 
 <style>
@@ -283,8 +318,8 @@ const cfg={mode:'order',weeks:new Set(),lects:new Set(),tops:new Set()};
 const TOPS=['Anatomy','Radiology','Embryology','Histology','Pathology','Images','Pharmacology','Physiology','Pediatrics','Genetics','ECG & imaging','ECG strips','Labs & tests','Management'];
 const tok=q=>!cfg.tops.size||q.tp.some(t=>cfg.tops.has(t));
 const orderLeft=()=>ORDER.filter(id=>!st.h[id]&&tok(Q[id]));
-const MODES=[['order','Study order'],['random','Random mix'],['missed','Missed'],['flagged','Flagged'],['unseen','Unseen']];
-const MHINT={order:'Works through one fixed sequence, skipping anything you have already answered: the first 400 questions cover weeks 1–6 only, and weeks 8–9 are spread evenly after that.',random:'A fresh mix from the weeks and lectures you choose, with every week weighted equally. Unseen and previously missed questions come first.',missed:'Questions whose most recent attempt was wrong, balanced across weeks.',flagged:'Questions you flagged.',unseen:'Questions you have never answered, balanced across weeks.'};
+const MODES=[['order','Study order'],['review','Review due'],['random','Random mix'],['missed','Missed'],['flagged','Flagged'],['unseen','Unseen']];
+const MHINT={review:'Spaced review: a question you miss (or mark as a guess) comes back 1 day later; get it right and it comes back 3 days after that; get it right again and it leaves the review list. Only questions that are due today are shown.',order:'Works through one fixed sequence, skipping anything you have already answered: the first 400 questions cover weeks 1–6 only, and weeks 8–9 are spread evenly after that.',random:'A fresh mix from the weeks and lectures you choose, with every week weighted equally. Unseen and previously missed questions come first.',missed:'Questions whose most recent attempt was wrong, balanced across weeks.',flagged:'Questions you flagged.',unseen:'Questions you have never answered, balanced across weeks.'};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pct=(a,b)=>b?Math.round(100*a/b):0;
 const lt=c=>LEC[c]?c+' · '+LEC[c].t:c;
@@ -326,6 +361,7 @@ let view='practice';
 /* ---------- setup ---------- */
 function pool(){let p=Q.filter(q=>cfg.weeks.has(q.w)&&(!cfg.lects.size||cfg.lects.has(q.T))&&tok(q));
   if(cfg.mode==='missed')p=p.filter(q=>st.h[q.id]&&!st.h[q.id].c);
+  if(cfg.mode==='review')p=p.filter(q=>isDue(q.id));
   if(cfg.mode==='flagged')p=p.filter(q=>st.f.includes(q.id));
   if(cfg.mode==='unseen')p=p.filter(q=>!st.h[q.id]);return p}
 function balanced(p,n){const by={};for(const q of p)(by[q.w]=by[q.w]||[]).push(q);
@@ -335,7 +371,7 @@ function balanced(p,n){const by={};for(const q of p)(by[q.w]=by[q.w]||[]).push(q
   while(out.length<n&&ws.some(w=>by[w].length))for(const w of ws){if(out.length>=n)break;if(by[w].length)out.push(by[w].shift().id)}
   return shuffle(out)}
 function renderSetup(){
-  $('modes').innerHTML=MODES.map(([k,l])=>`<button data-m="${k}" aria-pressed="${cfg.mode===k}">${l}</button>`).join('');
+  $('modes').innerHTML=MODES.map(([k,l])=>`<button data-m="${k}" aria-pressed="${cfg.mode===k}">${l}${k==='review'?` (${dueCount()})`:''}</button>`).join('');
   $('mode-h').textContent=MHINT[cfg.mode];$('filters').hidden=cfg.mode==='order';
   $('presets').innerHTML=[10,25,50,100].map(n=>`<button data-n="${n}" aria-pressed="${+$('cnt').value===n}">${n}</button>`).join('');
   $('weeks').innerHTML=WEEKS.map(w=>`<button data-w="${w}" aria-pressed="${cfg.weeks.has(w)}">Week ${w}</button>`).join('');
@@ -352,8 +388,62 @@ function weekRows(){return WEEKS.map(w=>{const qs=Q.filter(q=>q.w===w);const see
   return `<div class="bar"><span>${esc(D.weeks[w])}</span><span class="n">${seen.length}/${qs.length}</span><span class="tr" title="${pct(ok,seen.length)}% correct"><i style="width:${pct(ok,qs.length)}%;background:var(--ok)"></i><i style="width:${pct(seen.length-ok,qs.length)}%;background:var(--bad)"></i></span></div>`}).join('')}
 function renderSide(){const s=stats();
   $('side').innerHTML=`<h3 style="font-size:24px;margin:0 0 4px">Your progress</h3><p class="hint" style="margin:0 0 10px">${DOCREF?`Saved to your account, so it follows you to any device where you sign in.`:`Saved in this browser only.`}</p>
-  <div class="stat"><div><b>${s.seen}</b><span>of ${NQ} answered</span></div><div><b>${s.seen?pct(s.ok,s.seen)+'%':'—'}</b><span>correct on latest try</span></div><div><b>${st.f.length}</b><span>flagged</span></div></div>
+  <div class="stat"><div><b>${s.seen}</b><span>of ${NQ} answered</span></div><div><b>${s.seen?pct(s.ok,s.seen)+'%':'—'}</b><span>correct on latest try</span></div><div><b>${st.f.length}</b><span>flagged</span></div><div><b>${dueCount()}</b><span>due for review</span></div></div>
   <div class="bars">${weekRows()}</div><p class="hint">Green = right, red = wrong on your latest attempt.</p><button class="link" data-go="progress">See topics to review →</button>`}
+
+/* ---------- spaced review ---------- */
+const DAY=864e5,STEPS=[1,3];
+function schedule(id,good){const h=st.h[id];if(!h)return;const now=Date.now();
+  if(!good){h.rv={s:0,due:now+STEPS[0]*DAY,k:0};return}
+  if(!h.rv)return;h.rv.k++;if(h.rv.k>=STEPS.length){delete h.rv;return}
+  h.rv.s=Math.min(h.rv.s+1,STEPS.length-1);h.rv.due=now+STEPS[h.rv.s]*DAY}
+const isDue=id=>{const h=st.h[id];return !!(h&&h.rv&&h.rv.due<=Date.now())};
+const dueCount=()=>Object.keys(st.h).filter(k=>Q[+k]&&isDue(+k)).length;
+function migrateRv(){for(const [k,h] of Object.entries(st.h)){if(h&&!h.c&&!h.rv)h.rv={s:0,due:(h.t||Date.now())+DAY,k:0}}}
+function applyRv(id){const S=st.ses,h=st.h[id];if(!h)return;const prev=(S.rv0||{})[id];
+  if(prev)h.rv={...prev};else delete h.rv;schedule(id,h.c&&!h.g)}
+
+/* ---------- highlighting ---------- */
+function stemHTML(text,rs){rs=(rs||[]).slice().sort((a,b)=>a[0]-b[0]);let out='',p=0;
+  rs.forEach((r,i)=>{if(r[0]<p)return;out+=esc(text.slice(p,r[0]))+`<mark data-hi="${i}">`+esc(text.slice(r[0],r[1]))+'</mark>';p=r[1]});
+  return out+esc(text.slice(p))}
+function offIn(root,node,off){const r=document.createRange();r.setStart(root,0);r.setEnd(node,off);return r.toString().length}
+let hlPending=null;
+function checkSel(){const S=st.ses,b=$('hlbtn');if(view!=='quiz'||!S){b.hidden=true;return}
+  const sel=getSelection(),stem=$('stem');
+  if(!sel.rangeCount||sel.isCollapsed||!stem.contains(sel.anchorNode)||!stem.contains(sel.focusNode)){b.hidden=true;hlPending=null;return}
+  const r=sel.getRangeAt(0);let a=offIn(stem,r.startContainer,r.startOffset),z=offIn(stem,r.endContainer,r.endOffset);
+  if(z-a<1){b.hidden=true;return}hlPending=[a,z];
+  const rc=r.getBoundingClientRect();b.hidden=false;
+  const top=matchMedia('(max-width:600px)').matches?rc.bottom+10:rc.top-48;
+  b.style.top=Math.max(8,Math.min(innerHeight-52,top))+'px';b.style.left=Math.max(8,Math.min(innerWidth-120,rc.left+rc.width/2-50))+'px'}
+function addHl(){const S=st.ses;if(!S||!hlPending)return;const id=S.ids[S.i];S.hl=S.hl||{};
+  let rs=(S.hl[id]||[]).concat([hlPending]).sort((a,b)=>a[0]-b[0]),m=[];
+  for(const r of rs){if(m.length&&r[0]<=m[m.length-1][1])m[m.length-1][1]=Math.max(m[m.length-1][1],r[1]);else m.push(r.slice())}
+  S.hl[id]=m;hlPending=null;$('hlbtn').hidden=true;getSelection().removeAllRanges();save();renderStem()}
+function renderStem(){const S=st.ses,id=S.ids[S.i];$('stem').innerHTML=stemHTML(Q[id].q,(S.hl||{})[id])}
+
+/* ---------- lab values ---------- */
+const LABS=[['Serum chemistry (block exam lab table)',[['Sodium (Na⁺)','136–146 mEq/L'],['Potassium (K⁺)','3.5–5.1 mEq/L'],['Chloride (Cl⁻)','98–108 mEq/L'],['Bicarbonate (HCO₃⁻)','23–31 mEq/L'],['BUN','8–20 mg/dL'],['Creatinine','M 0.8–1.3 · F 0.6–1.1 mg/dL'],['Glucose, fasting','65–110 mg/dL'],['Calcium, total','9.0–10.3 mg/dL'],['Calcium, ionized (free)','4.5–5.0 mg/dL'],['Magnesium','1.7–2.7 mg/dL (1.4–2.3 mEq/L)'],['Phosphorus','2.5–4.5 mg/dL'],['Albumin','3.5–4.9 g/dL'],['Total protein','6.0–8.3 g/dL'],['Osmolality, serum','280–290 mOsm/kg'],['Cholesterol, total','< 200 mg/dL']]],
+ ['Arterial blood gas (block exam lab table)',[['pH','7.35–7.45'],['PaO₂','80–105 mmHg'],['PaCO₂','34–45 mmHg'],['HCO₃⁻','23–31 mEq/L']]],
+ ['Other common values (standard ranges)',[['Anion gap','8–12 mEq/L'],['Hemoglobin','M 13.5–17.5 · F 12.0–15.5 g/dL'],['Hematocrit','M 41–53% · F 36–46%'],['WBC','4,500–11,000 /µL'],['Platelets','150,000–400,000 /µL'],['Uric acid','3.0–7.0 mg/dL'],['PTH','10–65 pg/mL'],['Lactate','< 2 mmol/L'],['BNP','< 100 pg/mL'],['Troponin','below the assay\'s 99th percentile'],['LDL (optimal)','< 100 mg/dL'],['Triglycerides','< 150 mg/dL'],['SaO₂','95–100%']]],
+ ['Useful formulas',[['Anion gap','Na⁺ − (Cl⁻ + HCO₃⁻)'],['Winters\' formula','expected PCO₂ = 1.5 × HCO₃⁻ + 8 ± 2'],['Alveolar gas','PAO₂ = FiO₂(P_atm − 47) − PaCO₂/0.8'],['A–a gradient (normal)','~5–15 mmHg; rises with age'],['P/F ratio','normal ~500; ARDS ≤ 300'],['Serum osmolality','2[Na⁺] + glucose/18 + BUN/2.8'],['FENa','(U_Na × P_Cr)/(P_Na × U_Cr) × 100; < 1% prerenal, > 2% ATN']]]];
+function openLabs(){$('labsbody').innerHTML='<h2 style="margin:0 0 4px">Lab values</h2><p class="hint" style="margin-top:0">Reference ranges as on the block exam where available.</p>'+LABS.map(([h,rows])=>`<h3>${esc(h)}</h3><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`).join('');$('labs').hidden=false;$('labsx').focus()}
+const closeLabs=()=>{$('labs').hidden=true};
+
+/* ---------- reports ---------- */
+const RCATS=['The keyed answer looks wrong','The explanation is wrong or unclear','Image missing or wrong','Typo or formatting','Other'];
+function repForm(id){return `<div class="rep" id="repf"><b>Report a problem with this question</b><select id="repc">${RCATS.map(c=>`<option>${esc(c)}</option>`).join('')}</select><textarea id="rept" rows="3" placeholder="What's wrong? (optional, but helpful)"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="pri" id="reps" type="button">Send report</button><button id="repx" type="button">Cancel</button><span class="hint" id="repm" style="margin:0"></span></div></div>`}
+async function sendReport(id){const q=Q[id],r={bank:BANK,qid:id,lec:q.T,cat:$('repc').value,text:$('rept').value.trim(),stem:q.q.slice(0,160),uid:AUTH?AUTH.uid:'local',name:UQ||'',ts:Date.now()};
+  $('reps').disabled=true;$('repm').textContent='Sending…';
+  try{if(Cloud.ok&&DB)await withTimeout(Cloud.db.collection('reports').add(r),10000);else{const l=JSON.parse(lsGet(KEY+':reports')||'[]');l.push(r);lsSet(KEY+':reports',JSON.stringify(l))}
+    $('repf').innerHTML='<b>Thanks!</b> Your report was saved.'}catch(e){$('reps').disabled=false;$('repm').textContent="Couldn't send it. Check your connection and try again."}}
+async function loadReports(){const box=$('replist');box.innerHTML='<p class="hint">Loading…</p>';let list=[];
+  try{if(Cloud.ok&&DB){const sn=await withTimeout(Cloud.db.collection('reports').where('bank','==',BANK).get(),10000);sn.forEach(d=>list.push(d.data()))}
+    else list=JSON.parse(lsGet(KEY+':reports')||'[]')}catch(e){box.innerHTML='<p class="hint">Could not load reports.</p>';return}
+  list.sort((a,b)=>b.ts-a.ts);
+  const txt=list.map(r=>`Q${r.qid} (${r.lec}) — ${r.cat}${r.text?': '+r.text:''} [${r.name}, ${new Date(r.ts).toLocaleDateString()}]\n   "${r.stem}"`).join('\n');
+  box.innerHTML=list.length?`<p class="hint">${list.length} report${list.length>1?'s':''} from everyone using this bank. Copy them and paste them to Claude to get the questions fixed.</p><textarea readonly rows="8" style="width:100%;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink)">${esc(txt)}</textarea>`:'<p class="hint">No reports yet.</p>'}
 
 /* ---------- quiz ---------- */
 function startSession(ids,mode){if(!ids.length)return;
@@ -361,20 +451,22 @@ function startSession(ids,mode){if(!ids.length)return;
   st.ses={ids,i:0,ans:{},perm,mode,t0:Date.now(),done:false};save();view='quiz';history.replaceState(null,'',location.pathname+location.search);show('quiz');renderQ()}
 function renderQ(){const S=st.ses,id=S.ids[S.i],q=Q[id],pm=S.perm[id],a=S.ans[id];
   const done=a!==undefined;
-  {const an=S.ids.filter(x=>S.ans[x]!==undefined),ok=an.filter(x=>S.ans[x]===Q[x].a).length;$('qmeta').innerHTML=`<b class='score'>${ok}/${an.length} correct${an.length?` (${pct(ok,an.length)}%)`:''}</b> · Question ${S.i+1} of ${S.ids.length} · Week ${q.w}`+(done?` · ${esc(lt(q.T))}`:'')}
+  {const an=S.ids.filter(x=>S.ans[x]!==undefined),ok=an.filter(x=>S.ans[x]===Q[x].a).length;$('qmeta').innerHTML=`<b class='qscore'>${ok}/${an.length} correct${an.length?` (${pct(ok,an.length)}%)`:''}</b> · Question ${S.i+1} of ${S.ids.length} · Week ${q.w}`+(done?` · ${esc(lt(q.T))}`:'')}
   $('qbar').style.width=pct(Object.keys(S.ans).length,S.ids.length)+'%';
   $('flag').setAttribute('aria-pressed',st.f.includes(id));$('flag').textContent=st.f.includes(id)?'Flagged':'Flag';
-  $('stem').textContent=q.q;
+  renderStem();$('hlbtn').hidden=true;
+  const sk=(S.sk||{})[id]||[];
   const fg=$('qfig');fg.hidden=!q.img;if(q.img){const u='img/'+q.img+'.jpg';$('qimg').src=u;$('qimg').alt='Image for this question (lecture slide crop)';$('qimga').href=u}
-  $('opts').innerHTML=pm.map((oi,k)=>{const o=q.o[oi];let c='';if(done){if(oi===q.a)c='right';else if(oi===a)c='wrong'}
-    return `<li><button class="opt ${c}" data-k="${k}" ${done?'disabled':''}><span class="L">${'ABCDE'[k]}</span><span>${esc(o.t)}${done?`<span class="x">${oi===q.a?'Correct. '+esc(cap(o.x.replace(/^correct[.:!]?\s*/i,''))):esc(o.x)}</span>`:''}</span></button></li>`}).join('');
+  $('opts').innerHTML=pm.map((oi,k)=>{const o=q.o[oi];let c='';if(done){if(oi===q.a)c='right';else if(oi===a)c='wrong'}if(!done&&sk.includes(k))c='struck';
+    return `<li class="${done?'':'orow'}"><button class="opt ${c}" data-k="${k}" ${done?'disabled':''}><span class="L">${'ABCDE'[k]}</span><span>${esc(o.t)}${done?`<span class="x">${oi===q.a?'Correct. '+esc(cap(o.x.replace(/^correct[.:!]?\s*/i,''))):esc(o.x)}</span>`:''}</span></button>${done?'':`<button class="stk" data-sk="${k}" aria-pressed="${sk.includes(k)}" aria-label="Cross out choice ${'ABCDE'[k]}" title="Cross out">✕</button>`}</li>`}).join('');
   const fb=$('fb');fb.hidden=!done;
   if(done){const ok=a===q.a,sec=(D.notes[q.T]||[])[q.s];
     fb.innerHTML=`<p class="verd ${ok?'ok':'no'}">${ok?'Correct.':'Not quite. The answer is '+'ABCDE'[pm.indexOf(q.a)]+'.'}</p><p>${esc(q.e)}</p><div class="pearl"><b>Pearl:</b> ${esc(q.p)}</div>
-    <p style="margin:0">Topic: ${esc(q.K)}. <button class="link" data-note="${esc(q.T)}|${q.s}">Read the notes: ${esc(lt(q.T))}${sec?' → '+esc(sec.h):''}</button></p>`}
+    <p style="margin:0">Topic: ${esc(q.K)}. <button class="link" data-note="${esc(q.T)}|${q.s}">Read the notes: ${esc(lt(q.T))}${sec?' → '+esc(sec.h):''}</button></p>
+    <div class="qtools">${ok?`<button class="guess" id="guessb" type="button" aria-pressed="${!!(st.h[id]&&st.h[id].g)}">${st.h[id]&&st.h[id].g?'Marked as a guess (will come back for review)':'I guessed'}</button>`:''}<button id="repb" type="button">Report a problem</button></div><div id="repwrap"></div>`}
   $('prev').disabled=S.i===0;$('next').textContent=S.i===S.ids.length-1?'See results':'Next'}
 function answer(k){const S=st.ses,id=S.ids[S.i];if(S.ans[id]!==undefined)return;const q=Q[id],oi=S.perm[id][k];S.ans[id]=oi;
-  const ok=oi===q.a,h=st.h[id]||{n:0,ok:0};st.h[id]={c:ok,n:h.n+1,ok:h.ok+(ok?1:0),t:Date.now()};
+  const ok=oi===q.a,h=st.h[id]||{n:0,ok:0};S.rv0=S.rv0||{};S.rv0[id]=h.rv?{...h.rv}:null;st.h[id]={c:ok,n:h.n+1,ok:h.ok+(ok?1:0),t:Date.now()};if(h.rv)st.h[id].rv={...h.rv};schedule(id,ok);
   save();renderQ();$('fb').scrollIntoView({block:'nearest',behavior:'smooth'})}
 function move(d){const S=st.ses;if(d>0&&S.i===S.ids.length-1)return finish();S.i=Math.max(0,Math.min(S.ids.length-1,S.i+d));save();renderQ();window.scrollTo(0,0)}
 function finish(){const S=st.ses;S.done=true;S.t1=Date.now();save();view='results';show('results');renderResults()}
@@ -442,8 +534,9 @@ function renderProgress(){const s=stats();
   ${topBars(Object.keys(st.h).map(Number))}
   <h3 style="font-size:22px;margin-top:28px">Topics to review</h3>${missed.length?`<p class="hint">Everything you most recently got wrong, by lecture.</p><div class="weak">${weakBlocks(missed)}</div>`:'<p class="hint">Nothing outstanding yet.</p>'}
   ${xferHTML()}
+  <h3 style="font-size:22px;margin-top:28px">Problem reports</h3><p class="hint">Reports sent with the "Report a problem" button on any question.</p><button id="repload" type="button">Show reports</button><div id="replist"></div>
   <h3 style="font-size:22px;margin-top:28px">Start over</h3><p class="hint">Clears your question-bank answers and flags on every device (the drug quiz keeps its own history).</p><button id="reset">${resetArm?'Click again to confirm reset':'Reset progress'}</button></div></div>`;
-  xferWire();
+  xferWire();$('repload').onclick=loadReports;
   const pmb=$('pm');if(pmb)pmb.onclick=()=>startSession(shuffle(missed.slice()),'missed');
   $('reset').onclick=()=>{if(!resetArm){resetArm=true;renderProgress();return}resetArm=false;st={h:{},f:[],ptr:0,ses:null,dh:st.dh,dses:st.dses};lsSet(LKEY(AUTH.uid),JSON.stringify(st));clearTimeout(wTimer);wTimer=null;pushRemote();renderProgress()}}
 
@@ -496,7 +589,7 @@ const DRG=(()=>{
     ${ql?`<p class="hint">${rows.length} match${rows.length===1?'':'es'}.</p>`:''}
     <div class="scroll"><table class="stack dtab note" style="max-width:none"><thead><tr><th>Drug</th><th>Class</th><th>Mechanism</th><th>Use</th><th>Adverse effects / cautions</th></tr></thead><tbody>${rows.map(d=>`<tr><td>${esc(d.name)}${st.dh[d.name]?` <span class="tag ${st.dh[d.name].c?'ok':'no'}">${st.dh[d.name].c?'✓':'✗'}</span>`:''}</td><td>${esc(d.class)}</td><td>${esc(d.mechanism)}</td><td>${esc(d.use)}</td><td>${esc(d.adverse)}</td></tr>`).join('')}</tbody></table></div></div>`}
   function quiz(){const S=st.dses,it=S.items[S.i],a=S.ans[S.i],done=a!==undefined,d=byName(it.d);
-    return `<div class="qwrap dq"><div class="qtop"><span class="meta"><b class='score'>${Object.keys(S.ans).filter(i=>S.ans[i]===S.items[i].a).length}/${Object.keys(S.ans).length} correct</b> · Drug ${S.i+1} of ${S.items.length} · ${esc(d.group)} · ${TY[it.ty]}</span><button data-dend>Finish</button></div>
+    return `<div class="qwrap dq"><div class="qtop"><span class="meta"><b class='qscore'>${Object.keys(S.ans).filter(i=>S.ans[i]===S.items[i].a).length}/${Object.keys(S.ans).length} correct</b> · Drug ${S.i+1} of ${S.items.length} · ${esc(d.group)} · ${TY[it.ty]}</span><button data-dend>Finish</button></div>
     <div class="prog"><i style="width:${pct(Object.keys(S.ans).length,S.items.length)}%"></i></div>
     <p class="stem">${esc(it.stem)}</p><ol class="opts">${it.o.map((t,k)=>{let c='';if(done){if(k===it.a)c='right';else if(k===a)c='wrong'}return `<li><button class="opt ${c}" data-dk="${k}" ${done?'disabled':''}><span class="L">${'ABCD'[k]}</span><span>${esc(t)}</span></button></li>`}).join('')}</ol>
     ${done?`<div class="fb" aria-live="polite"><p class="verd ${a===it.a?'ok':'no'}">${a===it.a?'Correct.':'Not quite. The answer is '+'ABCD'[it.a]+'.'}</p>${card(d)}</div>`:''}
@@ -554,19 +647,37 @@ $('resume').onclick=()=>{view='quiz';show('quiz');renderQ()};
 $('cnt').oninput=()=>renderSetup();
 $('lecs').addEventListener('change',e=>{const c=e.target.dataset.l;if(!c)return;e.target.checked?cfg.lects.add(c):cfg.lects.delete(c);renderSetup()});
 $('lec-clear').onclick=()=>{cfg.lects.clear();renderLecs();renderSetup()};
-$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('end').onclick=finish;
+$('prev').onclick=()=>move(-1);
+$('opts').addEventListener('contextmenu',e=>{const b=e.target.closest('.opt');if(!b||b.disabled)return;e.preventDefault();toggleStrike(+b.dataset.k)});
+function toggleStrike(k){const S=st.ses,id=S.ids[S.i];S.sk=S.sk||{};const a=S.sk[id]||[];const i=a.indexOf(k);i<0?a.push(k):a.splice(i,1);S.sk[id]=a;save();renderQ()}
+$('opts').addEventListener('click',e=>{const b=e.target.closest('.stk');if(b){e.stopPropagation();toggleStrike(+b.dataset.sk)}},true);
+$('fb').addEventListener('click',e=>{const S=st.ses,id=S.ids[S.i];
+  if(e.target.closest('#guessb')){const h=st.h[id];if(!h)return;h.g=!h.g;if(!h.g)delete h.g;applyRv(id);save();renderQ()}
+  else if(e.target.closest('#repb')){$('repwrap').innerHTML=repForm(id);$('rept').focus()}
+  else if(e.target.closest('#repx')){$('repwrap').innerHTML=''}
+  else if(e.target.closest('#reps'))sendReport(id)});
+$('stem').addEventListener('click',e=>{const m=e.target.closest('mark');if(!m||!getSelection().isCollapsed)return;const S=st.ses,id=S.ids[S.i];(S.hl[id]||[]).splice(+m.dataset.hi,1);save();renderStem()});
+document.addEventListener('selectionchange',()=>{clearTimeout(window.__selT);window.__selT=setTimeout(checkSel,150)});
+$('hlbtn').addEventListener('pointerdown',e=>e.preventDefault());$('hlbtn').onclick=addHl;
+$('labsb').onclick=openLabs;$('labsx').onclick=closeLabs;
+$('qimga').addEventListener('click',e=>{e.preventDefault();$('lbimg').src=$('qimg').src;$('lb').hidden=false;$('lbx').hidden=false;$('lb').classList.remove('z')});
+$('lbimg').onclick=e=>{e.stopPropagation();$('lb').classList.toggle('z')};
+const closeLb=()=>{$('lb').hidden=true;$('lbx').hidden=true};$('lb').onclick=closeLb;$('lbx').onclick=closeLb;$('next').onclick=()=>move(1);$('end').onclick=finish;
 $('flag').onclick=()=>{const id=st.ses.ids[st.ses.i];const k=st.f.indexOf(id);k<0?st.f.push(id):st.f.splice(k,1);save();renderQ()};
 $('d-close').onclick=closeDrawer;$('d-open').onclick=()=>{const c=$('drawer').dataset.c;closeDrawer();view='notes';curNote=c;location.hash='notes';renderNotes()};
 $('nside').addEventListener('change',e=>{if(e.target.id==='nsel'){curNote=e.target.value;renderNotes()}});
 $('nside').addEventListener('input',e=>{if(e.target.id==='nq'){const v=e.target.value;renderNotes();const i=$('nq');i.value=v;i.focus()}});
 document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;
   if(!$('drawer').hidden){if(e.key==='Escape')closeDrawer();return}
+  if(!$('labs').hidden){if(e.key==='Escape'||e.key.toLowerCase()==='l')closeLabs();return}
+  if(!$('lb').hidden){if(e.key==='Escape')closeLb();return}
   if(view==='drugs'&&!$('v-drugs').hidden){DRG.key(e);return}
   if(view!=='quiz'||$('v-quiz').hidden)return;const S=st.ses;if(!S)return;const k=e.key.toLowerCase();const n=Q[S.ids[S.i]].o.length;
   let idx='abcde'.indexOf(k);if(idx<0&&/^[1-5]$/.test(k))idx=+k-1;
   if(idx>=0&&idx<n){answer(idx);e.preventDefault()}
   else if(k==='enter'||k==='arrowright'){if(S.ans[S.ids[S.i]]!==undefined||k==='arrowright')move(1)}
   else if(k==='arrowleft')move(-1);else if(k==='f')$('flag').click();
+  else if(k==='l')openLabs();else if(k==='g'){const g=$('guessb');if(g)g.click()}
   else if(k==='n'){const q=Q[S.ids[S.i]];if(S.ans[q.id]!==undefined)openNote(q.T,q.s,true)}});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'practice';if(view==='quiz'&&!(st.ses&&!st.ses.done))view='practice';route()});
 
@@ -585,8 +696,9 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);view=VIEWS.inc
   st.dh=st.dh||{};
   st.h=Object.fromEntries(Object.entries(st.h).filter(([k])=>Q[+k]));st.f=st.f.filter(i=>Q[i]);
   if(st.ses&&(!Array.isArray(st.ses.ids)||st.ses.ids.some(i=>!Q[i])))st.ses=null;
+  migrateRv();
   $('load').hidden=true;renderLecs();
-  window.__refresh=()=>{st.dh=st.dh||{};st.h=Object.fromEntries(Object.entries(st.h).filter(([k])=>Q[+k]));st.f=st.f.filter(i=>Q[i]);
+  window.__refresh=()=>{migrateRv();st.dh=st.dh||{};st.h=Object.fromEntries(Object.entries(st.h).filter(([k])=>Q[+k]));st.f=st.f.filter(i=>Q[i]);
     if(view==='practice')renderSetup();else if(view==='progress')renderProgress();else if(view==='notes')renderNotes()};
   const h=location.hash.slice(1);view=['notes','progress','drugs'].includes(h)?h:'practice';route()})();
 }
