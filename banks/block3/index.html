@@ -166,6 +166,25 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .fc .k{font:600 clamp(22px,3vw,28px)/1.3 Spectral,Georgia,serif;margin:0}
 .fc .pl{font:400 clamp(19px,2.4vw,22px)/1.5 Spectral,Georgia,serif;background:var(--accbg);border-radius:12px;padding:14px 16px;margin:0}
 .fcbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.fcbtns button{flex:1;min-width:140px}
+.viz{--s1:#257de0;--s2:#f47230;--grid:light-dark(#ecebe7,#2a2c31);--axis:light-dark(#6b6862,#9c9a95)}
+:root[data-theme=dark] .viz{--s1:#338ced;--s2:#e76624}
+@media(prefers-color-scheme:dark){:root:where(:not([data-theme=light])) .viz{--s1:#338ced;--s2:#e76624}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 22px}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--bg)}
+.kpi b{display:block;font:600 30px/1.1 Spectral,serif}.kpi span{color:var(--mute);font-size:13px}
+.kpi .up{color:var(--ok);font-size:14px;font-weight:600}.kpi .dn{color:var(--bad);font-size:14px;font-weight:600}
+.vctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
+.vctl select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);max-width:100%}
+.chart{position:relative}.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{fill:var(--axis);font:12px Inter,system-ui,sans-serif}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%);z-index:3}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:2px 0 6px}.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.heat{border-collapse:separate;border-spacing:2px;font-size:12px;width:100%}
+.heat th{font-weight:500;color:var(--mute);padding:2px 4px;text-align:center;white-space:nowrap}
+.heat th.r{text-align:left;font-size:13px;color:var(--ink);cursor:pointer}
+.heat td{text-align:center;border-radius:5px;height:30px;min-width:34px;font-variant-numeric:tabular-nums;cursor:default}
+.todo{display:grid;gap:10px}.todo .it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.todo .it small{color:var(--mute);grid-column:1}
 .qnote{margin-top:14px;border:1px solid #d9b84a;background:light-dark(#fffaf0,#2a2412);border-radius:12px;padding:10px 12px}
 .qnote label{font-weight:600;font-size:14px}
 .qnote textarea,.mynote textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;margin-top:6px;resize:vertical}
@@ -299,6 +318,7 @@ const syncMsg=(t,cls)=>{const w=$('who');if(!UQ){w.hidden=true;return}w.hidden=f
 function merge(a,b){const o=Object.assign(blank(),a);o.h=Object.assign({},a.h||{});o.dh=Object.assign({},a.dh||{});
   for(const [k,v] of Object.entries(b.h||{}))if(!o.h[k]||(v.t||0)>(o.h[k].t||0))o.h[k]=v;
   for(const [k,v] of Object.entries(b.dh||{}))if(!o.dh[k]||(v.t||0)>(o.dh[k].t||0))o.dh[k]=v;
+  {const seen=new Set(),L=[];for(const e of [...(a.log||[]),...(b.log||[])]){const k=e[0]+'|'+e[2];if(!seen.has(k)){seen.add(k);L.push(e)}}L.sort((x,y)=>x[2]-y[2]);o.log=L}
   o.opt=Object.assign({},b.opt||{},a.opt||{});o.nt=Object.assign({},a.nt||{});for(const [k,v] of Object.entries(b.nt||{}))if(!o.nt[k]||(v.t||0)>(o.nt[k].t||0))o.nt[k]=v;
   o.f=[...new Set([...(a.f||[]),...(b.f||[])])];o.ptr=Math.max(a.ptr||0,b.ptr||0);return o}
 async function pushRemote(){if(!DOCREF)return;if(writing){pending=true;return}writing=true;
@@ -352,7 +372,7 @@ function parseKW(t){return t.split(',').map(g=>{const terms=[];g=g.replace(/["�
 const tok=q=>(!cfg.tops.size||q.tp.some(t=>cfg.tops.has(t)))&&(!KWG.length||KWG.some(g=>g.every(w=>qtext(q).replace(/\s+/g,' ').includes(w))));
 const orderLeft=()=>ORDER.filter(id=>!st.h[id]&&tok(Q[id]));
 const MODES=[['order','Study order'],['review','Review due'],['random','Random mix'],['missed','Missed'],['flagged','Flagged'],['unseen','Unseen']];
-const MHINT={review:'Spaced review: a question you miss (or mark as a guess) comes back 1 day later; get it right and it comes back 3 days after that; get it right again and it leaves the review list. By default only missed and guessed questions are included; tick the box below to also bring back ones you got right. Only questions due today are shown.',order:'Works through one fixed sequence, skipping anything you have already answered: the first 400 questions cover weeks 1–6 only, and weeks 8–9 are spread evenly after that.',random:'A fresh mix from the weeks and lectures you choose, with every week weighted equally. Unseen and previously missed questions come first.',missed:'Questions whose most recent attempt was wrong, balanced across weeks.',flagged:'Questions you flagged.',unseen:'Questions you have never answered, balanced across weeks.'};
+const MHINT={review:'Spaced review: a question you miss (or mark as a guess) comes back 1 day later; get it right and it comes back 3 days after that; get it right again and it leaves the review list. By default only missed and guessed questions are included; tick the box below to also bring back ones you got right. Only questions due today are shown.',order:'Works through the whole bank in order of yield, skipping anything you have already answered. Every week is spread evenly through the list, and the highest-yield questions come first (one per key concept before any repeats; anatomy identification and radiology later), so if you run out of time, what you have done is the most valuable part.',random:'A fresh mix from the weeks and lectures you choose, with every week weighted equally. Unseen and previously missed questions come first.',missed:'Questions whose most recent attempt was wrong, balanced across weeks.',flagged:'Questions you flagged.',unseen:'Questions you have never answered, balanced across weeks.'};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pct=(a,b)=>b?Math.round(100*a/b):0;
 const lt=c=>LEC[c]?c+' · '+LEC[c].t:c;
@@ -438,7 +458,9 @@ const revCorrect=()=>!!(st.opt&&st.opt.rc);
 const isDue=id=>{const h=st.h[id];if(!h)return false;const now=Date.now();if(h.rv)return h.rv.due<=now;
   return revCorrect()&&h.c&&now-(h.t||0)>=CIV[Math.min(Math.max((h.ok||1)-1,0),CIV.length-1)]*DAY};
 const dueCount=()=>Object.keys(st.h).filter(k=>Q[+k]&&isDue(+k)).length;
-function migrateRv(){for(const [k,h] of Object.entries(st.h)){if(h&&!h.c&&!h.rv)h.rv={s:0,due:(h.t||Date.now())+DAY,k:0}}}
+function migrateLog(){if(Array.isArray(st.log))return;st.log=Object.entries(st.h).filter(([k,h])=>h&&h.t>1e12).map(([k,h])=>[+k,h.c?1:0,Math.round(h.t/6e4)]).sort((a,b)=>a[2]-b[2])}
+function logAns(id,ok){st.log=st.log||[];st.log.push([id,ok?1:0,Math.round(Date.now()/6e4)])}
+function migrateRv(){migrateLog();for(const [k,h] of Object.entries(st.h)){if(h&&!h.c&&!h.rv)h.rv={s:0,due:(h.t||Date.now())+DAY,k:0}}}
 function applyRv(id){const S=st.ses,h=st.h[id];if(!h)return;const prev=(S.rv0||{})[id];
   if(prev)h.rv={...prev};else delete h.rv;schedule(id,h.c&&!h.g)}
 
@@ -550,11 +572,11 @@ function tick(){const S=st.ses,el=$('tmr');if(!S||!S.timed||S.done||!el)return;c
   el.textContent=`⏱ ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} left`;el.classList.toggle('low',left<=60);
   if(left<=0&&view==='quiz'){finish()}}
 setInterval(()=>{if(view==='quiz'&&!$('v-quiz').hidden)tick()},1000);
-function commit(id,oi){const S=st.ses,q=Q[id];S.ans[id]=oi;const ok=oi===q.a,h=st.h[id]||{n:0,ok:0};S.rv0=S.rv0||{};S.rv0[id]=h.rv?{...h.rv}:null;st.h[id]={c:ok,n:h.n+1,ok:h.ok+(ok?1:0),t:Date.now()};if(h.rv)st.h[id].rv={...h.rv};schedule(id,ok)}
+function commit(id,oi){const S=st.ses,q=Q[id];S.ans[id]=oi;const ok=oi===q.a;logAns(id,ok);const h=st.h[id]||{n:0,ok:0};S.rv0=S.rv0||{};S.rv0[id]=h.rv?{...h.rv}:null;st.h[id]={c:ok,n:h.n+1,ok:h.ok+(ok?1:0),t:Date.now()};if(h.rv)st.h[id].rv={...h.rv};schedule(id,ok)}
 function answer(k){const S=st.ses,id=S.ids[S.i];
   if(S.timed&&!S.done){S.pick=S.pick||{};S.pick[id]===k?delete S.pick[id]:S.pick[id]=k;save();renderQ();return}
   if(S.ans[id]!==undefined)return;const q=Q[id],oi=S.perm[id][k];S.ans[id]=oi;
-  const ok=oi===q.a,h=st.h[id]||{n:0,ok:0};S.rv0=S.rv0||{};S.rv0[id]=h.rv?{...h.rv}:null;st.h[id]={c:ok,n:h.n+1,ok:h.ok+(ok?1:0),t:Date.now()};if(h.rv)st.h[id].rv={...h.rv};schedule(id,ok);
+  const ok=oi===q.a;logAns(id,ok);const h=st.h[id]||{n:0,ok:0};S.rv0=S.rv0||{};S.rv0[id]=h.rv?{...h.rv}:null;st.h[id]={c:ok,n:h.n+1,ok:h.ok+(ok?1:0),t:Date.now()};if(h.rv)st.h[id].rv={...h.rv};schedule(id,ok);
   save();renderQ();$('fb').scrollIntoView({block:'nearest',behavior:'smooth'})}
 function move(d){const S=st.ses;if(d>0&&S.i===S.ids.length-1)return finish();S.i=Math.max(0,Math.min(S.ids.length-1,S.i+d));save();renderQ();window.scrollTo(0,0)}
 function finish(){const S=st.ses;if(S.timed&&!S.done){for(const [id,k] of Object.entries(S.pick||{}))if(S.ans[id]===undefined)commit(+id,S.perm[id][k])}S.done=true;S.t1=Date.now();save();view='results';show('results');renderResults()}
@@ -591,6 +613,84 @@ function openNote(c,s,inDrawer){if(!D.notes[c])return;
   requestAnimationFrame(()=>{const h=$('n-'+s);if(h){h.classList.add('hl');if(s>0)h.scrollIntoView({block:'start'});else window.scrollTo(0,0)}})}
 const closeDrawer=()=>{$('drawer').hidden=true};
 
+/* ---------- progress over time ---------- */
+let OT={dim:'all',heat:'tp'};
+const dayKey=m=>{const d=new Date(m*6e4);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dayLab=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+function dayList(){const L=st.log||[];if(!L.length)return[];const out=[];const d=new Date(L[0][2]*6e4);d.setHours(12,0,0,0);const end=new Date();end.setHours(12,0,0,0);
+  while(d<=end){out.push(dayKey(d.getTime()/6e4));d.setDate(d.getDate()+1)}return out.slice(-30)}
+function inDim(id,dim){const q=Q[id];if(!q)return false;if(dim==='all')return true;const [t,v]=dim.split(':');
+  return t==='w'?q.w===+v:t==='tp'?q.tp.includes(v):t==='l'?q.T===v:false}
+function daily(dim){const days=dayList(),by={};for(const d of days)by[d]={n:0,k:0};
+  for(const [id,c,m] of st.log||[]){const k=dayKey(m);if(by[k]&&inDim(id,dim)){by[k].n++;by[k].k+=c}}return days.map(d=>({d,n:by[d].n,k:by[d].k,a:by[d].n?by[d].k/by[d].n:null}))}
+function dimLabel(dim){if(dim==='all')return 'All questions';const [t,v]=dim.split(':');return t==='w'?D.weeks[v]:t==='tp'?v:lt(v)}
+function lineSVG(series,days,W=720){const H=Math.round(Math.max(200,Math.min(260,W*.36))),L=40,R=16,T=14,B=30,iw=W-L-R,ih=H-T-B,n=days.length;
+  const x=i=>L+(n<=1?iw/2:i*iw/(n-1)),y=v=>T+ih*(1-v);
+  let g='';for(const v of [0,.25,.5,.75,1])g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v*100}%</text>`;
+  const step=Math.max(1,Math.ceil(n/Math.max(3,Math.floor(W/90))));days.forEach((d,i)=>{if(i%step===0||i===n-1)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${dayLab(d.d)}</text>`});
+  for(const s of series){let path='',pen=false;s.data.forEach((p,i)=>{if(p.a==null){pen=false;return}path+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(p.a).toFixed(1)+' ';pen=true});
+    g+=`<path d="${path}" fill="none" stroke="${s.col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s.data.forEach((p,i)=>{if(p.a!=null)g+=`<circle cx="${x(i)}" cy="${y(p.a)}" r="4" fill="${s.col}" stroke="var(--bg)" stroke-width="2"/>`})}
+  g+=`<line id="xh" x1="0" x2="0" y1="${T}" y2="${T+ih}" stroke="var(--axis)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>`;
+  g+=`<rect x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent" id="lhit"/>`;
+  return {svg:`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Accuracy by day">${g}</svg>`,x,W,L,iw,n}}
+function barsSVG(data,W=720){const H=110,L=40,R=16,T=10,B=22,iw=W-L-R,ih=H-T-B,n=data.length,mx=Math.max(1,...data.map(d=>d.n));
+  const bw=Math.max(3,Math.min(28,iw/n-4));const x=i=>L+(n<=1?iw/2:i*iw/(n-1));let g='';
+  g+=`<line x1="${L}" x2="${W-R}" y1="${T+ih}" y2="${T+ih}" stroke="var(--grid)"/><text x="${L-6}" y="${T+8}" text-anchor="end">${mx}</text><text x="${L-6}" y="${T+ih}" text-anchor="end">0</text>`;
+  data.forEach((d,i)=>{const h=d.n/mx*ih;if(d.n)g+=`<path d="M${x(i)-bw/2} ${T+ih} V${T+ih-h+4} q0 -4 4 -4 h${bw-8} q4 0 4 4 V${T+ih} Z" fill="var(--s1)" opacity=".85"/>`;
+    g+=`<rect x="${x(i)-Math.max(bw,16)/2}" y="${T}" width="${Math.max(bw,16)}" height="${ih}" fill="transparent" data-bi="${i}"/>`});
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Questions answered per day">${g}</svg>`}
+function heatColor(a){/* sequential blue ramp by accuracy */const st_=[[.0,'#eaf2fc'],[.5,'#9cc3f0'],[.75,'#4f93e4'],[1,'#1a5fb4']];let c=st_[0][1];for(const [v,h] of st_)if(a>=v)c=h;return c}
+function heatHTML(){const days=dayList().slice(-10);if(!days.length)return'';
+  const rows=OT.heat==='w'?WEEKS.map(w=>({k:'w:'+w,lab:'Week '+w})):TOPS.map(t=>({k:'tp:'+t,lab:t}));
+  const cell={};for(const [id,c,m] of st.log||[]){const d=dayKey(m);if(!days.includes(d))continue;for(const r of rows)if(inDim(id,r.k)){const z=cell[r.k+'|'+d]||(cell[r.k+'|'+d]={n:0,k:0});z.n++;z.k+=c}}
+  const used=rows.filter(r=>days.some(d=>cell[r.k+'|'+d]));if(!used.length)return'';
+  return `<div class="scroll"><table class="heat"><thead><tr><th></th>${days.map(d=>`<th>${dayLab(d)}</th>`).join('')}</tr></thead><tbody>${used.map(r=>`<tr><th class="r" data-otdim="${esc(r.k)}" title="Show this in the chart">${esc(r.lab)}</th>${days.map(d=>{const z=cell[r.k+'|'+d];if(!z)return '<td style="background:var(--panel)"></td>';const a=z.k/z.n;return `<td style="background:${heatColor(a)};color:${a>=.75?'#fff':'#14110f'}" title="${esc(r.lab)} · ${dayLab(d)}: ${z.k}/${z.n} correct">${Math.round(a*100)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+  <p class="hint">Each cell is the % correct that day (darker = better); hover for counts. Tap a row name to chart it above.</p>`}
+function todoHTML(){const lec=D.lects.map(l=>{const qs=Q.filter(q=>q&&q.T===l.c);const seen=qs.filter(q=>st.h[q.id]);const ok=seen.filter(q=>st.h[q.id].c).length;return{l,n:qs.length,seen:seen.length,ok,acc:seen.length?ok/seen.length:null}}).filter(x=>x.n);
+  const weak=lec.filter(x=>x.seen>=4).map(x=>({...x,score:(1-x.acc)*Math.sqrt(x.n)})).sort((a,b)=>b.score-a.score).filter(x=>x.acc<.8).slice(0,5);
+  const fresh=lec.filter(x=>x.seen/x.n<.25).sort((a,b)=>(b.n-b.seen)-(a.n-a.seen)).slice(0,5);
+  const due=dueCount();
+  const it=(x,why)=>`<div class="it"><span><b>${esc(lt(x.l.c))}</b></span><button data-pl="${esc(x.l.c)}">Practice</button><small>${why}</small></div>`;
+  return `${due?`<div class="todo" style="margin-bottom:14px"><div class="it"><span><b>${due} question${due>1?'s':''} due for review</b></span><button data-go="practice" id="gorev">Review now</button><small>Spaced review keeps missed facts from slipping.</small></div></div>`:''}
+  <h4 style="margin:4px 0 8px">Weakest areas</h4>${weak.length?`<div class="todo">${weak.map(x=>it(x,`${Math.round(x.acc*100)}% correct on ${x.seen} answered · ${x.n} questions in this lecture`)).join('')}</div>`:'<p class="hint">Answer at least 4 questions in a lecture to see it ranked.</p>'}
+  <h4 style="margin:18px 0 8px">Big lectures you haven't covered yet</h4>${fresh.length?`<div class="todo">${fresh.map(x=>it(x,`${x.seen} of ${x.n} questions answered`)).join('')}</div>`:'<p class="hint">You have started every lecture.</p>'}`}
+function overTimeHTML(){const L=st.log||[],s=stats(),days=dayList(),dd=daily('all');
+  const studied=dd.filter(d=>d.n).length;const recent=dd.slice(-3).filter(d=>d.n),earlier=dd.slice(0,-3).filter(d=>d.n);
+  const acc=a=>{const n=a.reduce((x,d)=>x+d.n,0),k=a.reduce((x,d)=>x+d.k,0);return n?k/n:null};const ra=acc(recent),ea=acc(earlier);
+  const trend=ra!=null&&ea!=null?Math.round((ra-ea)*100):null;
+  const opts=`<option value="all">All questions</option><optgroup label="Weeks">${WEEKS.map(w=>`<option value="w:${w}">${esc(D.weeks[w])}</option>`).join('')}</optgroup><optgroup label="Subtopics">${TOPS.map(t=>`<option value="tp:${esc(t)}">${esc(t)}</option>`).join('')}</optgroup><optgroup label="Lectures">${D.lects.filter(l=>Q.some(q=>q&&q.T===l.c)).map(l=>`<option value="l:${esc(l.c)}">${esc(l.c+' · '+l.t)}</option>`).join('')}</optgroup>`;
+  return `<div class="viz"><h2 class="big">Progress</h2>
+  <div class="kpis"><div class="kpi"><b>${s.seen}</b><span>of ${NQ} answered (${pct(s.seen,NQ)}%)</span></div>
+  <div class="kpi"><b>${s.seen?pct(s.ok,s.seen)+'%':'—'}</b><span>correct on latest attempts</span></div>
+  <div class="kpi"><b>${ra!=null?Math.round(ra*100)+'%':'—'}</b><span>accuracy, last 3 days ${trend!=null?`<span class="${trend>=0?'up':'dn'}">${trend>=0?'▲':'▼'} ${Math.abs(trend)} pts vs before</span>`:''}</span></div>
+  <div class="kpi"><b>${dueCount()}</b><span>due for review</span></div>
+  <div class="kpi"><b>${studied}</b><span>day${studied===1?'':'s'} studied · ${L.length} answers logged</span></div></div>
+  <div class="grid2"><div class="card"><h3 style="font-size:24px;margin:0 0 4px">Accuracy over time</h3><p class="hint" style="margin:0 0 8px">Percent correct of all answers each day. Pick a topic to compare it with your overall accuracy.</p>
+  <div class="vctl"><select id="otdim" aria-label="Topic to chart">${opts}</select></div>
+  ${days.length?`<div class="legend" id="otleg"></div><div class="chart" id="otline"></div><p class="hint" style="margin:10px 0 2px" id="otblab">Questions answered per day</p><div class="chart" id="otbars"></div>`:'<p>Answer some questions and your daily accuracy will show up here.</p>'}</div>
+  <div class="card soft"><h3 style="font-size:24px;margin:0 0 4px">What to work on</h3>${todoHTML()}</div></div>
+  ${days.length?`<div class="card" style="margin-top:28px"><h3 style="font-size:24px;margin:0 0 4px">By topic, day by day</h3><div class="vctl"><div class="seg"><button data-otheat="tp" aria-pressed="${OT.heat==='tp'}">Subtopics</button><button data-otheat="w" aria-pressed="${OT.heat==='w'}">Weeks</button></div></div><div id="otheat">${heatHTML()}</div></div>`:''}
+  <h3 style="font-size:28px;margin:36px 0 12px">Details</h3></div>`}
+function drawOT(){if(!$('otline'))return;$('otdim').value=OT.dim;const all=daily('all'),sel=OT.dim==='all'?null:daily(OT.dim);
+  const series=[{name:'All questions',col:'var(--s1)',data:all}];if(sel)series.push({name:dimLabel(OT.dim),col:'var(--s2)',data:sel});
+  const W=Math.max(300,Math.round($('otline').clientWidth||720));const ch=lineSVG(series,all,W);$('otline').innerHTML=ch.svg+'<div class="tip" hidden></div>';
+  $('otleg').innerHTML=series.length>1?series.map(s=>`<span><i style="background:${s.col}"></i>${esc(s.name)}</span>`).join(''):'';
+  $('otblab').textContent=OT.dim==='all'?'Questions answered per day':`${dimLabel(OT.dim)} questions answered per day`;$('otbars').innerHTML=barsSVG(OT.dim==='all'?all:sel,W)+'<div class="tip" hidden></div>';
+  const box=$('otline'),tip=box.querySelector('.tip'),svg=box.querySelector('svg'),xh=svg.querySelector('#xh');
+  const move=ev=>{const r=svg.getBoundingClientRect(),sx=(ev.clientX-r.left)*ch.W/r.width;let i=Math.round((sx-ch.L)/(ch.n<=1?1:ch.iw/(ch.n-1)));i=Math.max(0,Math.min(ch.n-1,i));
+    const X=ch.x(i);xh.setAttribute('x1',X);xh.setAttribute('x2',X);xh.setAttribute('visibility','visible');
+    tip.hidden=false;tip.style.left=(X*r.width/ch.W)+'px';tip.style.top='20px';
+    tip.innerHTML=`<b>${dayLab(all[i].d)}</b><br>`+series.map(s=>{const p=s.data[i];return `${esc(s.name)}: ${p.n?Math.round(p.a*100)+'% ('+p.k+'/'+p.n+')':'no answers'}`}).join('<br>')};
+  svg.addEventListener('pointermove',move);svg.addEventListener('pointerdown',move);svg.addEventListener('pointerleave',()=>{tip.hidden=true;xh.setAttribute('visibility','hidden')});
+  const bb=$('otbars'),bt=bb.querySelector('.tip'),bsvg=bb.querySelector('svg'),bd=OT.dim==='all'?all:sel;
+  bsvg.querySelectorAll('[data-bi]').forEach(r=>{const show=()=>{const i=+r.dataset.bi,rc=bsvg.getBoundingClientRect(),x=(+r.getAttribute('x')+(+r.getAttribute('width'))/2)*rc.width/W;bt.hidden=false;bt.style.left=x+'px';bt.style.top='10px';bt.innerHTML=`<b>${dayLab(bd[i].d)}</b><br>${bd[i].n} answered${bd[i].n?`, ${bd[i].k} correct`:''}`};r.addEventListener('pointerenter',show);r.addEventListener('pointerdown',show);r.addEventListener('pointerleave',()=>bt.hidden=true)})}
+let otRs=null;addEventListener('resize',()=>{clearTimeout(otRs);otRs=setTimeout(()=>{if(view==='progress'&&$('otline'))drawOT()},200)});
+function wireOT(){if($('otdim'))$('otdim').onchange=()=>{OT.dim=$('otdim').value;drawOT()};drawOT();
+  $('prog').querySelectorAll('[data-otheat]').forEach(b=>b.onclick=()=>{OT.heat=b.dataset.otheat;$('prog').querySelectorAll('[data-otheat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.otheat===OT.heat));$('otheat').innerHTML=heatHTML()});
+  if(!$('prog').dataset.ot){$('prog').dataset.ot=1;$('prog').addEventListener('click',e=>{const r=e.target.closest('[data-otdim]');if(r){OT.dim=r.dataset.otdim;drawOT();$('otline').scrollIntoView({block:'center',behavior:'smooth'})}
+    if(e.target.closest('#gorev')){cfg.mode='review'}})}}
+
 /* ---------- progress ---------- */
 /* shared: move progress between versions (export / import) */
 function xferHTML(){return `<h3 style="font-size:22px;margin-top:28px">Back up or move your progress</h3>
@@ -614,19 +714,19 @@ let resetArm=false;
 function renderProgress(){const s=stats();
   const lec=D.lects.map(l=>{const qs=Q.filter(q=>q.T===l.c);const seen=qs.filter(q=>st.h[q.id]);const ok=seen.filter(q=>st.h[q.id].c).length;return{l,n:qs.length,seen:seen.length,ok}}).filter(x=>x.seen>=3).sort((a,b)=>a.ok/a.seen-b.ok/b.seen).slice(0,10);
   const missed=Q.filter(q=>st.h[q.id]&&!st.h[q.id].c).map(q=>q.id);
-  $('prog').innerHTML=`<div class="grid2"><div class="card"><h2 class="big">Progress</h2><div class="stat"><div><b>${s.seen}</b><span>of ${NQ} answered</span></div><div><b>${s.seen?pct(s.ok,s.seen)+'%':'—'}</b><span>correct on latest try</span></div><div><b>${missed.length}</b><span>still missed</span></div></div>
+  $('prog').innerHTML=overTimeHTML()+`<div class="grid2"><div class="card"><h2 style="font-size:26px;margin:0 0 6px">Totals and lectures</h2><div class="stat"><div><b>${s.seen}</b><span>of ${NQ} answered</span></div><div><b>${s.seen?pct(s.ok,s.seen)+'%':'—'}</b><span>correct on latest try</span></div><div><b>${missed.length}</b><span>still missed</span></div></div>
   <h3 style="font-size:22px">By week</h3><div class="bars">${weekRows()}</div>
   <h3 style="font-size:22px;margin-top:28px">Weakest lectures</h3>${lec.length?`<div class="bars">${lec.map(x=>`<div class="bar"><span><button class="link" data-note="${esc(x.l.c)}|0">${esc(x.l.c+' · '+x.l.t)}</button></span><span class="n">${pct(x.ok,x.seen)}% of ${x.seen}</span><span class="tr"><i style="width:${pct(x.ok,x.seen)}%;background:var(--ok)"></i><i style="width:${100-pct(x.ok,x.seen)}%;background:var(--bad)"></i></span></div>`).join('')}</div>`:'<p class="hint">Answer at least 3 questions from a lecture to see it ranked here.</p>'}
   ${missed.length?`<div class="go"><button class="pri" id="pm">Practice all ${missed.length} missed</button></div>`:''}</div>
-  <div class="card soft"><h3 style="font-size:22px;margin-top:0">Study order</h3><p><b>${ORDER.length-ORDER.filter(id=>!st.h[id]).length}</b> of ${ORDER.length} answered. Study order always serves the next unanswered questions; the first 400 cover weeks 1–6, and weeks 8–9 are mixed in evenly after that.</p>
+  <div class="card soft"><h3 style="font-size:22px;margin-top:0">Study order</h3><p><b>${ORDER.length-ORDER.filter(id=>!st.h[id]).length}</b> of ${ORDER.length} answered. Study order always serves the next unanswered questions, highest-yield first, with every week mixed in evenly.</p>
   ${topBars(Object.keys(st.h).map(Number))}
   <h3 style="font-size:22px;margin-top:28px">Topics to review</h3>${missed.length?`<p class="hint">Everything you most recently got wrong, by lecture.</p><div class="weak">${weakBlocks(missed)}</div>`:'<p class="hint">Nothing outstanding yet.</p>'}
   ${xferHTML()}
   <h3 style="font-size:22px;margin-top:28px">Problem reports</h3><p class="hint">Reports sent with the "Report a problem" button on any question.</p><button id="repload" type="button">Show reports</button><div id="replist"></div>
   <h3 style="font-size:22px;margin-top:28px">Start over</h3><p class="hint">Clears your question-bank answers and flags on every device (the drug quiz keeps its own history).</p><button id="reset">${resetArm?'Click again to confirm reset':'Reset progress'}</button></div></div>`;
-  xferWire();$('repload').onclick=loadReports;
+  xferWire();$('repload').onclick=loadReports;wireOT();
   const pmb=$('pm');if(pmb)pmb.onclick=()=>startSession(shuffle(missed.slice()),'missed');
-  $('reset').onclick=()=>{if(!resetArm){resetArm=true;renderProgress();return}resetArm=false;st={h:{},f:[],ptr:0,ses:null,dh:st.dh,dses:st.dses,nt:st.nt};lsSet(LKEY(AUTH.uid),JSON.stringify(st));clearTimeout(wTimer);wTimer=null;pushRemote();renderProgress()}}
+  $('reset').onclick=()=>{if(!resetArm){resetArm=true;renderProgress();return}resetArm=false;st={h:{},f:[],ptr:0,ses:null,dh:st.dh,dses:st.dses,nt:st.nt,log:st.log,opt:st.opt};lsSet(LKEY(AUTH.uid),JSON.stringify(st));clearTimeout(wTimer);wTimer=null;pushRemote();renderProgress()}}
 
 
 /* ---------- drug quiz ---------- */

@@ -83,7 +83,7 @@ b.ui{font-weight:600}
 
 <h2 id="modes">Study modes</h2>
 <table>
-<tr><td><b>Study order</b></td><td>One fixed path through the whole bank that skips anything you've answered. Best for a first pass.</td></tr>
+<tr><td><b>Study order</b></td><td>One path through the whole bank, <b>highest-yield first</b>, skipping anything you've answered. Every week is spread evenly through it, each key concept appears once before any repeats, and anatomy identification and radiology come later, so if you run out of time before the exam, what you've done is the most valuable part. Best for a first pass.</td></tr>
 <tr><td><b>Review due</b></td><td>Questions you missed or guessed that are due for another look today (count shown on the button), plus, if you turn it on, questions you got right. Do this daily.</td></tr>
 <tr><td><b>Random mix</b></td><td>A fresh mix from the weeks/lectures you pick, balanced across weeks, with unseen and missed questions first.</td></tr>
 <tr><td><b>Missed</b></td><td>Everything whose most recent attempt was wrong.</td></tr>
@@ -148,12 +148,16 @@ b.ui{font-weight:600}
 
 <h2 id="progress">Progress page</h2>
 <ul>
-<li>Totals, accuracy on your latest attempts, and a bar for each week.</li>
-<li><b>Weakest lectures</b> and <b>topics to review</b>, each linked to the notes and to practice.</li>
+<li><b>At a glance</b>: questions answered (and % of the bank), accuracy on your latest attempts, accuracy over the <b>last 3 days</b> with the change versus before (▲/▼), how many questions are due for review, and how many days you've studied.</li>
+<li><b>Accuracy over time</b>: an interactive chart of your % correct each day, with a bar chart of how many questions you did each day. Pick any week, subtopic or lecture from the menu to draw it next to your overall line; hover (or tap) a day to see exact numbers.</li>
+<li><b>By topic, day by day</b>: a grid of subtopics (or weeks) by day, each cell showing that day's % correct (darker = better). Tap a row name to chart it.</li>
+<li><b>What to work on</b>: questions due for review, your <b>weakest lectures</b> (low accuracy, weighted toward big lectures), and <b>big lectures you haven't covered yet</b>, each with a Practice button.</li>
+<li><b>Details</b>: totals by week, weakest lectures, topics to review, and your study-order progress.</li>
 <li><b>Back up or move your progress</b>: copy your progress as text, or import progress you copied (importing merges and never erases anything).</li>
 <li><b>Problem reports</b>: everyone's reports for this bank (see below).</li>
-<li><b>Reset progress</b>: clears answers and flags for this bank (your notes are kept).</li>
+<li><b>Reset progress</b>: clears answers and flags for this bank (your notes and your day-by-day history are kept).</li>
 </ul>
+<p class="hint" style="color:var(--mute)">The day-by-day history starts from your existing answers (each counted on the day you last answered it) and records every answer from now on.</p>
 
 <h2 id="reports">Reporting a problem</h2>
 <p>If a question's answer looks wrong, an explanation is unclear, an image is missing, or there's a typo, tap <b class="ui">Report a problem</b> under the explanation, pick what's wrong and add a note. Reports from all users of the bank appear on the Progress page under <b>Problem reports</b>, ready to copy so the questions can be fixed.</p>
