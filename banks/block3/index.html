@@ -621,15 +621,30 @@ let VOICES=[];function getV(){try{VOICES=speechSynthesis.getVoices().filter(v=>v
 function loadVoices(){getV();
   document.querySelectorAll('select.vsel').forEach(el=>{const cur=el.value;el.innerHTML=voiceOpts();if(cur)el.value=cur})}
 try{speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',loadVoices);loadVoices()}catch(e){}
-function myVoice(){let n='';try{n=localStorage.getItem('qb:voice')||''}catch(e){}if(!VOICES.length)getV();return VOICES.find(v=>v.name===n)||VOICES[0]||null}
-function voiceOpts(){const m=myVoice();return VOICES.length?VOICES.map((v,i)=>`<option value="${esc(v.name)}" ${m&&m.name===v.name?'selected':''}>${esc(v.name)}${i===0?' ★':''}</option>`).join(''):'<option value="">Default voice</option>'}
+function myVoice(){const n=vPref();if(!VOICES.length)getV();return VOICES.find(v=>v.name===n)||VOICES[0]||null}
+function voiceOpts(){const m=myVoice(),ai=AIX&&Object.keys(AIX).length,vp=vPref();return (ai?`<option value="__ai" ${!vp||vp==='__ai'?'selected':''}>✨ Natural voice (best)</option>`:'')+(VOICES.length?VOICES.map((v,i)=>`<option value="${esc(v.name)}" ${m&&m.name===v.name?'selected':''}>${esc(v.name)}${i===0?' ★':''}</option>`).join(''):'<option value="">Device voice</option>')}
 const voiceSel=()=>`<select class="vsel" aria-label="Voice" title="Voice (★ = best one found on this device)">${voiceOpts()}</select>`;
 document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('vsel')){try{localStorage.setItem('qb:voice',e.target.value)}catch(x){}document.querySelectorAll('select.vsel').forEach(el=>el.value=e.target.value);
-  if(NA.on&&!NA.paused){stopSpeech();NA.play()}else if(!(FL&&FL.listen&&!FL.paused))speak('This is how this voice sounds.',+(st.opt&&st.opt.prate||1))}});
-const VTIP=`<details class="vtip"><summary>Voice sounds robotic?</summary><p>The site uses the voices built into your device. Better ones are free to download:</p><ul><li><b>iPhone/iPad</b>: Settings → Accessibility → Spoken Content → Voices → English → download an <b>Enhanced</b> or <b>Premium</b> voice (Ava, Zoe or Evan sound most natural), then reload this page and pick it here.</li><li><b>Android</b>: Settings → search “Text-to-speech” → make sure <b>Speech Services by Google</b> is the engine and download a high-quality English voice.</li><li><b>Mac</b>: System Settings → Accessibility → Spoken Content → System voice → Manage Voices → download a Premium voice.</li><li><b>Windows/any computer</b>: open the site in <b>Microsoft Edge</b>, which has very natural “Online (Natural)” voices.</li></ul></details>`;
+  if(NA.on&&!NA.paused){stopSpeech();NA.play()}else if(!(FL&&FL.listen&&!FL.paused)){const ids=Object.keys(AIX||{});isAI()&&ids.length?playClip(ids[0],0,+(st.opt&&st.opt.prate||1),null,'This is how this voice sounds.'):speak('This is how this voice sounds.',+(st.opt&&st.opt.prate||1))}}});
+const VTIP=`<details class="vtip"><summary>About the voices</summary><p><b>✨ Natural voice</b> is pre-recorded AI audio: the best quality, and it usually keeps playing with your phone locked. The other choices are your device\'s own voices (the screen stays on while they read). Better device voices are free to download:</p><ul><li><b>iPhone/iPad</b>: Settings → Accessibility → Spoken Content → Voices → English → download an <b>Enhanced</b> or <b>Premium</b> voice (Ava, Zoe or Evan sound most natural), then reload this page and pick it here.</li><li><b>Android</b>: Settings → search “Text-to-speech” → make sure <b>Speech Services by Google</b> is the engine and download a high-quality English voice.</li><li><b>Mac</b>: System Settings → Accessibility → Spoken Content → System voice → Manage Voices → download a Premium voice.</li><li><b>Windows/any computer</b>: open the site in <b>Microsoft Edge</b>, which has very natural “Online (Natural)” voices.</li></ul></details>`;
+let AIX=null,AIXp=null;const AU=new Audio();AU.preload='auto';try{AU.preservesPitch=true}catch(e){}
+function loadAIX(){if(!AIXp)AIXp=fetch('audio/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{AIX=j||{};loadVoices();return AIX});return AIXp}
+loadAIX();
+function vPref(){try{return localStorage.getItem('qb:voice')||''}catch(e){return ''}}
+const isAI=()=>{const v=vPref();return (!v||v==='__ai')&&AIX&&Object.keys(AIX).length>0};
+function mediaMeta(title,sub,acts){try{if(!('mediaSession' in navigator))return;navigator.mediaSession.metadata=new MediaMetadata({title,artist:sub||'Block 3 review',album:'Block 3'});
+  for(const [k,f] of Object.entries(acts||{}))try{navigator.mediaSession.setActionHandler(k,f)}catch(e){}}catch(e){}}
+/* play one pre-made clip (natural AI voice) from 'from' seconds; falls back to the device voice */
+function playClip(h,from,rate,done,fallback,onTime){const g=++SPG;const it=AIX&&AIX[h];
+  if(!isAI()||!it){SPG--;return speak(fallback,rate,done)}
+  try{speechSynthesis.cancel()}catch(e){}
+  wakeOff();AU.onended=()=>{if(g===SPG)done&&done()};AU.onerror=()=>{if(g===SPG){AU.onerror=null;speak(fallback,rate,done)}};
+  AU.ontimeupdate=onTime?()=>{if(g===SPG)onTime(AU.currentTime)}:null;
+  const src='audio/'+h+'.mp3';const go=()=>{try{AU.currentTime=from||0}catch(e){}AU.playbackRate=rate||1;const pr=AU.play();if(pr&&pr.catch)pr.catch(()=>{if(g===SPG)speak(fallback,rate,done)})};
+  if(!AU.src.endsWith(src)){AU.src=src;if(from){AU.addEventListener('loadedmetadata',function f(){AU.removeEventListener('loadedmetadata',f);go()});AU.load();AU.play().catch(()=>{});return}}go()}
 function speak(text,rate,done){const g=++SPG;wakeOn();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(SAY(text));u.rate=rate||1;const mv=myVoice();if(mv){u.voice=mv;u.lang=mv.lang}else u.lang='en-US';
   const fin=()=>{if(g!==SPG)return;clearTimeout(wakeT);wakeT=setTimeout(wakeOff,8000);done&&done()};u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){done&&done()}}
-const stopSpeech=()=>{SPG++;wakeOff();try{speechSynthesis.cancel()}catch(e){}};
+const stopSpeech=()=>{SPG++;wakeOff();try{AU.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SPG&&(NA.on&&!NA.paused||FL&&FL.listen&&!FL.paused))wakeOn()});
 function renderFlash(){const F=FL,box=$('flash');if(!F){flashHome();return}
   if(F.i>=F.deck.length){F.key=null;const cards=pearlCards(),un=cards.filter(id=>!PL(id).s).length,fl=cards.filter(id=>PL(id).f).length;
@@ -648,13 +663,13 @@ function renderFlash(){const F=FL,box=$('flash');if(!F){flashHome();return}
   $('fcflag').onclick=()=>{setPL(id,{f:PL(id).f?0:1});renderFlash()};
   $('fcend').onclick=()=>{stopSpeech();FL=null;flashHome()};
   const rate=()=>+(st.opt&&st.opt.prate||1);
-  if($('fcsay'))$('fcsay').onclick=()=>speak(`${q.K}. ${F.shown?q.p:''}`,rate());
+  if($('fcsay'))$('fcsay').onclick=()=>F.shown?playClip(fnv(q.p),0,rate(),null,`${q.K}. ${q.p}`):speak(`${q.K}.`,rate());
   if(F.listen){const adv=()=>{if(FL!==F||F.paused||F.i>=F.deck.length||F.deck[F.i]!==id)return;setPL(id,{s:1});F.i++;F.spoken=-1;renderFlash()};
     $('fcpause').onclick=()=>{F.paused=!F.paused;if(F.paused){stopSpeech()}else{F.spoken=-1}renderFlash()};
     $('fcnext').onclick=()=>{stopSpeech();setPL(id,{s:1});F.i++;F.spoken=-1;renderFlash()};
-    $('fcrate').onchange=()=>{st.opt=Object.assign({},st.opt,{prate:+$('fcrate').value});save();F.spoken=-1;renderFlash()};
+    $('fcrate').onchange=()=>{st.opt=Object.assign({},st.opt,{prate:+$('fcrate').value});save();if(isAI()&&!AU.paused){AU.playbackRate=rate();return}F.spoken=-1;renderFlash()};
     $('fcmanual').onclick=()=>{stopSpeech();F.listen=false;renderFlash()};
-    if(!F.paused&&F.spoken!==F.i){F.spoken=F.i;speak(`${q.K}. ${q.p}`,rate(),()=>setTimeout(adv,1200))}}
+    if(!F.paused&&F.spoken!==F.i){F.spoken=F.i;mediaMeta(q.K,'Pearl '+(F.i+1)+' of '+F.deck.length,{play:()=>{if(F.paused)$('fcpause')&&$('fcpause').click()},pause:()=>{if(!F.paused)$('fcpause')&&$('fcpause').click()},nexttrack:()=>$('fcnext')&&$('fcnext').click()});playClip(fnv(q.p),0,rate(),()=>isAI()?adv():setTimeout(adv,1200),`${q.K}. ${q.p}`)}}
   $('fcshuf').onclick=()=>{const rest=shuffle(F.deck.slice(F.i));F.deck=F.deck.slice(0,F.i).concat(rest);F.shuffled=true;F.shown=false;renderFlash()};
   F.key=k=>{if(k==='f'){$('fcflag').click();return true}if(!F.shown&&(k===' '||k==='enter')){$('fcshow').click();return true}if(F.shown&&(k==='arrowright'||k==='y'))return nx(true),true;if(F.shown&&(k==='arrowleft'||k==='n'))return nx(false),true;return false}}
 
@@ -741,6 +756,7 @@ function mdSpeech(md){const out=[];const L=md.split('\n');let hdr=null;
       if(!hdr){hdr=cells;continue}out.push(end(cells[0])+' '+cells.slice(1).map((x,j)=>x?end((hdr[j+1]?hdr[j+1]+': ':'')+x):'').join(' '));continue}
     hdr=null;out.push(end(clean(l.replace(/^\s*([-*+]|\d+[.)])\s+/,''))))}
   return out.filter(Boolean)}
+function fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,'0')}
 function chunks(t){const parts=t.split(/(?<=[.!?])\s+(?=[A-Z0-9(])/);const r=[];let cur='';for(const p of parts){if(cur&&(cur+' '+p).length>220){r.push(cur);cur=p}else cur=cur?cur+' '+p:p}if(cur)r.push(cur);return r}
 function noteQueue(c){const q=[];q.push({s:0,t:`${LEC[c].nt}.`});(D.notes[c]||[]).forEach((sec,i)=>{q.push({s:i,t:`Section: ${sec.h}.`});for(const b of mdSpeech(sec.md))for(const x of chunks(b))q.push({s:i,t:x})});return q}
 const NLECTS=()=>D.lects.filter(l=>D.notes[l.c]).map(l=>l.c);
@@ -748,6 +764,10 @@ const NA={on:false,paused:false,c:null,q:[],k:0,
   start(c,sec,k){this.c=c;this.q=noteQueue(c);this.k=k!=null?Math.min(k,this.q.length-1):Math.max(0,this.q.findIndex(x=>x.s===sec&&x.t.startsWith('Section:')));if(!sec&&k==null)this.k=0;this.on=true;this.paused=false;
     if(curNote!==c){curNote=c;renderNotes()}this.bar();this.play()},
   play(){if(!this.on||this.paused)return;if(this.k>=this.q.length)return this.next();const it=this.q[this.k];this.mark();this.save();
+    const idx=[];this.q.forEach((x,i)=>{if(x.s===it.s)idx.push(i)});const h=fnv(idx.map(i=>this.q[i].t).join('\n')),A=AIX&&AIX[h];
+    mediaMeta((D.notes[this.c][it.s]||{}).h||this.c,LEC[this.c].nt,{play:()=>{if(this.paused)this.toggle()},pause:()=>{if(!this.paused)this.toggle()},nexttrack:()=>this.skip(1),previoustrack:()=>this.skip(-1)});
+    if(isAI()&&A&&A.o){const pi=Math.max(0,idx.indexOf(this.k));let last=0;
+      return playClip(h,A.o[pi]||0,+(st.opt&&st.opt.prate||1),()=>{if(!this.on||this.paused)return;this.k=idx[idx.length-1]+1;this.play()},it.t,ct=>{let j=0;while(j+1<A.o.length&&A.o[j+1]<=ct+0.05)j++;const k=idx[j];if(k!==this.k){this.k=k;this.mark();if(Date.now()-last>4000){last=Date.now();this.save()}}})}
     speak(it.t,+(st.opt&&st.opt.prate||1),()=>{if(!this.on||this.paused)return;this.k++;setTimeout(()=>this.play(),it.t.startsWith('Section:')?250:120)})},
   next(){const L=NLECTS(),i=L.indexOf(this.c);if((st.opt||{}).nauto!==false&&i>=0&&i<L.length-1){const c=L[i+1];this.k=0;this.c=c;curNote=c;renderNotes();window.scrollTo(0,0);this.q=noteQueue(c);this.bar();this.play()}else{this.save(true);this.stop();toast('🎧 Finished listening.')}},
   skip(d){const s=this.q[this.k]?this.q[this.k].s:0,t=s+d;if(t<0){this.k=0}else{const j=this.q.findIndex(x=>x.s===t&&x.t.startsWith('Section:'));if(j<0){stopSpeech();return this.next()}this.k=j}stopSpeech();this.paused=false;this.bar();this.play()},
@@ -762,7 +782,7 @@ const NA={on:false,paused:false,c:null,q:[],k:0,
     <div class="npc"><button type="button" data-na="prev" aria-label="Previous section">⏮</button><button type="button" class="pri" data-na="tog">${this.paused?'▶ Play':'⏸ Pause'}</button><button type="button" data-na="next" aria-label="Next section">⏭</button>
     <select id="nprate" aria-label="Speed">${[.8,.9,1,1.15,1.3,1.5,1.75].map(x=>`<option value="${x}" ${r==x?'selected':''}>${x}×</option>`).join('')}</select>
     ${voiceSel()}<label class="npa"><input type="checkbox" id="npauto" ${(st.opt||{}).nauto!==false?'checked':''}> Keep going to next lecture</label><button type="button" data-na="stop" aria-label="Stop">✕</button></div>`;
-    $('nprate').onchange=()=>{st.opt=Object.assign({},st.opt,{prate:+$('nprate').value});save();if(!this.paused){stopSpeech();this.play()}};
+    $('nprate').onchange=()=>{st.opt=Object.assign({},st.opt,{prate:+$('nprate').value});save();if(!this.paused){if(isAI()&&!AU.paused){AU.playbackRate=+$('nprate').value;return}stopSpeech();this.play()}};
     $('npauto').onchange=()=>{st.opt=Object.assign({},st.opt,{nauto:$('npauto').checked});save()};this.mark()}};
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.nlis){const [c,i]=t.dataset.nlis.split('|');NA.start(c,+i)}
