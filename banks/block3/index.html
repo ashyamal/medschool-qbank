@@ -38,8 +38,9 @@ nav a[aria-current=page]{background:var(--accbg);color:var(--acc)}
 @media(max-width:600px){header{position:static}}
 main{max-width:1240px;margin:auto;padding:24px max(4vw,14px) 80px}
 </style>
+<script>try{const t=localStorage.getItem("qb:theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <header><div class="hd"><h1><a href="../../" style="color:inherit;text-decoration:none">Block 3 Final Review</a></h1>
-<nav aria-label="Sections"><a href="#practice" id="t-practice">Practice</a><a href="#drugs" id="t-drugs">Drugs</a><a href="#notes" id="t-notes">Notes</a><a href="#progress" id="t-progress">Progress</a><a href="https://drive.google.com/drive/folders/1fSpu3z3kvpWAkzNF34HIxipQHITTg32L" target="_blank" rel="noopener">Resources ↗</a><a href="../../features.html" target="_blank" rel="noopener">Help</a></nav><span id="who" class="who" hidden></span></div></header>
+<nav aria-label="Sections"><a href="#practice" id="t-practice">Practice</a><a href="#drugs" id="t-drugs">Drugs</a><a href="#notes" id="t-notes">Notes</a><a href="#progress" id="t-progress">Progress</a><a href="https://drive.google.com/drive/folders/1fSpu3z3kvpWAkzNF34HIxipQHITTg32L" target="_blank" rel="noopener">Resources ↗</a><a href="../../features.html" target="_blank" rel="noopener">Help</a><a href="#" id="themeb" role="button">Dark</a></nav><span id="who" class="who" hidden></span></div></header>
 <main>
 <style>
 .who{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
@@ -106,12 +107,16 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 <p class="hint" id="avail"></p>
 <span class="lab" id="tp-l">Subtopic focus <span class="hint" style="font-weight:400">· optional, works in every mode</span></span>
 <div class="chips" id="topics" role="group" aria-labelledby="tp-l"></div>
+<span class="lab"><label for="kw">Search questions</label> <span class="hint" style="font-weight:400">· optional, e.g. torsades, Kerley B, ADPKD</span></span>
+<input id="kw" type="search" class="kwin" placeholder="Word or phrase" autocomplete="off">
 <div id="filters">
 <span class="lab" id="wk-l">Weeks</span>
 <div class="chips" id="weeks" role="group" aria-labelledby="wk-l"></div>
 <details class="lec"><summary>Choose specific lectures (optional)</summary><div class="lecgrid" id="lecs"></div><button class="link" id="lec-clear">Clear lecture choices</button></details>
 </div>
-<div class="go"><button class="pri" id="start">Start</button><button id="resume" hidden>Resume unfinished session</button></div>
+<label class="hint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:18px;color:var(--ink)"><input type="checkbox" id="timed"> <span>Timed exam mode: no explanations until the end,</span> <input id="secs" type="number" min="30" max="300" value="90" inputmode="numeric" style="width:70px;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg)" aria-label="Seconds per question"> <span>seconds per question</span></label>
+<div class="go"><button class="pri" id="start">Start</button><button id="flashgo" type="button">Pearls flash review</button><button id="resume" hidden>Resume unfinished session</button></div>
+<p class="hint">Pearls flash review: quick-fire flashcards of the one-line pearls for the weeks, lectures, subtopics or search you've chosen.</p>
 </div>
 <div class="card soft" id="side"></div>
 </div>
@@ -154,6 +159,13 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .labs td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
 .labs td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .labs h3{font-size:20px;margin:18px 0 4px}
+.kwin{width:100%;max-width:420px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
+.opt.picked{border-color:var(--acc);background:var(--accbg)}.opt.picked .L{background:var(--acc);color:#fff;border-color:var(--acc)}
+.timer{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}.timer.low{color:var(--bad)}
+.fc{border:1px solid var(--line);border-radius:18px;padding:clamp(20px,4vw,36px);min-height:260px;display:flex;flex-direction:column;gap:14px;background:var(--bg)}
+.fc .k{font:600 clamp(22px,3vw,28px)/1.3 Spectral,Georgia,serif;margin:0}
+.fc .pl{font:400 clamp(19px,2.4vw,22px)/1.5 Spectral,Georgia,serif;background:var(--accbg);border-radius:12px;padding:14px 16px;margin:0}
+.fcbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.fcbtns button{flex:1;min-width:140px}
 .qnote{margin-top:14px;border:1px solid #d9b84a;background:light-dark(#fffaf0,#2a2412);border-radius:12px;padding:10px 12px}
 .qnote label{font-weight:600;font-size:14px}
 .qnote textarea,.mynote textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;margin-top:6px;resize:vertical}
@@ -208,6 +220,7 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 <button id="hlbtn" type="button" hidden>Highlight</button>
 <div id="lb" hidden><img id="lbimg" alt="Enlarged question image"></div><button id="lbx" type="button" hidden>Close</button>
 <div class="drawer labs" id="labs" role="dialog" aria-modal="true" aria-label="Lab values" hidden><div class="dtop"><button id="labsx">Close</button></div><div id="labsbody"></div></div>
+<section id="v-flash" hidden><div class="qwrap" id="flash"></div></section>
 <section id="v-results" hidden><div class="qwrap res" id="res"></div></section>
 
 <style>
@@ -331,7 +344,8 @@ function askUser(){return new Promise(async res=>{
   $('uqgo').onclick=()=>go('google');$('uqgh').onclick=()=>go('github')})}
 const cfg={mode:'order',weeks:new Set(),lects:new Set(),tops:new Set()};
 const TOPS=['Anatomy','Radiology','Embryology','Histology','Pathology','Images','Pharmacology','Physiology','Pediatrics','Genetics','ECG & imaging','ECG strips','Labs & tests','Management'];
-const tok=q=>!cfg.tops.size||q.tp.some(t=>cfg.tops.has(t));
+let KW='';const qtext=q=>q._s||(q._s=(q.q+' '+q.o.map(o=>o.t+' '+o.x).join(' ')+' '+q.e+' '+q.p+' '+q.K).toLowerCase());
+const tok=q=>(!cfg.tops.size||q.tp.some(t=>cfg.tops.has(t)))&&(!KW||KW.split(/\s+/).every(w=>qtext(q).includes(w)));
 const orderLeft=()=>ORDER.filter(id=>!st.h[id]&&tok(Q[id]));
 const MODES=[['order','Study order'],['review','Review due'],['random','Random mix'],['missed','Missed'],['flagged','Flagged'],['unseen','Unseen']];
 const MHINT={review:'Spaced review: a question you miss (or mark as a guess) comes back 1 day later; get it right and it comes back 3 days after that; get it right again and it leaves the review list. By default only missed and guessed questions are included; tick the box below to also bring back ones you got right. Only questions due today are shown.',order:'Works through one fixed sequence, skipping anything you have already answered: the first 400 questions cover weeks 1–6 only, and weeks 8–9 are spread evenly after that.',random:'A fresh mix from the weeks and lectures you choose, with every week weighted equally. Unseen and previously missed questions come first.',missed:'Questions whose most recent attempt was wrong, balanced across weeks.',flagged:'Questions you flagged.',unseen:'Questions you have never answered, balanced across weeks.'};
@@ -367,9 +381,9 @@ function noteHTML(c,pre){const secs=D.notes[c]||[];const n=Q.filter(q=>q.T===c).
   ${secs.map((s,i)=>{const k=secQs(c,i).length;return `<h3 id="${pre}-${i}">${esc(s.h)}</h3>${k?`<button class="link" data-ps="${esc(c)}|${i}">Practice ${k} linked question${k>1?'s':''}</button>`:''}${md(s.md)}`}).join('')}`}
 
 /* ---------- views ---------- */
-const VIEWS=['practice','quiz','results','notes','progress','drugs'];
+const VIEWS=['practice','quiz','results','notes','progress','drugs','flash'];
 function show(v){for(const x of VIEWS)$('v-'+x).hidden=x!==v;
-  for(const t of ['practice','drugs','notes','progress'])$('t-'+t).setAttribute('aria-current',(t===v||(t==='practice'&&(v==='quiz'||v==='results')))?'page':'false');
+  for(const t of ['practice','drugs','notes','progress'])$('t-'+t).setAttribute('aria-current',(t===v||(t==='practice'&&(v==='quiz'||v==='results'||v==='flash')))?'page':'false');
   if(v==='practice')renderSetup();if(v==='notes')renderNotes();if(v==='progress')renderProgress();if(v==='drugs')DRG.render();window.scrollTo(0,0)}
 function route(){const h=location.hash.slice(1);if(h==='notes'||h==='progress'||h==='drugs')show(h);else if(st.ses&&!st.ses.done&&view==='quiz')show('quiz');else show('practice')}
 let view='practice';
@@ -393,7 +407,7 @@ function renderSetup(){
   $('weeks').innerHTML=WEEKS.map(w=>`<button data-w="${w}" aria-pressed="${cfg.weeks.has(w)}">Week ${w}</button>`).join('');
   $('topics').innerHTML=TOPS.map(t=>`<button data-tp="${esc(t)}" aria-pressed="${cfg.tops.has(t)}">${esc(t)} <span style="opacity:.7">${Q.filter(q=>q.tp.includes(t)).length}</span></button>`).join('')+(cfg.tops.size?'<button class="link" data-tp="">Clear</button>':'');
   const av=cfg.mode==='order'?orderLeft().length:pool().length;
-  const tl=cfg.tops.size?` in ${[...cfg.tops].join(' + ')}`:'';
+  const tl=(cfg.tops.size?` in ${[...cfg.tops].join(' + ')}`:'')+(KW?` matching “${KW}”`:'');
   $('avail').textContent=cfg.mode==='order'?(av?`${av} unanswered question${av===1?'':'s'} left in study order${tl}.`:`You have answered every question in study order${tl}. Try Missed or Random mix.`):`${av} question${av===1?'':'s'} available with these filters.`;
   $('start').disabled=!av;$('resume').hidden=!(st.ses&&!st.ses.done);
   renderSide()}
@@ -480,14 +494,37 @@ function myNotesHTML(){const fl=(($('nq')||{}).value||'').toLowerCase();
   return `<p class="hint">Your notes</p><h2>My notes</h2><p class="hint">Notes you've written while doing questions, grouped by lecture. Edit them here; changes save automatically and sync to your other devices.</p>
   ${ids.length?`<div class="secbar"><button id="ncopy" type="button">Copy all notes</button><span id="ncopym"></span></div><textarea id="ncopyt" hidden readonly rows="8" style="width:100%;margin-top:8px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink)">${esc(all)}</textarea>`+order.map(c=>`<h3>${esc(lt(c))}</h3>${noteCards(by[c])}`).join(''):`<p>${fl?'No notes match your search.':'No notes yet. While doing questions, tap <b>Note</b> at the top of a question to write one.'}</p>`}`}
 
+/* ---------- pearls flash review ---------- */
+let FL=null;
+function startFlash(){const seen=new Set(),cards=[];
+  const qs=Q.filter(q=>q&&cfg.weeks.has(q.w)&&(!cfg.lects.size||cfg.lects.has(q.T))&&tok(q)).sort((a,b)=>(POS[a.id]??0)-(POS[b.id]??0));
+  const lo={};D.lects.forEach((l,i)=>lo[l.c]=i);qs.sort((a,b)=>(lo[a.T]-lo[b.T])||(a.s-b.s));
+  for(const q of qs){const k=q.p.trim().toLowerCase();if(!q.p||seen.has(k))continue;seen.add(k);cards.push(q.id)}
+  if(!cards.length)return;FL={deck:cards,i:0,shown:false,ok:0,again:0,shuffled:false};view='flash';show('flash');renderFlash()}
+function renderFlash(){const F=FL,box=$('flash');if(!F){view='practice';show('practice');return}
+  if(F.i>=F.deck.length){box.innerHTML=`<h2 style="font-size:clamp(28px,4vw,40px)">Pearls review done</h2><p>${F.ok} pearl${F.ok===1?'':'s'} marked “Got it”; ${F.again} repeat${F.again===1?'':'s'} along the way.</p><div class="go"><button class="pri" data-go="practice">Back to Practice</button><button id="fcagain2" type="button">Go through again</button></div>`;
+    $('fcagain2').onclick=()=>{F.deck=[...new Set(F.deck)];F.i=0;F.ok=0;F.again=0;F.shown=false;renderFlash()};return}
+  const q=Q[F.deck[F.i]];const left=F.deck.length-F.i;
+  box.innerHTML=`<div class="qtop"><span class="meta">Pearl ${F.i+1} of ${F.deck.length} · ${esc(lt(q.T))}</span><button id="fcshuf" type="button">${F.shuffled?'Shuffled':'Shuffle'}</button><button data-go="practice">End</button></div>
+  <div class="prog"><i style="width:${pct(F.i,F.deck.length)}%"></i></div>
+  <div class="fc"><p class="hint" style="margin:0">Topic</p><p class="k">${esc(q.K)}</p>${F.shown?`<p class="pl">${esc(q.p)}</p><p style="margin:0"><button class="link" data-note="${esc(q.T)}|${q.s}">Read the notes</button> <button class="link" data-pq="${q.id}">Try the question</button></p>`:'<p class="hint" style="margin:0">Recall the key point, then reveal it.</p>'}</div>
+  <div class="fcbtns">${F.shown?'<button id="fcno" type="button">Review again</button><button class="pri" id="fcyes" type="button">Got it</button>':'<button class="pri" id="fcshow" type="button">Show pearl</button>'}</div>
+  <p class="kbd">Keys: Space to reveal, → or Y for “Got it”, ← or N for “Review again”.</p>`;
+  const nx=good=>{if(good)F.ok++;else{F.again++;F.deck.splice(Math.min(F.deck.length,F.i+1+4),0,F.deck[F.i])}F.i++;F.shown=false;renderFlash()};
+  if($('fcshow'))$('fcshow').onclick=()=>{F.shown=true;renderFlash()};
+  if($('fcyes'))$('fcyes').onclick=()=>nx(true);if($('fcno'))$('fcno').onclick=()=>nx(false);
+  $('fcshuf').onclick=()=>{const rest=shuffle(F.deck.slice(F.i));F.deck=F.deck.slice(0,F.i).concat(rest);F.shuffled=true;F.shown=false;renderFlash()};
+  F.key=k=>{if(!F.shown&&(k===' '||k==='enter')){F.shown=true;renderFlash();return true}if(F.shown&&(k==='arrowright'||k==='y'))return nx(true),true;if(F.shown&&(k==='arrowleft'||k==='n'))return nx(false),true;return false}}
+
 /* ---------- quiz ---------- */
 function startSession(ids,mode){if(!ids.length)return;
   const perm={};for(const id of ids)perm[id]=shuffle(Q[id].o.map((_,i)=>i));
   st.ses={ids,i:0,ans:{},perm,mode,t0:Date.now(),done:false};save();view='quiz';history.replaceState(null,'',location.pathname+location.search);show('quiz');renderQ()}
 function renderQ(){const S=st.ses,id=S.ids[S.i],q=Q[id],pm=S.perm[id],a=S.ans[id];
-  const done=a!==undefined;
-  {const an=S.ids.filter(x=>S.ans[x]!==undefined),ok=an.filter(x=>S.ans[x]===Q[x].a).length;$('qmeta').innerHTML=`<b class='qscore'>${ok}/${an.length} correct${an.length?` (${pct(ok,an.length)}%)`:''}</b> · Question ${S.i+1} of ${S.ids.length} · Week ${q.w}`+(done?` · ${esc(lt(q.T))}`:'')}
-  $('qbar').style.width=pct(Object.keys(S.ans).length,S.ids.length)+'%';
+  const done=a!==undefined,TM=S.timed&&!S.done,pick=TM?(S.pick||{})[id]:undefined;
+  if(TM){const np=Object.keys(S.pick||{}).length;$('qmeta').innerHTML=`<span class="timer" id="tmr"></span> · ${np}/${S.ids.length} answered · Question ${S.i+1} of ${S.ids.length}`;tick()}
+  else{const an=S.ids.filter(x=>S.ans[x]!==undefined),ok=an.filter(x=>S.ans[x]===Q[x].a).length;$('qmeta').innerHTML=`<b class='qscore'>${ok}/${an.length} correct${an.length?` (${pct(ok,an.length)}%)`:''}</b> · Question ${S.i+1} of ${S.ids.length} · Week ${q.w}`+(done?` · ${esc(lt(q.T))}`:'')}
+  $('qbar').style.width=pct(TM?Object.keys(S.pick||{}).length:Object.keys(S.ans).length,S.ids.length)+'%';
   $('flag').setAttribute('aria-pressed',st.f.includes(id));$('flag').textContent=st.f.includes(id)?'Flagged':'Flag';
   renderStem();$('hlbtn').hidden=true;
   {const nx=myNote(id);$('noteb').setAttribute('aria-pressed',!!nx);$('noteb').textContent=nx?'Note ✓':'Note';
@@ -495,19 +532,26 @@ function renderQ(){const S=st.ses,id=S.ids[S.i],q=Q[id],pm=S.perm[id],a=S.ans[id
    if(document.activeElement!==$('qnt'))$('qnt').value=nx}
   const sk=(S.sk||{})[id]||[];
   const fg=$('qfig');fg.hidden=!q.img;if(q.img){const u='img/'+q.img+'.jpg';$('qimg').src=u;$('qimg').alt='Image for this question (lecture slide crop)';$('qimga').href=u}
-  $('opts').innerHTML=pm.map((oi,k)=>{const o=q.o[oi];let c='';if(done){if(oi===q.a)c='right';else if(oi===a)c='wrong'}if(!done&&sk.includes(k))c='struck';
+  $('opts').innerHTML=pm.map((oi,k)=>{const o=q.o[oi];let c='';if(done){if(oi===q.a)c='right';else if(oi===a)c='wrong'}if(!done&&sk.includes(k))c='struck';if(TM&&pick===k)c+=' picked';
     return `<li class="${done?'':'orow'}"><button class="opt ${c}" data-k="${k}" ${done?'disabled':''}><span class="L">${'ABCDE'[k]}</span><span>${esc(o.t)}${done?`<span class="x">${oi===q.a?'Correct. '+esc(cap(o.x.replace(/^correct[.:!]?\s*/i,''))):esc(o.x)}</span>`:''}</span></button>${done?'':`<button class="stk" data-sk="${k}" aria-pressed="${sk.includes(k)}" aria-label="Cross out choice ${'ABCDE'[k]}" title="Cross out">✕</button>`}</li>`}).join('');
   const fb=$('fb');fb.hidden=!done;
   if(done){const ok=a===q.a,sec=(D.notes[q.T]||[])[q.s];
     fb.innerHTML=`<p class="verd ${ok?'ok':'no'}">${ok?'Correct.':'Not quite. The answer is '+'ABCDE'[pm.indexOf(q.a)]+'.'}</p><p>${esc(q.e)}</p><div class="pearl"><b>Pearl:</b> ${esc(q.p)}</div>
     <p style="margin:0">Topic: ${esc(q.K)}. <button class="link" data-note="${esc(q.T)}|${q.s}">Read the notes: ${esc(lt(q.T))}${sec?' → '+esc(sec.h):''}</button></p>
     <div class="qtools">${ok?`<button class="guess" id="guessb" type="button" aria-pressed="${!!(st.h[id]&&st.h[id].g)}">${st.h[id]&&st.h[id].g?'Marked as a guess (will come back for review)':'I guessed'}</button>`:''}<button id="repb" type="button">Report a problem</button></div><div id="repwrap"></div>`}
-  $('prev').disabled=S.i===0;$('next').textContent=S.i===S.ids.length-1?'See results':'Next'}
-function answer(k){const S=st.ses,id=S.ids[S.i];if(S.ans[id]!==undefined)return;const q=Q[id],oi=S.perm[id][k];S.ans[id]=oi;
+  $('prev').disabled=S.i===0;$('next').textContent=S.i===S.ids.length-1?(TM?'Finish exam':'See results'):'Next'}
+function tick(){const S=st.ses,el=$('tmr');if(!S||!S.timed||S.done||!el)return;const left=Math.max(0,Math.round((S.tend-Date.now())/1000));
+  el.textContent=`⏱ ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} left`;el.classList.toggle('low',left<=60);
+  if(left<=0&&view==='quiz'){finish()}}
+setInterval(()=>{if(view==='quiz'&&!$('v-quiz').hidden)tick()},1000);
+function commit(id,oi){const S=st.ses,q=Q[id];S.ans[id]=oi;const ok=oi===q.a,h=st.h[id]||{n:0,ok:0};S.rv0=S.rv0||{};S.rv0[id]=h.rv?{...h.rv}:null;st.h[id]={c:ok,n:h.n+1,ok:h.ok+(ok?1:0),t:Date.now()};if(h.rv)st.h[id].rv={...h.rv};schedule(id,ok)}
+function answer(k){const S=st.ses,id=S.ids[S.i];
+  if(S.timed&&!S.done){S.pick=S.pick||{};S.pick[id]===k?delete S.pick[id]:S.pick[id]=k;save();renderQ();return}
+  if(S.ans[id]!==undefined)return;const q=Q[id],oi=S.perm[id][k];S.ans[id]=oi;
   const ok=oi===q.a,h=st.h[id]||{n:0,ok:0};S.rv0=S.rv0||{};S.rv0[id]=h.rv?{...h.rv}:null;st.h[id]={c:ok,n:h.n+1,ok:h.ok+(ok?1:0),t:Date.now()};if(h.rv)st.h[id].rv={...h.rv};schedule(id,ok);
   save();renderQ();$('fb').scrollIntoView({block:'nearest',behavior:'smooth'})}
 function move(d){const S=st.ses;if(d>0&&S.i===S.ids.length-1)return finish();S.i=Math.max(0,Math.min(S.ids.length-1,S.i+d));save();renderQ();window.scrollTo(0,0)}
-function finish(){const S=st.ses;S.done=true;S.t1=Date.now();save();view='results';show('results');renderResults()}
+function finish(){const S=st.ses;if(S.timed&&!S.done){for(const [id,k] of Object.entries(S.pick||{}))if(S.ans[id]===undefined)commit(+id,S.perm[id][k])}S.done=true;S.t1=Date.now();save();view='results';show('results');renderResults()}
 
 /* ---------- results ---------- */
 function topBars(ids,amap){const rows=TOPS.map(t=>{const a=ids.filter(id=>Q[id].tp.includes(t));if(!a.length)return null;const k=a.filter(id=>amap?amap[id]===Q[id].a:st.h[id].c).length;return{t,k,n:a.length}}).filter(Boolean).sort((x,y)=>x.k/x.n-y.k/y.n);
@@ -517,7 +561,7 @@ function weakBlocks(ids){const by={};for(const id of ids){const q=Q[id];(by[q.T]
 function renderResults(){const S=st.ses,ans=S.ids.filter(id=>S.ans[id]!==undefined),ok=ans.filter(id=>S.ans[id]===Q[id].a),wrong=ans.filter(id=>S.ans[id]!==Q[id].a);
   const mins=Math.max(1,Math.round(((S.t1||Date.now())-S.t0)/60000));
   const wk=WEEKS.map(w=>{const a=ans.filter(id=>Q[id].w===w);if(!a.length)return'';const k=a.filter(id=>S.ans[id]===Q[id].a).length;return `<div class="bar"><span>${esc(D.weeks[w])}</span><span class="n">${k}/${a.length}</span><span class="tr"><i style="width:${pct(k,a.length)}%;background:var(--ok)"></i><i style="width:${100-pct(k,a.length)}%;background:var(--bad)"></i></span></div>`}).join('');
-  $('res').innerHTML=`<h2>Session results</h2><p class="hint">${ans.length} answered of ${S.ids.length} · about ${mins} min</p><div class="score">${pct(ok.length,ans.length)}%</div><p>${ok.length} right, ${wrong.length} wrong.</p>
+  $('res').innerHTML=`<h2>${S.timed?'Timed exam results':'Session results'}</h2><p class="hint">${ans.length} answered of ${S.ids.length} · about ${mins} min${S.timed?` · ${S.timed} s per question allowed`:''}</p><div class="score">${pct(ok.length,ans.length)}%</div><p>${ok.length} right, ${wrong.length} wrong.</p>
   <div class="go" style="margin-top:8px"><button class="pri" data-go="practice">New session</button>${wrong.length?`<button id="retry">Retry the ${wrong.length} missed</button>`:''}</div>
   <h3 style="font-size:24px;margin:30px 0 10px">By week</h3><div class="bars">${wk}</div>
   ${topBars(ans,S.ans)}
@@ -674,14 +718,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-go]
   else if(d.tq){closeDrawer();cfg.tops=new Set([d.tq]);cfg.mode='random';view='practice';if(location.hash==='#practice')route();else location.hash='practice'}
   else if(d.w){const w=+d.w;cfg.weeks.has(w)?cfg.weeks.delete(w):cfg.weeks.add(w);renderSetup()}
   else if(d.k!==undefined&&b.classList.contains('opt'))answer(+d.k)
-  else if(d.note){const [c,s]=d.note.split('|');openNote(c,+s,view==='quiz'||view==='results')}
+  else if(d.note){const [c,s]=d.note.split('|');openNote(c,+s,view==='quiz'||view==='results'||view==='flash')}
   else if(d.nl){curNote=d.nl;renderNotes();window.scrollTo(0,0)}
   else if(d.jump){const h=$(d.jump);if(h)h.scrollIntoView({block:'start'})}
   else if(d.pl){closeDrawer();startSession(shuffle(Q.filter(q=>q.T===d.pl).map(q=>q.id)),'lecture')}
   else if(d.ps){closeDrawer();const [c,s]=d.ps.split('|');startSession(shuffle(secQs(c,+s)),'section')}
   else if(d.go){e.preventDefault();view=d.go;if(location.hash==='#'+d.go)route();else location.hash=d.go}});
 $('start').onclick=()=>{const n=Math.max(1,+$('cnt').value||1);let ids;
-  if(cfg.mode==='order')ids=orderLeft().slice(0,n);else ids=balanced(pool(),n);startSession(ids,cfg.mode)};
+  if(cfg.mode==='order')ids=orderLeft().slice(0,n);else ids=balanced(pool(),n);startSession(ids,cfg.mode);
+  if($('timed').checked&&st.ses&&st.ses.ids.length){const sec=Math.min(300,Math.max(30,+$('secs').value||90));st.ses.timed=sec;st.ses.tend=Date.now()+sec*1000*st.ses.ids.length;st.ses.pick={};save();renderQ()}};
+$('kw').addEventListener('input',()=>{clearTimeout(window.__kwT);window.__kwT=setTimeout(()=>{KW=$('kw').value.trim().toLowerCase();renderSetup()},250)});
+const curTheme=()=>document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+const themeLabel=()=>{$('themeb').textContent=curTheme()==='dark'?'Light mode':'Dark mode'};themeLabel();
+$('themeb').onclick=e=>{e.preventDefault();const nx=curTheme()==='dark'?'light':'dark';document.documentElement.dataset.theme=nx;try{localStorage.setItem('qb:theme',nx)}catch(e){}themeLabel()};
+$('flashgo').onclick=()=>startFlash();
 $('resume').onclick=()=>{view='quiz';show('quiz');renderQ()};
 $('cnt').oninput=()=>renderSetup();
 $('lecs').addEventListener('change',e=>{const c=e.target.dataset.l;if(!c)return;e.target.checked?cfg.lects.add(c):cfg.lects.delete(c);renderSetup()});
@@ -722,10 +772,11 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textar
   if(!$('labs').hidden){if(e.key==='Escape'||e.key.toLowerCase()==='l')closeLabs();return}
   if(!$('lb').hidden){if(e.key==='Escape')closeLb();return}
   if(view==='drugs'&&!$('v-drugs').hidden){DRG.key(e);return}
+  if(view==='flash'&&!$('v-flash').hidden){if(FL&&FL.key&&FL.key(e.key.toLowerCase()))e.preventDefault();return}
   if(view!=='quiz'||$('v-quiz').hidden)return;const S=st.ses;if(!S)return;const k=e.key.toLowerCase();const n=Q[S.ids[S.i]].o.length;
   let idx='abcde'.indexOf(k);if(idx<0&&/^[1-5]$/.test(k))idx=+k-1;
   if(idx>=0&&idx<n){answer(idx);e.preventDefault()}
-  else if(k==='enter'||k==='arrowright'){if(S.ans[S.ids[S.i]]!==undefined||k==='arrowright')move(1)}
+  else if(k==='enter'||k==='arrowright'){if(S.ans[S.ids[S.i]]!==undefined||k==='arrowright'||(S.timed&&!S.done))move(1)}
   else if(k==='arrowleft')move(-1);else if(k==='f')$('flag').click();
   else if(k==='l')openLabs();else if(k==='g'){const g=$('guessb');if(g)g.click()}
   else if(k==='n'){const q=Q[S.ids[S.i]];if(S.ans[q.id]!==undefined)openNote(q.T,q.s,true)}});

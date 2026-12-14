@@ -7,7 +7,9 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@400;600&display=swap" rel="stylesheet">
+<script>try{const t=localStorage.getItem("qb:theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#14110f,#ecebe8);--mute:light-dark(#5d5a55,#a5a29c);--line:light-dark(#e4e2dd,#2c2e33);--panel:light-dark(#f6f5f2,#1b1d21);--acc:light-dark(#1d2bd8,#8f99ff);--accbg:light-dark(#eceefe,#1e2140)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif}
@@ -44,6 +46,8 @@ b.ui{font-weight:600}
 <a href="#question">While answering a question</a>
 <a href="#after">After you answer</a>
 <a href="#review">Spaced review and “I guessed”</a>
+<a href="#timed">Timed exam mode</a>
+<a href="#flash">Pearls flash review</a>
 <a href="#results">Session results</a>
 <a href="#notes">Lecture notes and your notes</a>
 <a href="#drugs">Drug quiz</a>
@@ -68,6 +72,7 @@ b.ui{font-weight:600}
 <li><b>Mode</b>: how questions are picked (see below).</li>
 <li><b>Number of questions</b>: type any number or tap 10 / 25 / 50 / 100.</li>
 <li><b>Subtopic focus</b> (optional): e.g. Pharmacology, Pathology, Images, Anatomy, ECG strips. Works in every mode.</li>
+<li><b>Search questions</b> (optional): type a word or phrase (e.g. “torsades”, “Kerley B”) to limit any mode to questions that mention it, in the stem, choices or explanations. Several words must all match.</li>
 <li><b>Weeks</b> and <b>specific lectures</b> (optional, in the non-study-order modes), with lecture codes shown so they match your lecture materials.</li>
 </ul>
 <p>Press <b class="ui">Start</b>. If you leave mid-session, <b class="ui">Resume unfinished session</b> brings you back to it.</p>
@@ -112,6 +117,17 @@ b.ui{font-weight:600}
 </ul>
 <div class="tip">A good daily routine: clear <b>Review due</b> first, then do new questions in Study order or Random mix.</div>
 
+<h2 id="timed">Timed exam mode</h2>
+<p>Off by default. Tick <b class="ui">Timed exam mode</b> on the Practice tab (and set the seconds per question; 90 is the default) before pressing Start. You then get one countdown for the whole set, like the real exam:</p>
+<ul>
+<li>Picking a choice just selects it (tap again to unselect); you can go back and change answers.</li>
+<li>No right/wrong or explanations until you press <b class="ui">Finish exam</b> or time runs out; unanswered questions aren't counted.</li>
+<li>Then you get the full results and can review every explanation. Your answers count toward your stats and spaced review as usual.</li>
+</ul>
+
+<h2 id="flash">Pearls flash review</h2>
+<p>Press <b class="ui">Pearls flash review</b> on the Practice tab for quick-fire flashcards of the one-line pearls, in lecture order, using whatever weeks, lectures, subtopics or search you've chosen. Each card shows the topic; recall the key point, tap <b class="ui">Show pearl</b>, then <b class="ui">Got it</b> or <b class="ui">Review again</b> (that card comes back a few cards later). Use <b class="ui">Shuffle</b> to mix the rest of the deck, or jump to the notes or the question behind a pearl. Great for the last days before the exam or a few spare minutes.</p>
+
 <h2 id="results">Session results</h2>
 <p>At the end of a session you get your score and time, a breakdown by week and by subtopic, <b>topics to review</b> grouped by lecture (each linked to the notes), a <b class="ui">Retry the missed</b> button, and a list of every question with your answer.</p>
 
@@ -142,6 +158,7 @@ b.ui{font-weight:600}
 <ul>
 <li>Previous/Next stay pinned at the bottom of the screen.</li>
 <li>Tap ✕ to cross out a choice; press and hold on words to select them, then tap <b class="ui">Highlight</b>.</li>
+<li><b>Dark mode</b>: tap <b class="ui">Dark mode</b> (or <b class="ui">Light mode</b>) in the menu to switch; your choice is remembered on that device. Until you choose, the site follows your phone's setting.</li>
 <li>Tip: in your phone browser's share menu, choose <b>Add to Home Screen</b> to open the site like an app.</li>
 </ul>
 
@@ -155,6 +172,7 @@ b.ui{font-weight:600}
 <tr><td><kbd>L</kbd></td><td>Lab values</td></tr>
 <tr><td><kbd>N</kbd></td><td>Open the lecture notes (after answering)</td></tr>
 <tr><td><kbd>Esc</kbd></td><td>Close a panel</td></tr>
+<tr><td><kbd>Space</kbd> / <kbd>Y</kbd> or <kbd>→</kbd> / <kbd>N</kbd> or <kbd>←</kbd></td><td>Pearls flash review: reveal / got it / review again</td></tr>
 </table>
 
 <h2 id="privacy">Privacy</h2>
