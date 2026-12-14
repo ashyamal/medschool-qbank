@@ -287,7 +287,7 @@ const MODES=[['order','Study order'],['random','Random mix'],['missed','Missed']
 const MHINT={order:'Works through one fixed sequence, skipping anything you have already answered: the first 400 questions cover weeks 1–6 only, and weeks 8–9 are spread evenly after that.',random:'A fresh mix from the weeks and lectures you choose, with every week weighted equally. Unseen and previously missed questions come first.',missed:'Questions whose most recent attempt was wrong, balanced across weeks.',flagged:'Questions you flagged.',unseen:'Questions you have never answered, balanced across weeks.'};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pct=(a,b)=>b?Math.round(100*a/b):0;
-const lt=c=>LEC[c]?LEC[c].t:c;
+const lt=c=>LEC[c]?c+' · '+LEC[c].t:c;
 const cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
 
 /* ---------- markdown for notes ---------- */
@@ -346,7 +346,7 @@ function renderSetup(){
   $('start').disabled=!av;$('resume').hidden=!(st.ses&&!st.ses.done);
   renderSide()}
 function renderLecs(){const by={};for(const l of D.lects)if(Q.some(q=>q.T===l.c))(by[l.w]=by[l.w]||[]).push(l);
-  $('lecs').innerHTML=Object.keys(by).map(w=>`<h4>${esc(D.weeks[w])}</h4>`+by[w].map(l=>`<label><input type="checkbox" data-l="${esc(l.c)}" ${cfg.lects.has(l.c)?'checked':''}> ${esc(l.t)}</label>`).join('')).join('')}
+  $('lecs').innerHTML=Object.keys(by).map(w=>`<h4>${esc(D.weeks[w])}</h4>`+by[w].map(l=>`<label><input type="checkbox" data-l="${esc(l.c)}" ${cfg.lects.has(l.c)?'checked':''}> ${esc(l.c+' · '+l.t)}</label>`).join('')).join('')}
 function stats(){const ids=Object.keys(st.h);const ok=ids.filter(i=>st.h[i].c).length;return{seen:ids.length,ok}}
 function weekRows(){return WEEKS.map(w=>{const qs=Q.filter(q=>q.w===w);const seen=qs.filter(q=>st.h[q.id]);const ok=seen.filter(q=>st.h[q.id].c).length;
   return `<div class="bar"><span>${esc(D.weeks[w])}</span><span class="n">${seen.length}/${qs.length}</span><span class="tr" title="${pct(ok,seen.length)}% correct"><i style="width:${pct(ok,qs.length)}%;background:var(--ok)"></i><i style="width:${pct(seen.length-ok,qs.length)}%;background:var(--bad)"></i></span></div>`}).join('')}
@@ -402,8 +402,8 @@ function renderNotes(){if(!curNote)curNote=D.lects.find(l=>D.notes[l.c]).c;
   const items=D.lects.filter(l=>D.notes[l.c]&&(!fl||(l.nt+' '+l.t+' '+l.c+' '+D.notes[l.c].map(s=>s.h+' '+s.md).join(' ')).toLowerCase().includes(fl)));
   const by={};for(const l of items)(by[l.w]=by[l.w]||[]).push(l);
   if(!$('nq'))$('nside').innerHTML=`<input id="nq" type="search" placeholder="Search notes" aria-label="Search notes"><select id="nsel" aria-label="Choose a lecture"></select><div id="nlist"></div>`;
-  $('nsel').innerHTML=Object.keys(by).map(w=>`<optgroup label="${esc(D.weeks[w])}">`+by[w].map(l=>`<option value="${esc(l.c)}" ${l.c===curNote?'selected':''}>${esc(l.t)}</option>`).join('')+'</optgroup>').join('');
-  $('nlist').innerHTML=Object.keys(by).map(w=>`<h4>${esc(D.weeks[w])}</h4>`+by[w].map(l=>`<button data-nl="${esc(l.c)}" aria-current="${l.c===curNote}">${esc(l.t)}</button>`).join('')).join('')||'<p class="hint">No lectures match.</p>';
+  $('nsel').innerHTML=Object.keys(by).map(w=>`<optgroup label="${esc(D.weeks[w])}">`+by[w].map(l=>`<option value="${esc(l.c)}" ${l.c===curNote?'selected':''}>${esc(l.c+' · '+l.t)}</option>`).join('')+'</optgroup>').join('');
+  $('nlist').innerHTML=Object.keys(by).map(w=>`<h4>${esc(D.weeks[w])}</h4>`+by[w].map(l=>`<button data-nl="${esc(l.c)}" aria-current="${l.c===curNote}">${esc(l.c+' · '+l.t)}</button>`).join('')).join('')||'<p class="hint">No lectures match.</p>';
   $('note').innerHTML=noteHTML(curNote,'n')}
 function openNote(c,s,inDrawer){if(!D.notes[c])return;
   if(inDrawer){$('dnote').innerHTML=noteHTML(c,'d');$('drawer').hidden=false;$('drawer').dataset.c=c;const h=$('d-'+s);$('drawer').scrollTop=0;if(h&&s>0){h.classList.add('hl');h.scrollIntoView({block:'start'})}else if(h)h.classList.add('hl');$('d-close').focus();return}
@@ -436,7 +436,7 @@ function renderProgress(){const s=stats();
   const missed=Q.filter(q=>st.h[q.id]&&!st.h[q.id].c).map(q=>q.id);
   $('prog').innerHTML=`<div class="grid2"><div class="card"><h2 class="big">Progress</h2><div class="stat"><div><b>${s.seen}</b><span>of ${NQ} answered</span></div><div><b>${s.seen?pct(s.ok,s.seen)+'%':'—'}</b><span>correct on latest try</span></div><div><b>${missed.length}</b><span>still missed</span></div></div>
   <h3 style="font-size:22px">By week</h3><div class="bars">${weekRows()}</div>
-  <h3 style="font-size:22px;margin-top:28px">Weakest lectures</h3>${lec.length?`<div class="bars">${lec.map(x=>`<div class="bar"><span><button class="link" data-note="${esc(x.l.c)}|0">${esc(x.l.t)}</button></span><span class="n">${pct(x.ok,x.seen)}% of ${x.seen}</span><span class="tr"><i style="width:${pct(x.ok,x.seen)}%;background:var(--ok)"></i><i style="width:${100-pct(x.ok,x.seen)}%;background:var(--bad)"></i></span></div>`).join('')}</div>`:'<p class="hint">Answer at least 3 questions from a lecture to see it ranked here.</p>'}
+  <h3 style="font-size:22px;margin-top:28px">Weakest lectures</h3>${lec.length?`<div class="bars">${lec.map(x=>`<div class="bar"><span><button class="link" data-note="${esc(x.l.c)}|0">${esc(x.l.c+' · '+x.l.t)}</button></span><span class="n">${pct(x.ok,x.seen)}% of ${x.seen}</span><span class="tr"><i style="width:${pct(x.ok,x.seen)}%;background:var(--ok)"></i><i style="width:${100-pct(x.ok,x.seen)}%;background:var(--bad)"></i></span></div>`).join('')}</div>`:'<p class="hint">Answer at least 3 questions from a lecture to see it ranked here.</p>'}
   ${missed.length?`<div class="go"><button class="pri" id="pm">Practice all ${missed.length} missed</button></div>`:''}</div>
   <div class="card soft"><h3 style="font-size:22px;margin-top:0">Study order</h3><p><b>${ORDER.length-ORDER.filter(id=>!st.h[id]).length}</b> of ${ORDER.length} answered. Study order always serves the next unanswered questions; the first 400 cover weeks 1–6, and weeks 8–9 are mixed in evenly after that.</p>
   ${topBars(Object.keys(st.h).map(Number))}
