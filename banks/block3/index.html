@@ -250,6 +250,9 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .dcard{background:var(--panel);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:15px}
 .dcard dt{font-weight:600;margin-top:6px}.dcard dd{margin:0}
 .dq .stem{margin-bottom:16px}
+.memo{background:light-dark(#fffaf0,#2a2412);border:1px solid #d9b84a;border-radius:14px;padding:14px 18px;margin:14px 0}
+.memo h4{margin:0 0 6px;font-size:18px}.memo ul{margin:0;padding-left:18px}.memo li{margin:6px 0}
+details.memo summary{cursor:pointer;font-weight:600;min-height:32px}
 .dsearch{width:100%;max-width:420px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
 </style>
 <section id="v-drugs" hidden><div id="drg"></div></section>
@@ -257,6 +260,7 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 </main>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="drugviz.js"></script>
+<script src="memo.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -599,6 +603,7 @@ const DRG=(()=>{
     if(dcfg.mode==='missed')p=p.filter(d=>st.dh[d.name]&&!st.dh[d.name].c);if(dcfg.mode==='unseen')p=p.filter(d=>!st.dh[d.name]);return p}
   function start(list){const items=list.map(d=>mk(d,pickTy(d)));st.dses={items,i:0,ans:{},done:false,t0:Date.now()};save();sub='quiz';render();window.scrollTo(0,0)}
   const byName=n=>DR.find(d=>d.name===n);
+  const memoList=g=>{const m=(window.DRUGMEMO||{})[g]||[];return m.length?`<ul>${m.map(([t,x])=>`<li><b>${esc(t)}.</b> ${inl(x)}</li>`).join('')}</ul>`:''};
   const card=d=>`<dl class="dcard"><dt>${esc(d.name)} · <span style="font-weight:400">${esc(d.class)}</span></dt><dt>Mechanism</dt><dd>${esc(d.mechanism)}</dd><dt>Use</dt><dd>${esc(d.use)}</dd><dt>Adverse effects / cautions</dt><dd>${esc(d.adverse)}</dd></dl>`;
   const bar=(lab,k,n,extra='')=>`<div class="bar"><span>${lab}${extra}</span><span class="n">${pct(k,n)}% of ${n}</span><span class="tr"><i style="width:${pct(k,n)}%;background:var(--ok)"></i><i style="width:${100-pct(k,n)}%;background:var(--bad)"></i></span></div>`;
   function home(){const seen=DR.filter(d=>st.dh[d.name]),ok=seen.filter(d=>st.dh[d.name].c).length,missed=DR.filter(d=>st.dh[d.name]&&!st.dh[d.name].c);
@@ -619,14 +624,14 @@ const DRG=(()=>{
     <div class="card" style="margin-top:28px"><h2 style="font-size:clamp(26px,3vw,34px);margin:0 0 6px">Drug summaries</h2><p class="lede" style="margin-bottom:12px">Pick a group for its summary graphic and table, or search every drug.</p>
     <input class="dsearch" id="dsearch" type="search" placeholder="Search drugs, e.g. hyperkalemia, torsades, CYP3A4" aria-label="Search drugs" value="${esc(dcfg.q)}">
     <div class="chips" style="margin-top:12px">${GROUPS.map(x=>`<button data-dfig="${esc(x)}" aria-pressed="${!ql&&fg===x}">${esc(x)}</button>`).join('')}</div>
-    ${ql?'':figs.map(f=>`<div class="dgfx"><h4>${esc(f.title)}</h4><div class="scroll">${f.svg}</div></div>`).join('')}
+    ${ql?'':(memoList(fg)?`<div class="memo"><h4>How to remember: ${esc(fg)}</h4>${memoList(fg)}</div>`:'')+figs.map(f=>`<div class="dgfx"><h4>${esc(f.title)}</h4><div class="scroll">${f.svg}</div></div>`).join('')}
     ${ql?`<p class="hint">${rows.length} match${rows.length===1?'':'es'}.</p>`:''}
     <div class="scroll"><table class="stack dtab note" style="max-width:none"><thead><tr><th>Drug</th><th>Class</th><th>Mechanism</th><th>Use</th><th>Adverse effects / cautions</th></tr></thead><tbody>${rows.map(d=>`<tr><td>${esc(d.name)}${st.dh[d.name]?` <span class="tag ${st.dh[d.name].c?'ok':'no'}">${st.dh[d.name].c?'✓':'✗'}</span>`:''}</td><td>${esc(d.class)}</td><td>${esc(d.mechanism)}</td><td>${esc(d.use)}</td><td>${esc(d.adverse)}</td></tr>`).join('')}</tbody></table></div></div>`}
   function quiz(){const S=st.dses,it=S.items[S.i],a=S.ans[S.i],done=a!==undefined,d=byName(it.d);
     return `<div class="qwrap dq"><div class="qtop"><span class="meta"><b class='qscore'>${Object.keys(S.ans).filter(i=>S.ans[i]===S.items[i].a).length}/${Object.keys(S.ans).length} correct</b> · Drug ${S.i+1} of ${S.items.length} · ${esc(d.group)} · ${TY[it.ty]}</span><button data-dend>Finish</button></div>
     <div class="prog"><i style="width:${pct(Object.keys(S.ans).length,S.items.length)}%"></i></div>
     <p class="stem">${esc(it.stem)}</p><ol class="opts">${it.o.map((t,k)=>{let c='';if(done){if(k===it.a)c='right';else if(k===a)c='wrong'}return `<li><button class="opt ${c}" data-dk="${k}" ${done?'disabled':''}><span class="L">${'ABCD'[k]}</span><span>${esc(t)}</span></button></li>`}).join('')}</ol>
-    ${done?`<div class="fb" aria-live="polite"><p class="verd ${a===it.a?'ok':'no'}">${a===it.a?'Correct.':'Not quite. The answer is '+'ABCD'[it.a]+'.'}</p>${card(d)}</div>`:''}
+    ${done?`<div class="fb" aria-live="polite"><p class="verd ${a===it.a?'ok':'no'}">${a===it.a?'Correct.':'Not quite. The answer is '+'ABCD'[it.a]+'.'}</p>${card(d)}${memoList(d.group)?`<details class="memo"><summary>How to remember ${esc(d.group)}</summary>${memoList(d.group)}</details>`:''}</div>`:''}
     <div class="qnav"><button data-dmv="-1" ${S.i?'':'disabled'}>Previous</button><button class="pri" data-dmv="1">${S.i===S.items.length-1?'See results':'Next'}</button></div>
     <p class="kbd">Keys: A–D or 1–4 to answer, Enter or → for next, ← for previous.</p></div>`}
   function results(){const S=st.dses,idx=Object.keys(S.ans).map(Number),ok=idx.filter(i=>S.ans[i]===S.items[i].a),wr=idx.filter(i=>S.ans[i]!==S.items[i].a);
