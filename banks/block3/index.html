@@ -40,7 +40,7 @@ main{max-width:1240px;margin:auto;padding:24px max(4vw,14px) 80px}
 </style>
 <script>try{const t=localStorage.getItem("qb:theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <header><div class="hd"><h1><a href="../../" style="color:inherit;text-decoration:none">Block 3 Final Review</a></h1>
-<nav aria-label="Sections"><a href="#practice" id="t-practice">Practice</a><a href="#drugs" id="t-drugs">Drugs</a><a href="#notes" id="t-notes">Notes</a><a href="#progress" id="t-progress">Progress</a><a href="https://drive.google.com/drive/folders/1fSpu3z3kvpWAkzNF34HIxipQHITTg32L" target="_blank" rel="noopener">Resources ↗</a><a href="../../features.html" target="_blank" rel="noopener">Help</a><a href="#" id="themeb" role="button">Dark</a></nav><span id="who" class="who" hidden></span></div></header>
+<nav aria-label="Sections"><a href="#practice" id="t-practice">QBank</a><a href="#flash" id="t-flash">Pearls</a><a href="#drugs" id="t-drugs">Drugs</a><a href="#notes" id="t-notes">Notes</a><a href="#progress" id="t-progress">Progress</a><a href="https://drive.google.com/drive/folders/1fSpu3z3kvpWAkzNF34HIxipQHITTg32L" target="_blank" rel="noopener">Resources ↗</a><a href="../../features.html" target="_blank" rel="noopener">Help</a><a href="#" id="themeb" role="button">Dark</a></nav><span id="who" class="who" hidden></span></div></header>
 <main>
 <style>
 .who{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
@@ -104,7 +104,7 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 <div class="grid2">
 <div class="card">
 <div class="goalwrap"></div>
-<h2 class="big">Practice</h2>
+<h2 class="big">Question bank</h2>
 <p class="lede">Pick a mode and how many questions. Answer one at a time; every option gets its own explanation, and each question links to the lecture notes.</p>
 <span class="lab" id="mode-l">Mode</span>
 <div class="seg" id="modes" role="group" aria-labelledby="mode-l"></div>
@@ -126,7 +126,7 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 <input id="kw" type="search" class="kwin" placeholder='e.g. torsades magnesium · "Kerley B" · torsades, long QT' autocomplete="off">
 <label class="hint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:18px;color:var(--ink)"><input type="checkbox" id="timed"> <span>Timed exam mode: no explanations until the end,</span> <input id="secs" type="number" min="30" max="300" value="90" inputmode="numeric" style="width:70px;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg)" aria-label="Seconds per question"> <span>seconds per question</span></label>
 <label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--ink)"><input type="checkbox" id="hidech"> <span>Hide the answer choices until I tap “Show choices” (recall the answer first)</span></label>
-<div class="go"><button class="pri" id="start">Start</button><button id="flashgo" type="button">Pearls flash review</button><button class="togbtn" type="button" aria-pressed="false">Study together</button><button id="chalgo" type="button">⚔️ Challenge a friend</button><button id="resume" hidden>Resume unfinished session</button></div>
+<div class="go"><button class="pri" id="start">Start</button><button class="togbtn" type="button" aria-pressed="false">Study together</button><button id="chalgo" type="button">⚔️ Challenge a friend</button><button id="resume" hidden>Resume unfinished session</button></div>
 <p class="hint">Pearls flash review: quick-fire flashcards of the one-line pearls for the weeks, lectures, subtopics or search you've chosen.</p>
 </div>
 <div class="card soft" id="side"></div>
@@ -208,6 +208,8 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 #nplay[hidden]{display:none!important}#nplay .npt{display:flex;flex-direction:column;min-width:0;flex:1 1 220px}#nplay .npt b,#nplay .npt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#nplay .npt span{color:var(--mute);font-size:13px}
 #nplay .npc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#nplay button{min-height:44px;min-width:44px}#nplay select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 6px}.npa{font-size:13px;display:flex;gap:6px;align-items:center}
 body.nplaying #v-notes{padding-bottom:130px}
+select.vsel{min-height:44px;max-width:220px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 6px}
+.vrow{display:flex;gap:8px;align-items:center;margin:0 0 6px}.vtip{margin:0 0 14px;font-size:14px;color:var(--mute)}.vtip summary{cursor:pointer;min-height:32px;display:inline-flex;align-items:center}.vtip ul{padding-left:18px;margin:6px 0}.vtip p{margin:6px 0}
 .nfig{margin:14px 0 18px;max-width:640px}.nfig img{display:block;max-width:100%;max-height:420px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:zoom-in}.nfig figcaption{color:var(--mute);font-size:13px;margin-top:6px}
 .pop{animation:popin .5s ease-out both}@keyframes popin{from{opacity:0}}
 .lgb{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;border-radius:999px;font-size:13px}.lgb[aria-pressed=false]{opacity:.45;text-decoration:line-through}.lgb i{display:inline-block;width:10px;height:10px;border-radius:50%}
@@ -455,7 +457,7 @@ function md(src){
 function secQs(c,s){return Q.filter(q=>q.T===c&&q.s===s).map(q=>q.id)}
 function noteHTML(c,pre){const secs=D.notes[c]||[];const n=Q.filter(q=>q.T===c).length;
   return `<p class="hint">Week ${LEC[c].w} · ${esc(c)}</p><h2>${esc(LEC[c].nt)}</h2>
-  ${pre==='n'&&'speechSynthesis' in window?`<div class="secbar" style="margin-bottom:8px"><button data-nlis="${esc(c)}|0" type="button">🎧 Listen to these notes</button>${st.opt&&st.opt.npos&&st.opt.npos.c===c&&st.opt.npos.k>0?`<button data-nres="${esc(c)}" type="button">▶ Resume where I stopped</button>`:''}</div>`:''}
+  ${pre==='n'&&'speechSynthesis' in window?`<div class="secbar" style="margin-bottom:8px"><button data-nlis="${esc(c)}|0" type="button">🎧 Listen to these notes</button>${voiceSel()}${st.opt&&st.opt.npos&&st.opt.npos.c===c&&st.opt.npos.k>0?`<button data-nres="${esc(c)}" type="button">▶ Resume where I stopped</button>`:''}</div>${VTIP}`:''}
   <div class="secbar"><button class="pri" data-pl="${esc(c)}">Practice all ${n} questions</button>${secs.length>1?`<span>Jump to:</span>${secs.map((s,i)=>`<button class="link" data-jump="${pre}-${i}">${esc(s.h)}</button>`).join('')}`:''}</div>
   ${(()=>{const ids=Object.keys(st.nt||{}).map(Number).filter(id=>Q[id]&&Q[id].T===c&&myNote(id));return ids.length?`<h3>Your notes for this lecture (${ids.length})</h3>${noteCards(ids)}`:''})()}
   ${secs.map((s,i)=>{const k=secQs(c,i).length;return `<h3 id="${pre}-${i}">${esc(s.h)}</h3>${pre==='n'&&'speechSynthesis' in window?`<button class="link" data-nlis="${esc(c)}|${i}" type="button">🔊 Listen from here</button> `:''}${k?`<button class="link" data-ps="${esc(c)}|${i}">Practice ${k} linked question${k>1?'s':''}</button>`:''}${md(s.md)}${(s.im||[]).map(m=>`<figure class="nfig"><img src="img/${esc(m.f)}.jpg" alt="${esc(m.c)}" loading="lazy" decoding="async" data-zoom="1"><figcaption>${esc(m.c)} · tap to enlarge</figcaption></figure>`).join('')}`}).join('')}`}
@@ -463,9 +465,9 @@ function noteHTML(c,pre){const secs=D.notes[c]||[];const n=Q.filter(q=>q.T===c).
 /* ---------- views ---------- */
 const VIEWS=['practice','quiz','results','notes','progress','drugs','flash'];
 function show(v){if(v!=='flash'&&FL&&FL.listen){stopSpeech();FL.paused=true}if(v!=='notes'&&NA.on)NA.stop();for(const x of VIEWS)$('v-'+x).hidden=x!==v;
-  for(const t of ['practice','drugs','notes','progress'])$('t-'+t).setAttribute('aria-current',(t===v||(t==='practice'&&(v==='quiz'||v==='results'||v==='flash')))?'page':'false');
+  for(const t of ['practice','flash','drugs','notes','progress'])$('t-'+t).setAttribute('aria-current',(t===v||(t==='practice'&&(v==='quiz'||v==='results')))?'page':'false');
   if(v==='practice')renderSetup();if(v==='notes')renderNotes();if(v==='progress')renderProgress();if(v==='drugs')DRG.render();window.scrollTo(0,0)}
-function route(){const h=location.hash.slice(1);if(h==='notes'||h==='progress'||h==='drugs')show(h);else if(st.ses&&!st.ses.done&&view==='quiz')show('quiz');else show('practice')}
+function route(){const h=location.hash.slice(1);if(h==='flash'){show('flash');FL?renderFlash():flashHome();return}if(h==='notes'||h==='progress'||h==='drugs')show(h);else if(st.ses&&!st.ses.done&&view==='quiz')show('quiz');else show('practice')}
 let view='practice';
 
 /* ---------- setup ---------- */
@@ -480,7 +482,7 @@ function balanced(p,n){const by={};for(const q of p)(by[q.w]=by[q.w]||[]).push(q
   const ws=shuffle(Object.keys(by));const out=[];
   while(out.length<n&&ws.some(w=>by[w].length))for(const w of ws){if(out.length>=n)break;if(by[w].length)out.push(by[w].shift().id)}
   return shuffle(out)}
-function renderSetup(){
+function renderSetup(){if(view==='flash'&&!FL&&$('v-flash')&&!$('v-flash').hidden)setTimeout(flashHome,0);
   $('modes').innerHTML=MODES.map(([k,l])=>`<button data-m="${k}" aria-pressed="${cfg.mode===k}">${l}${k==='review'?` (${dueCount()})`:''}</button>`).join('');
   $('hidech').checked=!!(st.opt&&st.opt.hide);$('mode-h').textContent=MHINT[cfg.mode];$('rcopt').hidden=cfg.mode!=='review';$('rc').checked=revCorrect();$('filters').hidden=false;
   $('presets').innerHTML=[10,25,50,100].map(n=>`<button data-n="${n}" aria-pressed="${+$('cnt').value===n}">${n}</button>`).join('');
@@ -586,15 +588,19 @@ function pearlCards(){const seen=new Set(),cards=[];const lo={};D.lects.forEach(
   for(const q of qs){const k=q.p.trim().toLowerCase();if(seen.has(k))continue;seen.add(k);cards.push(q.id)}return cards}
 const PL=id=>(st.pl||{})[id]||{};
 function setPL(id,o){st.pl=st.pl||{};st.pl[id]=Object.assign({},st.pl[id],o,{t:Date.now()});save()}
-function startFlash(){FL=null;view='flash';show('flash');flashHome()}
+function startFlash(){FL=null;view='flash';if(location.hash!=='#flash')location.hash='flash';else{show('flash');flashHome()}}
 function flashHome(){const box=$('flash'),cards=pearlCards();
   const unseen=cards.filter(id=>!PL(id).s),flag=cards.filter(id=>PL(id).f),seenN=cards.length-unseen.length;
-  const scope=(cfg.lects.size||cfg.tops.size||KWG.length||cfg.weeks.size<WEEKS.length)?'for the weeks, lectures, subtopics or search you chose':'across the whole bank';
+  const scope=(cfg.lects.size||cfg.tops.size||KWG.length||cfg.orgs.size||cfg.weeks.size<WEEKS.length)?'for the filters you chose':'across the whole bank';
+  const extra=[cfg.lects.size?cfg.lects.size+' lecture'+(cfg.lects.size>1?'s':''):'',cfg.tops.size?[...cfg.tops].join(' + '):'',KWG.length?'search “'+esc(KW)+'”':''].filter(Boolean);
+  const chips=`<div class="filters" style="margin:0 0 16px"><span class="lab">Organ system</span><div class="chips">${Object.entries(ORGN).map(([k,l])=>`<button data-org="${k}" aria-pressed="${cfg.orgs.has(k)}">${l}</button>`).join('')}${cfg.orgs.size?'<button class="link" data-org="">Clear</button>':''}</div>
+  <span class="lab">Weeks <span class="hint" style="font-weight:400">· tap one for just that week, then tap others to add</span> <button class="link" type="button" data-wall="1">All</button></span><div class="chips">${WEEKS.map(w=>`<button data-w="${w}" aria-pressed="${cfg.weeks.has(w)}" title="${esc(D.weeks[w])}">Week ${w}</button>`).join('')}</div>
+  ${extra.length?`<p class="hint" style="margin:8px 0 0">Also limited to ${extra.join(', ')} (set on the QBank tab). <button class="link" type="button" data-pclr="1">Clear these</button></p>`:''}</div>`;
   box.innerHTML=`<h2 style="font-size:clamp(28px,4vw,40px);margin:0 0 6px">Pearls flash review</h2>
-  <p class="lede" style="margin-bottom:14px">${cards.length} pearls ${scope}. Your place is saved, so you can work through every pearl once across several sittings, then come back to the ones you flagged.</p>
+  ${chips}<p class="lede" style="margin-bottom:14px">${cards.length} pearls ${scope}. Your place is saved, so you can work through every pearl once across several sittings, then come back to the ones you flagged.</p>
   <div class="kpis" style="margin-bottom:18px"><div class="kpi"><b>${seenN}/${cards.length}</b><span>pearls seen</span></div><div class="kpi"><b>${unseen.length}</b><span>not seen yet</span></div><div class="kpi"><b>${flag.length}</b><span>flagged to review</span></div></div>
   <div class="vctl"><span class="hint" style="margin:0">Order:</span><div class="seg"><button type="button" data-plo="lec" aria-pressed="${!(st.opt&&st.opt.plord==='yield')}">Lecture by lecture</button><button type="button" data-plo="yield" aria-pressed="${!!(st.opt&&st.opt.plord==='yield')}">Highest yield first</button></div></div>
-  ${'speechSynthesis' in window?`<label class="hint" style="display:flex;gap:8px;align-items:center;color:var(--ink);margin:0 0 10px"><input type="checkbox" id="plisten" ${st.opt&&st.opt.plisten?'checked':''}> <span>🎧 <b>Listen hands-free</b>: reads each topic and pearl aloud and moves on automatically (good for walks or the gym)</span></label>`:''}
+  ${'speechSynthesis' in window?`<label class="hint" style="display:flex;gap:8px;align-items:center;color:var(--ink);margin:0 0 10px"><input type="checkbox" id="plisten" ${st.opt&&st.opt.plisten?'checked':''}> <span>🎧 <b>Listen hands-free</b>: reads each topic and pearl aloud and moves on automatically (good for walks or the gym)</span></label><div class="vrow"><span class="hint" style="margin:0">Voice:</span>${voiceSel()}</div>${VTIP}`:''}
   <div class="go" style="margin-top:0"><button class="pri" data-fk="new" ${unseen.length?'':'disabled'}>${seenN?'Continue':'Start'}: ${unseen.length} new pearl${unseen.length===1?'':'s'}</button>
   <button data-fk="flag" ${flag.length?'':'disabled'}>Review ${flag.length} flagged</button><button data-fk="all" ${cards.length?'':'disabled'}>All ${cards.length}</button><button data-go="practice">Back</button></div>
   <p class="hint">“Review again” flags a pearl and also brings it back a few cards later in this sitting; “Got it” clears its flag. Use ⚑ on a card to flag it without repeating it now.${seenN?' <button class="link" id="plreset" type="button">Reset pearl progress</button>':''}</p>`;
@@ -607,7 +613,21 @@ const SAY=t=>t.replace(/→|⇒/g,' leads to ').replace(/↑/g,' increased ').re
 let SPG=0,WAKE=null,wakeT=0;
 async function wakeOn(){clearTimeout(wakeT);try{if(!WAKE&&navigator.wakeLock&&document.visibilityState==='visible'){WAKE=await navigator.wakeLock.request('screen');WAKE.addEventListener('release',()=>{WAKE=null})}}catch(e){}}
 function wakeOff(){clearTimeout(wakeT);try{WAKE&&WAKE.release()}catch(e){}WAKE=null}
-function speak(text,rate,done){const g=++SPG;wakeOn();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(SAY(text));u.rate=rate||1;u.lang='en-US';
+const BADV=/compact|espeak|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley/i;
+function vScore(v){const n=v.name;let sc=0;if(!/^en/i.test(v.lang))return -1e3;if(BADV.test(n))sc-=200;
+  if(/premium/i.test(n))sc+=60;if(/enhanced/i.test(n))sc+=45;if(/natural|neural|wavenet|studio/i.test(n))sc+=55;if(/siri/i.test(n))sc+=40;if(/google/i.test(n))sc+=30;
+  if(/\b(ava|zoe|evan|nathan|samantha|allison|susan|tom|aria|jenny|guy|emma|andrew|brian)\b/i.test(n))sc+=12;if(/en[-_]US/i.test(v.lang))sc+=6;else if(/en[-_](GB|AU|CA|IE)/i.test(v.lang))sc+=3;return sc}
+let VOICES=[];function getV(){try{VOICES=speechSynthesis.getVoices().filter(v=>vScore(v)>-100).sort((a,b)=>vScore(b)-vScore(a)||a.name.localeCompare(b.name))}catch(e){VOICES=[]}}
+function loadVoices(){getV();
+  document.querySelectorAll('select.vsel').forEach(el=>{const cur=el.value;el.innerHTML=voiceOpts();if(cur)el.value=cur})}
+try{speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',loadVoices);loadVoices()}catch(e){}
+function myVoice(){let n='';try{n=localStorage.getItem('qb:voice')||''}catch(e){}if(!VOICES.length)getV();return VOICES.find(v=>v.name===n)||VOICES[0]||null}
+function voiceOpts(){const m=myVoice();return VOICES.length?VOICES.map((v,i)=>`<option value="${esc(v.name)}" ${m&&m.name===v.name?'selected':''}>${esc(v.name)}${i===0?' ★':''}</option>`).join(''):'<option value="">Default voice</option>'}
+const voiceSel=()=>`<select class="vsel" aria-label="Voice" title="Voice (★ = best one found on this device)">${voiceOpts()}</select>`;
+document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('vsel')){try{localStorage.setItem('qb:voice',e.target.value)}catch(x){}document.querySelectorAll('select.vsel').forEach(el=>el.value=e.target.value);
+  if(NA.on&&!NA.paused){stopSpeech();NA.play()}else if(!(FL&&FL.listen&&!FL.paused))speak('This is how this voice sounds.',+(st.opt&&st.opt.prate||1))}});
+const VTIP=`<details class="vtip"><summary>Voice sounds robotic?</summary><p>The site uses the voices built into your device. Better ones are free to download:</p><ul><li><b>iPhone/iPad</b>: Settings → Accessibility → Spoken Content → Voices → English → download an <b>Enhanced</b> or <b>Premium</b> voice (Ava, Zoe or Evan sound most natural), then reload this page and pick it here.</li><li><b>Android</b>: Settings → search “Text-to-speech” → make sure <b>Speech Services by Google</b> is the engine and download a high-quality English voice.</li><li><b>Mac</b>: System Settings → Accessibility → Spoken Content → System voice → Manage Voices → download a Premium voice.</li><li><b>Windows/any computer</b>: open the site in <b>Microsoft Edge</b>, which has very natural “Online (Natural)” voices.</li></ul></details>`;
+function speak(text,rate,done){const g=++SPG;wakeOn();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(SAY(text));u.rate=rate||1;const mv=myVoice();if(mv){u.voice=mv;u.lang=mv.lang}else u.lang='en-US';
   const fin=()=>{if(g!==SPG)return;clearTimeout(wakeT);wakeT=setTimeout(wakeOff,8000);done&&done()};u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){done&&done()}}
 const stopSpeech=()=>{SPG++;wakeOff();try{speechSynthesis.cancel()}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SPG&&(NA.on&&!NA.paused||FL&&FL.listen&&!FL.paused))wakeOn()});
@@ -619,7 +639,7 @@ function renderFlash(){const F=FL,box=$('flash');if(!F){flashHome();return}
   box.innerHTML=`<div class="qtop"><span class="meta">Pearl ${F.i+1} of ${F.deck.length} · ${esc(lt(q.T))}${pl.f?' · <b style="color:#b07d00">⚑ flagged</b>':''}</span><button id="fcflag" type="button" aria-pressed="${!!pl.f}" class="flag">${pl.f?'⚑ Flagged':'⚑ Flag'}</button><button id="fcshuf" type="button">${F.shuffled?'Shuffled':'Shuffle'}</button><button id="fcend" type="button">End</button></div>
   <div class="prog"><i style="width:${pct(F.i,F.deck.length)}%"></i></div>
   <div class="fc"><p class="hint" style="margin:0">Topic</p><p class="k">${esc(q.K)}</p>${F.shown?`<p class="pl">${esc(q.p)}</p><p style="margin:0"><button class="link" data-note="${esc(q.T)}|${q.s}">Read the notes</button> <button class="link" data-pq="${q.id}">Try the question</button></p>`:'<p class="hint" style="margin:0">Recall the key point, then reveal it.</p>'}</div>
-  ${F.listen?`<div class="fcbtns"><button id="fcpause" type="button">${F.paused?'▶ Resume':'⏸ Pause'}</button><button id="fcnext" type="button">⏭ Next</button><select id="fcrate" aria-label="Speed" style="min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 8px">${[.8,.9,1,1.15,1.3,1.5].map(r=>`<option value="${r}" ${(st.opt&&st.opt.prate||1)==r?'selected':''}>${r}×</option>`).join('')}</select><button id="fcmanual" type="button">Stop listening</button></div><p class="hint">Hands-free: each pearl is marked as seen. Tap ⚑ Flag to save one for later.</p>`
+  ${F.listen?`<div class="fcbtns"><button id="fcpause" type="button">${F.paused?'▶ Resume':'⏸ Pause'}</button><button id="fcnext" type="button">⏭ Next</button><select id="fcrate" aria-label="Speed" style="min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 8px">${[.8,.9,1,1.15,1.3,1.5].map(r=>`<option value="${r}" ${(st.opt&&st.opt.prate||1)==r?'selected':''}>${r}×</option>`).join('')}</select>${voiceSel()}<button id="fcmanual" type="button">Stop listening</button></div><p class="hint">Hands-free: each pearl is marked as seen. Tap ⚑ Flag to save one for later.</p>`
   :`<div class="fcbtns">${F.shown?'<button id="fcno" type="button">Review again</button><button class="pri" id="fcyes" type="button">Got it</button>':'<button class="pri" id="fcshow" type="button">Show pearl</button>'}${'speechSynthesis' in window?'<button id="fcsay" type="button" title="Read aloud" style="flex:0 0 auto;min-width:56px">🔊</button>':''}</div>`}
   <p class="kbd">Keys: Space to reveal, → or Y for “Got it”, ← or N for “Review again”, F to flag.</p>`;
   const nx=good=>{if(good){F.ok++;setPL(id,{s:1,g:1,f:0})}else{F.again++;setPL(id,{s:1,f:1});if(F.deck.slice(F.i+1).indexOf(id)<0)F.deck.splice(Math.min(F.deck.length,F.i+1+4),0,id)}F.i++;F.shown=false;renderFlash()};
@@ -741,7 +761,7 @@ const NA={on:false,paused:false,c:null,q:[],k:0,
     b.innerHTML=`<div class="npt"><b>🎧 ${esc(this.c)} · ${esc(LEC[this.c].t)}</b><span id="npsec"></span></div>
     <div class="npc"><button type="button" data-na="prev" aria-label="Previous section">⏮</button><button type="button" class="pri" data-na="tog">${this.paused?'▶ Play':'⏸ Pause'}</button><button type="button" data-na="next" aria-label="Next section">⏭</button>
     <select id="nprate" aria-label="Speed">${[.8,.9,1,1.15,1.3,1.5,1.75].map(x=>`<option value="${x}" ${r==x?'selected':''}>${x}×</option>`).join('')}</select>
-    <label class="npa"><input type="checkbox" id="npauto" ${(st.opt||{}).nauto!==false?'checked':''}> Keep going to next lecture</label><button type="button" data-na="stop" aria-label="Stop">✕</button></div>`;
+    ${voiceSel()}<label class="npa"><input type="checkbox" id="npauto" ${(st.opt||{}).nauto!==false?'checked':''}> Keep going to next lecture</label><button type="button" data-na="stop" aria-label="Stop">✕</button></div>`;
     $('nprate').onchange=()=>{st.opt=Object.assign({},st.opt,{prate:+$('nprate').value});save();if(!this.paused){stopSpeech();this.play()}};
     $('npauto').onchange=()=>{st.opt=Object.assign({},st.opt,{nauto:$('npauto').checked});save()};this.mark()}};
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
@@ -1205,6 +1225,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-go]
   else if(d.jump){const h=$(d.jump);if(h)h.scrollIntoView({block:'start'})}
   else if(d.pl){closeDrawer();startSession(shuffle(Q.filter(q=>q.T===d.pl).map(q=>q.id)),'lecture')}
   else if(d.ps){closeDrawer();const [c,s]=d.ps.split('|');startSession(shuffle(secQs(c,+s)),'section')}
+  else if(d.wall){WEEKS.forEach(w=>cfg.weeks.add(w));renderSetup()}
+  else if(d.pclr){cfg.lects.clear();cfg.tops.clear();KW='';KWG=[];if($('kw'))$('kw').value='';renderSetup()}
   else if(d.go){e.preventDefault();view=d.go;if(location.hash==='#'+d.go)route();else location.hash=d.go}});
 $('start').onclick=()=>{const n=Math.max(1,+$('cnt').value||1);let ids;
   if(cfg.mode==='order')ids=orderLeft().slice(0,n);else ids=balanced(pool(),n);startSession(ids,cfg.mode);
@@ -1213,7 +1235,7 @@ $('kw').addEventListener('input',()=>{clearTimeout(window.__kwT);window.__kwT=se
 const curTheme=()=>document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 const themeLabel=()=>{$('themeb').textContent=curTheme()==='dark'?'Light mode':'Dark mode'};themeLabel();
 $('themeb').onclick=e=>{e.preventDefault();const nx=curTheme()==='dark'?'light':'dark';document.documentElement.dataset.theme=nx;try{localStorage.setItem('qb:theme',nx)}catch(e){}themeLabel()};
-$('flashgo').onclick=()=>startFlash();
+
 $('resume').onclick=()=>{view='quiz';show('quiz');renderQ()};
 $('cnt').oninput=()=>renderSetup();
 $('lecs').addEventListener('change',e=>{const c=e.target.dataset.l;if(!c)return;e.target.checked?cfg.lects.add(c):cfg.lects.delete(c);renderSetup()});
@@ -1299,7 +1321,7 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);view=VIEWS.inc
   $('load').hidden=true;renderLecs();listenGroup();registerMe();loadPeople().then(paintTog);setTimeout(publishStats,4000);setTimeout(loadChallenges,1500);
   window.__refresh=()=>{migrateRv();st.dh=st.dh||{};st.h=Object.fromEntries(Object.entries(st.h).filter(([k])=>Q[+k]));st.f=st.f.filter(i=>Q[i]);
     if(view==='practice')renderSetup();else if(view==='progress')renderProgress();else if(view==='notes')renderNotes()};
-  const h=location.hash.slice(1);view=['notes','progress','drugs'].includes(h)?h:'practice';route()})();
+  const h=location.hash.slice(1);view=['notes','progress','drugs','flash'].includes(h)?h:'practice';route()})();
 }
 </script>
 </body>
