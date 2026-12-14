@@ -100,6 +100,7 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 <span class="lab" id="mode-l">Mode</span>
 <div class="seg" id="modes" role="group" aria-labelledby="mode-l"></div>
 <p class="hint" id="mode-h"></p>
+<label id="rcopt" class="hint" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;color:var(--ink)" hidden><input type="checkbox" id="rc" style="margin-top:4px"> <span>Also review questions I got right. They come back 7 days after you answer them, then 14, then 28.</span></label>
 <span class="lab">Number of questions</span>
 <div class="num"><input id="cnt" type="number" min="1" max="1200" value="100" inputmode="numeric" aria-label="Number of questions"><div class="chips" id="presets"></div></div>
 <p class="hint" id="avail"></p>
@@ -281,7 +282,7 @@ const syncMsg=(t,cls)=>{const w=$('who');if(!UQ){w.hidden=true;return}w.hidden=f
 function merge(a,b){const o=Object.assign(blank(),a);o.h=Object.assign({},a.h||{});o.dh=Object.assign({},a.dh||{});
   for(const [k,v] of Object.entries(b.h||{}))if(!o.h[k]||(v.t||0)>(o.h[k].t||0))o.h[k]=v;
   for(const [k,v] of Object.entries(b.dh||{}))if(!o.dh[k]||(v.t||0)>(o.dh[k].t||0))o.dh[k]=v;
-  o.nt=Object.assign({},a.nt||{});for(const [k,v] of Object.entries(b.nt||{}))if(!o.nt[k]||(v.t||0)>(o.nt[k].t||0))o.nt[k]=v;
+  o.opt=Object.assign({},b.opt||{},a.opt||{});o.nt=Object.assign({},a.nt||{});for(const [k,v] of Object.entries(b.nt||{}))if(!o.nt[k]||(v.t||0)>(o.nt[k].t||0))o.nt[k]=v;
   o.f=[...new Set([...(a.f||[]),...(b.f||[])])];o.ptr=Math.max(a.ptr||0,b.ptr||0);return o}
 async function pushRemote(){if(!DOCREF)return;if(writing){pending=true;return}writing=true;
   try{lastAt=Date.now();await DOCREF.set({u:UQ,s:JSON.stringify(st),at:lastAt,sid:SID});syncMsg('saved to your account','on')}
@@ -329,7 +330,7 @@ const TOPS=['Anatomy','Radiology','Embryology','Histology','Pathology','Images',
 const tok=q=>!cfg.tops.size||q.tp.some(t=>cfg.tops.has(t));
 const orderLeft=()=>ORDER.filter(id=>!st.h[id]&&tok(Q[id]));
 const MODES=[['order','Study order'],['review','Review due'],['random','Random mix'],['missed','Missed'],['flagged','Flagged'],['unseen','Unseen']];
-const MHINT={review:'Spaced review: a question you miss (or mark as a guess) comes back 1 day later; get it right and it comes back 3 days after that; get it right again and it leaves the review list. Only questions that are due today are shown.',order:'Works through one fixed sequence, skipping anything you have already answered: the first 400 questions cover weeks 1–6 only, and weeks 8–9 are spread evenly after that.',random:'A fresh mix from the weeks and lectures you choose, with every week weighted equally. Unseen and previously missed questions come first.',missed:'Questions whose most recent attempt was wrong, balanced across weeks.',flagged:'Questions you flagged.',unseen:'Questions you have never answered, balanced across weeks.'};
+const MHINT={review:'Spaced review: a question you miss (or mark as a guess) comes back 1 day later; get it right and it comes back 3 days after that; get it right again and it leaves the review list. By default only missed and guessed questions are included; tick the box below to also bring back ones you got right. Only questions due today are shown.',order:'Works through one fixed sequence, skipping anything you have already answered: the first 400 questions cover weeks 1–6 only, and weeks 8–9 are spread evenly after that.',random:'A fresh mix from the weeks and lectures you choose, with every week weighted equally. Unseen and previously missed questions come first.',missed:'Questions whose most recent attempt was wrong, balanced across weeks.',flagged:'Questions you flagged.',unseen:'Questions you have never answered, balanced across weeks.'};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pct=(a,b)=>b?Math.round(100*a/b):0;
 const lt=c=>LEC[c]?c+' · '+LEC[c].t:c;
@@ -383,7 +384,7 @@ function balanced(p,n){const by={};for(const q of p)(by[q.w]=by[q.w]||[]).push(q
   return shuffle(out)}
 function renderSetup(){
   $('modes').innerHTML=MODES.map(([k,l])=>`<button data-m="${k}" aria-pressed="${cfg.mode===k}">${l}${k==='review'?` (${dueCount()})`:''}</button>`).join('');
-  $('mode-h').textContent=MHINT[cfg.mode];$('filters').hidden=cfg.mode==='order';
+  $('mode-h').textContent=MHINT[cfg.mode];$('rcopt').hidden=cfg.mode!=='review';$('rc').checked=revCorrect();$('filters').hidden=cfg.mode==='order';
   $('presets').innerHTML=[10,25,50,100].map(n=>`<button data-n="${n}" aria-pressed="${+$('cnt').value===n}">${n}</button>`).join('');
   $('weeks').innerHTML=WEEKS.map(w=>`<button data-w="${w}" aria-pressed="${cfg.weeks.has(w)}">Week ${w}</button>`).join('');
   $('topics').innerHTML=TOPS.map(t=>`<button data-tp="${esc(t)}" aria-pressed="${cfg.tops.has(t)}">${esc(t)} <span style="opacity:.7">${Q.filter(q=>q.tp.includes(t)).length}</span></button>`).join('')+(cfg.tops.size?'<button class="link" data-tp="">Clear</button>':'');
@@ -408,7 +409,10 @@ function schedule(id,good){const h=st.h[id];if(!h)return;const now=Date.now();
   if(!good){h.rv={s:0,due:now+STEPS[0]*DAY,k:0};return}
   if(!h.rv)return;h.rv.k++;if(h.rv.k>=STEPS.length){delete h.rv;return}
   h.rv.s=Math.min(h.rv.s+1,STEPS.length-1);h.rv.due=now+STEPS[h.rv.s]*DAY}
-const isDue=id=>{const h=st.h[id];return !!(h&&h.rv&&h.rv.due<=Date.now())};
+const CIV=[7,14,28];/* days before a correctly answered question comes back, when that option is on */
+const revCorrect=()=>!!(st.opt&&st.opt.rc);
+const isDue=id=>{const h=st.h[id];if(!h)return false;const now=Date.now();if(h.rv)return h.rv.due<=now;
+  return revCorrect()&&h.c&&now-(h.t||0)>=CIV[Math.min(Math.max((h.ok||1)-1,0),CIV.length-1)]*DAY};
 const dueCount=()=>Object.keys(st.h).filter(k=>Q[+k]&&isDue(+k)).length;
 function migrateRv(){for(const [k,h] of Object.entries(st.h)){if(h&&!h.c&&!h.rv)h.rv={s:0,due:(h.t||Date.now())+DAY,k:0}}}
 function applyRv(id){const S=st.ses,h=st.h[id];if(!h)return;const prev=(S.rv0||{})[id];
@@ -690,6 +694,7 @@ $('stem').addEventListener('click',e=>{const m=e.target.closest('mark');if(!m||!
 document.addEventListener('selectionchange',()=>{clearTimeout(window.__selT);window.__selT=setTimeout(checkSel,150)});
 $('hlbtn').addEventListener('pointerdown',e=>e.preventDefault());$('hlbtn').onclick=addHl;
 $('labsb').onclick=openLabs;
+$('rc').onchange=()=>{st.opt=Object.assign({},st.opt,{rc:$('rc').checked});save();renderSetup()};
 $('noteb').onclick=()=>{const q=$('qnote');q.hidden=!q.hidden;if(!q.hidden)$('qnt').focus()};
 $('qnt').addEventListener('input',()=>{const id=+$('qnote').dataset.id;$('qnts').textContent='Saving…';clearTimeout(ntTimer);
   ntTimer=setTimeout(()=>{setNote(id,$('qnt').value.trim());$('qnts').textContent='Saved';const nx=myNote(id);$('noteb').setAttribute('aria-pressed',!!nx);$('noteb').textContent=nx?'Note ✓':'Note'},600)});
