@@ -199,6 +199,9 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .gtag{color:var(--acc);font-weight:600}
 .togbtn[aria-pressed=true]{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:600}
 .pp{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;cursor:pointer}.pp input{margin-top:5px;width:18px;height:18px}
+.pop{animation:popin .5s ease-out both}@keyframes popin{from{opacity:0}}
+.lgb{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;border-radius:999px;font-size:13px}.lgb[aria-pressed=false]{opacity:.45;text-decoration:line-through}.lgb i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.radar text{font-size:11px}
 .lb{width:100%;border-collapse:collapse;font-size:14px}.lb th{text-align:left;color:var(--mute);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .lb td{padding:9px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:middle}.lb tr.me td{background:var(--accbg)}
 .lb .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
@@ -671,11 +674,11 @@ async function openTogether(){const d=$('together');d.hidden=false;$('togbody').
 const closeTogether=()=>{$('together').hidden=true};
 
 /* ---------- progress over time ---------- */
-let OT={dim:'all',heat:'tp'};
+let OT={dim:'all',heat:'tp',range:14,smooth:false};let BV={metric:'cum',range:14,smooth:false,hidden:new Set(),hi:null};
 const dayKey=m=>{const d=new Date(m*6e4);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dayLab=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 function dayList(){const L=st.log||[];if(!L.length)return[];const out=[];const d=new Date(L[0][2]*6e4);d.setHours(12,0,0,0);const end=new Date();end.setHours(12,0,0,0);
-  while(d<=end){out.push(dayKey(d.getTime()/6e4));d.setDate(d.getDate()+1)}return out.slice(-30)}
+  while(d<=end){out.push(dayKey(d.getTime()/6e4));d.setDate(d.getDate()+1)}return out.slice(-60)}
 function inDim(id,dim){const q=Q[id];if(!q)return false;if(dim==='all')return true;const [t,v]=dim.split(':');
   return t==='w'?q.w===+v:t==='tp'?q.tp.includes(v):t==='l'?q.T===v:false}
 function daily(dim){const days=dayList(),by={};for(const d of days)by[d]={n:0,k:0};
@@ -724,26 +727,46 @@ function overTimeHTML(){const L=st.log||[],s=stats(),days=dayList(),dd=daily('al
   <div class="kpi"><b>${dueCount()}</b><span>due for review</span></div>
   <div class="kpi"><b>${studied}</b><span>day${studied===1?'':'s'} studied · ${L.length} answers logged</span></div></div>
   <div class="grid2"><div class="card"><h3 style="font-size:24px;margin:0 0 4px">Accuracy over time</h3><p class="hint" style="margin:0 0 8px">Percent correct of all answers each day. Pick a topic to compare it with your overall accuracy.</p>
-  <div class="vctl"><select id="otdim" aria-label="Topic to chart">${opts}</select></div>
+  <div class="vctl"><select id="otdim" aria-label="Topic to chart">${opts}</select>${rangeSeg(OT.range,"data-otr")}<label style="display:inline-flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="otsm" ${OT.smooth?"checked":""}> 3-day average</label></div>
   ${days.length?`<div class="legend" id="otleg"></div><div class="chart" id="otline"></div><p class="hint" style="margin:10px 0 2px" id="otblab">Questions answered per day</p><div class="chart" id="otbars"></div>`:'<p>Answer some questions and your daily accuracy will show up here.</p>'}</div>
   <div class="card soft"><h3 style="font-size:24px;margin:0 0 4px">What to work on</h3>${todoHTML()}</div></div>
   ${days.length?`<div class="card" style="margin-top:28px"><h3 style="font-size:24px;margin:0 0 4px">By topic, day by day</h3><div class="vctl"><div class="seg"><button data-otheat="tp" aria-pressed="${OT.heat==='tp'}">Subtopics</button><button data-otheat="w" aria-pressed="${OT.heat==='w'}">Weeks</button></div></div><div id="otheat">${heatHTML()}</div></div>`:''}
   <h3 style="font-size:28px;margin:36px 0 12px">Details</h3></div>`}
-function drawOT(){if(!$('otline'))return;$('otdim').value=OT.dim;const all=daily('all'),sel=OT.dim==='all'?null:daily(OT.dim);
-  const series=[{name:'All questions',col:'var(--s1)',data:all}];if(sel)series.push({name:dimLabel(OT.dim),col:'var(--s2)',data:sel});
-  const W=Math.max(300,Math.round($('otline').clientWidth||720));const ch=lineSVG(series,all,W);$('otline').innerHTML=ch.svg+'<div class="tip" hidden></div>';
+const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animate(box){if(RM())return;box.querySelectorAll('path.draw').forEach(p=>{const L=p.getTotalLength();if(!L)return;p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.getBoundingClientRect();p.style.transition='stroke-dashoffset .9s ease-out';p.style.strokeDashoffset=0;setTimeout(()=>{p.style.strokeDasharray='';p.style.transition=''},1000)})}
+const roll=(raw,on)=>raw.map((p,i)=>{if(!on)return p.n?p.k/p.n:null;let n=0,k=0;for(let j=Math.max(0,i-2);j<=i;j++){n+=raw[j].n;k+=raw[j].k}return n?k/n:null});
+function chartLines(o){const W=o.W,H=Math.round(Math.max(200,Math.min(270,W*.37))),L=46,R=18,T=18,B=30,iw=W-L-R,ih=H-T-B,n=o.days.length,max=o.max||1;
+  const x=i=>L+(n<=1?iw/2:i*iw/(n-1)),y=v=>T+ih*(1-v/max);let g='';
+  for(let i=0;i<=4;i++){const v=max*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${o.fmt(v)}</text>`}
+  const step=Math.max(1,Math.ceil(n/Math.max(3,Math.floor(W/90))));o.days.forEach((d,i)=>{if(i%step===0||i===n-1)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${dayLab(d)}</text>`});
+  for(const s of o.series){if(s.hidden)continue;const dim=o.hi&&o.hi!==s.key;let p='',pen=false;s.v.forEach((v,i)=>{if(v==null){pen=false;return}p+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)+' ';pen=true});
+    g+=`<path class="draw" d="${p}" fill="none" stroke="${s.col}" stroke-width="${dim?1.5:2.5}" opacity="${dim?.3:1}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if(s.dots)s.v.forEach((v,i)=>{if(v!=null)g+=`<circle class="pop" cx="${x(i)}" cy="${y(v)}" r="4" fill="${s.col}" stroke="var(--bg)" stroke-width="2" opacity="${dim?.3:1}" style="animation-delay:${(i/n*.8).toFixed(2)}s"/>`})}
+  if(o.best){const X=x(o.best.i),Y=y(o.best.v);g+=`<g class="pop" style="animation-delay:.9s"><circle cx="${X}" cy="${Y}" r="9" fill="none" stroke="var(--s4)" stroke-width="2"/><text x="${X}" y="${Y-14}" text-anchor="${X>W-70?'end':X<L+50?'start':'middle'}" style="fill:var(--ink);font-weight:600">★ ${esc(o.best.label)}</text></g>`}
+  g+=`<line class="xh" x1="0" x2="0" y1="${T}" y2="${T+ih}" stroke="var(--axis)" stroke-dasharray="3 3" visibility="hidden"/>`;
+  return{svg:`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label||'chart')}">${g}</svg>`,x,L,iw,n,W}}
+function hoverLines(box,ch,days,series,fmt){const svg=box.querySelector('svg'),tip=box.querySelector('.tip'),xh=svg.querySelector('.xh');
+  const mv=ev=>{const r=svg.getBoundingClientRect(),sx=(ev.clientX-r.left)*ch.W/r.width;let i=Math.round((sx-ch.L)/(ch.n<=1?1:ch.iw/(ch.n-1)));i=Math.max(0,Math.min(ch.n-1,i));const X=ch.x(i);
+    xh.setAttribute('x1',X);xh.setAttribute('x2',X);xh.setAttribute('visibility','visible');tip.hidden=false;tip.style.left=Math.min(r.width-80,Math.max(80,X*r.width/ch.W))+'px';tip.style.top='18px';
+    tip.innerHTML=`<b>${dayLab(days[i])}</b><br>`+series.filter(s=>!s.hidden).map(s=>`<span style="color:${s.col}">●</span> ${esc(s.name)}: ${fmt(s,i)}`).join('<br>')};
+  svg.addEventListener('pointermove',mv);svg.addEventListener('pointerdown',mv);svg.addEventListener('pointerleave',()=>{tip.hidden=true;xh.setAttribute('visibility','hidden')})}
+const rangeSeg=(cur,attr)=>`<div class="seg">${[[7,'7 days'],[14,'14 days'],[0,'All']].map(([v,l])=>`<button type="button" ${attr}="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
+function drawOT(){if(!$('otline'))return;$('otdim').value=OT.dim;
+  const full=daily('all'),fsel=OT.dim==='all'?null:daily(OT.dim);const cut=a=>OT.range?a.slice(-OT.range):a;const all=cut(full),sel=fsel&&cut(fsel);
+  const days=all.map(d=>d.d);const series=[{key:'all',name:'All questions',col:'var(--s1)',raw:all,v:roll(all,OT.smooth),dots:true}];
+  if(sel)series.push({key:'sel',name:dimLabel(OT.dim),col:'var(--s2)',raw:sel,v:roll(sel,OT.smooth),dots:true});
+  let best=null;all.forEach((p,i)=>{if(p.n>=5&&(!best||p.k/p.n>best.v))best={i,v:series[0].v[i],label:'best day'}});if(best&&best.v==null)best=null;
+  const W=Math.max(300,Math.round($('otline').clientWidth||720));const ch=chartLines({series,days,W,fmt:v=>Math.round(v*100)+'%',max:1,best,label:'Accuracy by day'});
+  $('otline').innerHTML=ch.svg+'<div class="tip" hidden></div>';animate($('otline'));
+  hoverLines($('otline'),ch,days,series,(s,i)=>{const p=s.raw[i];return p.n?`${Math.round(p.k/p.n*100)}% (${p.k}/${p.n})${OT.smooth&&s.v[i]!=null?` · 3-day avg ${Math.round(s.v[i]*100)}%`:''}`:'no answers'});
   $('otleg').innerHTML=series.length>1?series.map(s=>`<span><i style="background:${s.col}"></i>${esc(s.name)}</span>`).join(''):'';
-  $('otblab').textContent=OT.dim==='all'?'Questions answered per day':`${dimLabel(OT.dim)} questions answered per day`;$('otbars').innerHTML=barsSVG(OT.dim==='all'?all:sel,W)+'<div class="tip" hidden></div>';
-  const box=$('otline'),tip=box.querySelector('.tip'),svg=box.querySelector('svg'),xh=svg.querySelector('#xh');
-  const move=ev=>{const r=svg.getBoundingClientRect(),sx=(ev.clientX-r.left)*ch.W/r.width;let i=Math.round((sx-ch.L)/(ch.n<=1?1:ch.iw/(ch.n-1)));i=Math.max(0,Math.min(ch.n-1,i));
-    const X=ch.x(i);xh.setAttribute('x1',X);xh.setAttribute('x2',X);xh.setAttribute('visibility','visible');
-    tip.hidden=false;tip.style.left=(X*r.width/ch.W)+'px';tip.style.top='20px';
-    tip.innerHTML=`<b>${dayLab(all[i].d)}</b><br>`+series.map(s=>{const p=s.data[i];return `${esc(s.name)}: ${p.n?Math.round(p.a*100)+'% ('+p.k+'/'+p.n+')':'no answers'}`}).join('<br>')};
-  svg.addEventListener('pointermove',move);svg.addEventListener('pointerdown',move);svg.addEventListener('pointerleave',()=>{tip.hidden=true;xh.setAttribute('visibility','hidden')});
-  const bb=$('otbars'),bt=bb.querySelector('.tip'),bsvg=bb.querySelector('svg'),bd=OT.dim==='all'?all:sel;
+  $('otblab').textContent=OT.dim==='all'?'Questions answered per day':`${dimLabel(OT.dim)} questions answered per day`;
+  const bd=OT.dim==='all'?all:sel;$('otbars').innerHTML=barsSVG(bd,W)+'<div class="tip" hidden></div>';
+  const bb=$('otbars'),bt=bb.querySelector('.tip'),bsvg=bb.querySelector('svg');
   bsvg.querySelectorAll('[data-bi]').forEach(r=>{const show=()=>{const i=+r.dataset.bi,rc=bsvg.getBoundingClientRect(),x=(+r.getAttribute('x')+(+r.getAttribute('width'))/2)*rc.width/W;bt.hidden=false;bt.style.left=x+'px';bt.style.top='10px';bt.innerHTML=`<b>${dayLab(bd[i].d)}</b><br>${bd[i].n} answered${bd[i].n?`, ${bd[i].k} correct`:''}`};r.addEventListener('pointerenter',show);r.addEventListener('pointerdown',show);r.addEventListener('pointerleave',()=>bt.hidden=true)})}
-let otRs=null;addEventListener('resize',()=>{clearTimeout(otRs);otRs=setTimeout(()=>{if(view==='progress'&&$('otline'))drawOT()},200)});
-function wireOT(){if($('otdim'))$('otdim').onchange=()=>{OT.dim=$('otdim').value;drawOT()};drawOT();
+let otRs=null;addEventListener('resize',()=>{clearTimeout(otRs);otRs=setTimeout(()=>{if(view==='progress'&&$('otline'))drawOT();if(view==='progress'&&$('bchart'))drawBoard()},200)});
+function wireOT(){if($('otdim'))$('otdim').onchange=()=>{OT.dim=$('otdim').value;drawOT()};if($('otsm'))$('otsm').onchange=()=>{OT.smooth=$('otsm').checked;drawOT()};
+  $('prog').querySelectorAll('[data-otr]').forEach(b=>b.onclick=()=>{OT.range=+b.dataset.otr;$('prog').querySelectorAll('[data-otr]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.otr===OT.range));drawOT()});drawOT();
   $('prog').querySelectorAll('[data-otheat]').forEach(b=>b.onclick=()=>{OT.heat=b.dataset.otheat;$('prog').querySelectorAll('[data-otheat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.otheat===OT.heat));$('otheat').innerHTML=heatHTML()});
   if(!$('prog').dataset.ot){$('prog').dataset.ot=1;$('prog').addEventListener('click',e=>{const r=e.target.closest('[data-otdim]');if(r){OT.dim=r.dataset.otdim;drawOT();$('otline').scrollIntoView({block:'center',behavior:'smooth'})}
     if(e.target.closest('#gorev')){cfg.mode='review'}})}}
@@ -801,18 +824,48 @@ function renderBoard(){const box=$('boardbody');if(!box)return;const B=(BOARD||[
     return `<tr><th class="r" style="cursor:default">${esc(t)}</th>${vals.map((v,i)=>v==null?'<td style="background:var(--panel)"></td>':`<td style="background:${heatColor(v)};color:${v>=.75?'#fff':'#14110f'}" title="${esc(B[i].name)} · ${esc(t)}: ${B[i].tp[t][1]}/${B[i].tp[t][0]}">${Math.round(v*100)}${v===mx&&vals.filter(x=>x!=null).length>1?' ★':''}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`:'';
   box.innerHTML=`${bd.length?`<div class="badges">${bd.map(([e,t,x,f])=>`<div class="badge"><span class="e">${e}</span><span style="display:block">${t}</span><b>${esc(x.u.name)}</b><span>${f(x)}</span></div>`).join('')}</div>`:''}
   ${table}
-  <div class="legend" style="margin-top:22px">${B.map(u=>`<span><i style="background:${col[u.uid]}"></i>${esc(u.name)}</span>`).join('')}</div>
-  <h3 style="font-size:22px;margin:6px 0 4px">Total questions answered over time</h3><div class="chart" id="bcum"></div>
-  <h3 style="font-size:22px;margin:22px 0 4px">Daily accuracy</h3><p class="hint" style="margin:0 0 6px">Days with fewer than 5 answers are skipped.</p><div class="chart" id="bacc"></div>${grid}`;
-  const all=[...new Set(B.flatMap(u=>(u.days||[]).map(d=>d.d)))].sort();if(!all.length)return;
+  <h3 style="font-size:22px;margin:26px 0 6px">Race chart</h3>
+  <div class="vctl"><div class="seg">${[['cum','Total answered'],['acc','Daily accuracy'],['n','Questions per day']].map(([k,l])=>`<button type="button" data-bvm="${k}" aria-pressed="${BV.metric===k}">${l}</button>`).join('')}</div>${rangeSeg(BV.range,'data-bvr')}<label id="bvsml" style="display:${BV.metric==='acc'?'inline-flex':'none'};gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="bvsm" ${BV.smooth?'checked':''}> 3-day average</label></div>
+  <div class="legend" id="bvleg">${B.map(u=>`<button type="button" class="lgb" data-bvp="${esc(u.uid)}" aria-pressed="${!BV.hidden.has(u.uid)}"><i style="background:${col[u.uid]}"></i>${esc(u.name)}</button>`).join('')}<span class="hint" style="margin:0;align-self:center">Tap a name to show/hide; hover the chart for numbers.</span></div>
+  <div class="chart" id="bchart"></div>
+  ${grid}
+  <h3 style="font-size:22px;margin:26px 0 6px">Strengths radar</h3><p class="hint" style="margin:0 0 6px">% correct per subtopic; bigger shape = stronger. Hover a name (or a shape) to highlight that person; tap a name to hide them.</p><div class="chart" id="bradar"></div>`;
+  window.__B={B,col};drawBoard();
+}
+function drawBoard(anim=true){const {B,col}=window.__B||{};if(!B||!$('bchart'))return;
+  const all=[...new Set(B.flatMap(u=>(u.days||[]).map(d=>d.d)))].sort();if(!all.length){$('bchart').innerHTML='<p class="hint">No daily data yet.</p>';return}
   const days=[];{const [y,m,d]=all[0].split('-').map(Number);const c=new Date(y,m-1,d,12);const e=new Date();e.setHours(12);while(c<=e){days.push(dayKey(c.getTime()/6e4));c.setDate(c.getDate()+1)}}
-  const dd=days.slice(-30);const W=Math.max(300,Math.round($('bcum').clientWidth||720));
-  const cum=B.map(u=>{const m={};(u.days||[]).forEach(d=>m[d.d]=d);let base=Math.max(0,(u.logged||0)-(u.days||[]).filter(d=>dd.includes(d.d)).reduce((a,d)=>a+d.n,0));const v=dd.map(d=>{base+=(m[d]||{n:0}).n;return base});return{name:u.name,col:col[u.uid],v,dots:false}});
-  const mx=Math.max(10,...cum.flatMap(s=>s.v));const top=Math.ceil(mx/50)*50;
-  const c1=lineMulti(cum,dd,W,v=>Math.round(v),top);$('bcum').innerHTML=c1.svg+'<div class="tip" hidden></div>';hoverMulti($('bcum'),c1,W,dd,cum,v=>v+' answers');
-  const ac=B.map(u=>{const m={};(u.days||[]).forEach(d=>m[d.d]=d);return{name:u.name,col:col[u.uid],dots:true,v:dd.map(d=>m[d]&&m[d].n>=5?m[d].k/m[d].n:null),m}});
-  const c2=lineMulti(ac,dd,W,v=>Math.round(v*100)+'%',1);$('bacc').innerHTML=c2.svg+'<div class="tip" hidden></div>';hoverMulti($('bacc'),c2,W,dd,ac,(v,s,i)=>{const z=s.m[dd[i]];return z?`${Math.round(z.k/z.n*100)}% (${z.k}/${z.n})`:'—'})}
-async function wireBoard(){const sb=$('shareme');if(!sb)return;sb.onchange=async()=>{st.opt=Object.assign({},st.opt,{noshare:!sb.checked});save();await publishStats();await loadBoard();renderBoard()};
+  const dd=BV.range?days.slice(-BV.range):days.slice(-60);const W=Math.max(300,Math.round($('bchart').clientWidth||720));
+  const series=B.map(u=>{const m={};(u.days||[]).forEach(d=>m[d.d]=d);const raw=dd.map(d=>m[d]||{n:0,k:0});let v;
+    if(BV.metric==='cum'){let base=Math.max(0,(u.logged||0)-(u.days||[]).filter(d=>dd.includes(d.d)).reduce((a,d)=>a+d.n,0));v=raw.map(r=>base+=r.n)}
+    else if(BV.metric==='n')v=raw.map(r=>r.n);
+    else{const r5=raw.map(r=>r.n>=5||BV.smooth?r:{n:0,k:0});v=roll(r5,BV.smooth)}
+    return{key:u.uid,name:u.name,col:col[u.uid],raw,v,dots:BV.metric!=='cum',hidden:BV.hidden.has(u.uid)}});
+  const vis=series.filter(s=>!s.hidden);const mx=BV.metric==='acc'?1:Math.max(5,...vis.flatMap(s=>s.v.filter(v=>v!=null)));const top=BV.metric==='acc'?1:Math.ceil(mx/(mx>100?50:5))*(mx>100?50:5);
+  const fmt=BV.metric==='acc'?v=>Math.round(v*100)+'%':v=>Math.round(v);
+  const ch=chartLines({series,days:dd,W,fmt,max:top,hi:BV.hi,label:'Leaderboard race chart'});$('bchart').innerHTML=ch.svg+'<div class="tip" hidden></div>';if(anim)animate($('bchart'));else $('bchart').querySelectorAll('.pop').forEach(e=>e.classList.remove('pop'));
+  hoverLines($('bchart'),ch,dd,series,(s,i)=>{const r=s.raw[i];return BV.metric==='cum'?`${s.v[i]} total`:BV.metric==='n'?`${r.n} answers`:(r.n?`${Math.round(r.k/r.n*100)}% (${r.k}/${r.n})${BV.smooth&&s.v[i]!=null?` · avg ${Math.round(s.v[i]*100)}%`:''}`:'—')});
+  drawRadar(anim)}
+function drawRadar(anim=true){const {B,col}=window.__B||{};const box=$('bradar');if(!box)return;
+  const axes=TOPS.filter(t=>B.filter(u=>(u.tp||{})[t]&&u.tp[t][0]>=3).length>=1);if(axes.length<3){box.innerHTML='<p class="hint">Answer a few more questions across subtopics to see the radar.</p>';return}
+  const W=Math.max(300,Math.min(640,Math.round(box.clientWidth||600))),H=W,cx=W/2,cy=H/2,R=W/2-70,n=axes.length;
+  const pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[cx+Math.cos(a)*R*v,cy+Math.sin(a)*R*v]};let g='';
+  for(const r of [.25,.5,.75,1])g+=`<polygon points="${axes.map((_,i)=>pt(i,r).join(',')).join(' ')}" fill="none" stroke="var(--grid)"/>`;
+  axes.forEach((t,i)=>{const [x,y]=pt(i,1),[lx,ly]=pt(i,1.14);g+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--grid)"/><text x="${lx}" y="${ly+4}" text-anchor="${Math.abs(lx-cx)<8?'middle':lx>cx?'start':'end'}">${esc(t)}</text>`});
+  g+=`<text x="${cx+4}" y="${cy-R*.5-2}">50%</text><text x="${cx+4}" y="${cy-R+12}">100%</text>`;
+  for(const u of B){if(BV.hidden.has(u.uid))continue;const vals=axes.map(t=>{const z=(u.tp||{})[t];return z&&z[0]>=3?z[1]/z[0]:0});const pts=vals.map((v,i)=>pt(i,v).join(',')).join(' ');const on=BV.hi===u.uid,dim=BV.hi&&!on;
+    g+=`<polygon class="${anim?'pop':''}" data-rp="${esc(u.uid)}" points="${pts}" fill="${col[u.uid]}" fill-opacity="${on?.3:dim?.04:.12}" stroke="${col[u.uid]}" stroke-width="${on?3:2}" stroke-opacity="${dim?.3:1}" style="cursor:pointer"><title>${esc(u.name)}: ${axes.map((t,i)=>t+' '+Math.round(vals[i]*100)+'%').join(', ')}</title></polygon>`}
+  box.innerHTML=`<svg class="radar" viewBox="0 0 ${W} ${H}" style="max-width:640px;margin:auto" role="img" aria-label="Subtopic radar chart">${g}</svg>`;
+  box.querySelectorAll('[data-rp]').forEach(p=>{p.addEventListener('pointerenter',()=>{if(BV.hi!==p.dataset.rp){BV.hi=p.dataset.rp;drawBoard(false)}});p.addEventListener('pointerleave',()=>{setTimeout(()=>{if(BV.hi===p.dataset.rp&&!box.matches(':hover')){BV.hi=null;drawBoard(false)}},50)})});
+  box.onpointerleave=()=>{if(BV.hi){BV.hi=null;drawBoard(false)}}}
+async function wireBoard(){const sb=$('shareme');if(!sb)return;
+  const bb=$('boardbody');if(!bb.dataset.w){bb.dataset.w=1;bb.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.bvm){BV.metric=t.dataset.bvm;bb.querySelectorAll('[data-bvm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.bvm===BV.metric));$('bvsml').style.display=BV.metric==='acc'?'inline-flex':'none';drawBoard()}
+    else if(t.dataset.bvr!==undefined){BV.range=+t.dataset.bvr;bb.querySelectorAll('[data-bvr]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.bvr===BV.range));drawBoard()}
+    else if(t.dataset.bvp){const u=t.dataset.bvp;BV.hidden.has(u)?BV.hidden.delete(u):BV.hidden.add(u);t.setAttribute('aria-pressed',!BV.hidden.has(u));drawBoard()}});
+    bb.addEventListener('change',e=>{if(e.target.id==='bvsm'){BV.smooth=e.target.checked;drawBoard()}});
+    bb.addEventListener('pointerover',e=>{const t=e.target.closest('[data-bvp]');if(t&&!BV.hidden.has(t.dataset.bvp)&&BV.hi!==t.dataset.bvp){BV.hi=t.dataset.bvp;drawBoard(false)}});
+    bb.addEventListener('pointerout',e=>{const t=e.target.closest('[data-bvp]');if(t&&BV.hi===t.dataset.bvp&&!(e.relatedTarget&&t.contains(e.relatedTarget))){BV.hi=null;drawBoard(false)}})}sb.onchange=async()=>{st.opt=Object.assign({},st.opt,{noshare:!sb.checked});save();await publishStats();await loadBoard();renderBoard()};
   await loadBoard();renderBoard()}
 
 /* ---------- progress ---------- */
