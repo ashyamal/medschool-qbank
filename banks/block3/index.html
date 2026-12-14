@@ -735,6 +735,20 @@ function todoHTML(){const lec=D.lects.map(l=>{const qs=Q.filter(q=>q&&q.T===l.c)
   return `${due?`<div class="todo" style="margin-bottom:14px"><div class="it"><span><b>${due} question${due>1?'s':''} due for review</b></span><button data-go="practice" id="gorev">Review now</button><small>Spaced review keeps missed facts from slipping.</small></div></div>`:''}
   <h4 style="margin:4px 0 8px">Weakest areas</h4>${weak.length?`<div class="todo">${weak.map(x=>it(x,`${Math.round(x.acc*100)}% correct on ${x.seen} answered · ${x.n} questions in this lecture`)).join('')}</div>`:'<p class="hint">Answer at least 4 questions in a lecture to see it ranked.</p>'}
   <h4 style="margin:18px 0 8px">Big lectures you haven't covered yet</h4>${fresh.length?`<div class="todo">${fresh.map(x=>it(x,`${x.seen} of ${x.n} questions answered`)).join('')}</div>`:'<p class="hint">You have started every lecture.</p>'}`}
+function allPearls(){const seen=new Set(),out=[];for(const q of D.qs){if(!q.p)continue;const k=q.p.trim().toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(q.id)}return out}
+function sidePracticeHTML(){const DRx=D.drugs||[],dh=st.dh||{};const qz=DRx.filter(d=>dh[d.name]),ok=qz.filter(d=>dh[d.name].c).length,miss=qz.length-ok;
+  const g={};for(const d of qz){const z=g[d.group]||(g[d.group]={n:0,k:0});z.n++;if(dh[d.name].c)z.k++}
+  const weak=Object.entries(g).filter(([k,z])=>z.n>=3).sort((a,b)=>a[1].k/a[1].n-b[1].k/b[1].n)[0];
+  const P=allPearls(),pl=st.pl||{},seen=P.filter(id=>pl[id]&&pl[id].s).length,got=P.filter(id=>pl[id]&&pl[id].g&&!pl[id].f).length,fl=P.filter(id=>pl[id]&&pl[id].f).length;
+  const bar=(a,b,c)=>`<div class="bar" style="margin-top:8px"><span>${c}</span><span class="n">${pct(a,b)}%</span><span class="tr"><i style="width:${pct(a,b)}%;background:var(--s1)"></i></span></div>`;
+  return `<div class="grid2" style="margin-bottom:28px"><div class="card"><h3 style="font-size:22px;margin:0 0 6px">💊 Drug quiz</h3>
+  <div class="stat" style="margin:4px 0 6px"><div><b>${qz.length}<span style="font-size:16px;color:var(--mute)">/${DRx.length}</span></b><span>drugs quizzed</span></div><div><b>${qz.length?pct(ok,qz.length)+'%':'—'}</b><span>correct on latest try</span></div><div><b>${miss}</b><span>missed</span></div></div>
+  ${bar(qz.length,DRx.length,'Coverage')}${weak?`<p class="hint">Weakest group: <b>${esc(weak[0])}</b> (${weak[1].k}/${weak[1].n} right).</p>`:'<p class="hint">Quiz at least 3 drugs in a group to see your weakest group.</p>'}
+  <div class="go" style="margin-top:10px"><button data-go="drugs">Open drug quiz</button></div></div>
+  <div class="card"><h3 style="font-size:22px;margin:0 0 6px">💡 Pearls review</h3>
+  <div class="stat" style="margin:4px 0 6px"><div><b>${seen}<span style="font-size:16px;color:var(--mute)">/${P.length}</span></b><span>pearls seen</span></div><div><b>${got}</b><span>marked “Got it”</span></div><div><b>${fl}</b><span>flagged</span></div></div>
+  ${bar(seen,P.length,'Coverage')}<p class="hint">${seen<P.length?`${P.length-seen} pearls left to see at least once.`:'You have seen every pearl.'}</p>
+  <div class="go" style="margin-top:10px"><button id="gopearls" type="button">Open pearls review</button></div></div></div>`}
 function overTimeHTML(){const L=st.log||[],s=stats(),days=dayList(),dd=daily('all');
   const studied=dd.filter(d=>d.n).length;const recent=dd.slice(-3).filter(d=>d.n),earlier=dd.slice(0,-3).filter(d=>d.n);
   const acc=a=>{const n=a.reduce((x,d)=>x+d.n,0),k=a.reduce((x,d)=>x+d.k,0);return n?k/n:null};const ra=acc(recent),ea=acc(earlier);
@@ -746,7 +760,7 @@ function overTimeHTML(){const L=st.log||[],s=stats(),days=dayList(),dd=daily('al
   <div class="kpi"><b>${ra!=null?Math.round(ra*100)+'%':'—'}</b><span>accuracy, last 3 days ${trend!=null?`<span class="${trend>=0?'up':'dn'}">${trend>=0?'▲':'▼'} ${Math.abs(trend)} pts vs before</span>`:''}</span></div>
   <div class="kpi"><b>${dueCount()}</b><span>due for review</span></div>
   <div class="kpi"><b>${studied}</b><span>day${studied===1?'':'s'} studied · ${L.length} answers logged</span></div></div>
-  <div class="grid2"><div class="card"><h3 style="font-size:24px;margin:0 0 4px">Accuracy over time</h3><p class="hint" style="margin:0 0 8px">Percent correct of all answers each day. Pick a topic to compare it with your overall accuracy.</p>
+  ${sidePracticeHTML()}<div class="grid2"><div class="card"><h3 style="font-size:24px;margin:0 0 4px">Accuracy over time</h3><p class="hint" style="margin:0 0 8px">Percent correct of all answers each day. Pick a topic to compare it with your overall accuracy.</p>
   <div class="vctl"><select id="otdim" aria-label="Topic to chart">${opts}</select>${rangeSeg(OT.range,"data-otr")}<label style="display:inline-flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="otsm" ${OT.smooth?"checked":""}> 3-day average</label></div>
   ${days.length?`<div class="legend" id="otleg"></div><div class="chart" id="otline"></div><p class="hint" style="margin:10px 0 2px" id="otblab">Questions answered per day</p><div class="chart" id="otbars"></div>`:'<p>Answer some questions and your daily accuracy will show up here.</p>'}</div>
   <div class="card soft"><h3 style="font-size:24px;margin:0 0 4px">What to work on</h3>${todoHTML()}</div></div>
@@ -789,7 +803,8 @@ function wireOT(){if($('otdim'))$('otdim').onchange=()=>{OT.dim=$('otdim').value
   $('prog').querySelectorAll('[data-otr]').forEach(b=>b.onclick=()=>{OT.range=+b.dataset.otr;$('prog').querySelectorAll('[data-otr]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.otr===OT.range));drawOT()});drawOT();
   $('prog').querySelectorAll('[data-otheat]').forEach(b=>b.onclick=()=>{OT.heat=b.dataset.otheat;$('prog').querySelectorAll('[data-otheat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.otheat===OT.heat));$('otheat').innerHTML=heatHTML()});
   if(!$('prog').dataset.ot){$('prog').dataset.ot=1;$('prog').addEventListener('click',e=>{const r=e.target.closest('[data-otdim]');if(r){OT.dim=r.dataset.otdim;drawOT();$('otline').scrollIntoView({block:'center',behavior:'smooth'})}
-    if(e.target.closest('#gorev')){cfg.mode='review'}})}}
+    if(e.target.closest('#gorev')){cfg.mode='review'}
+    if(e.target.closest('#gopearls')){startFlash()}})}}
 
 /* ---------- friends leaderboard ---------- */
 let statT=null,BOARD=null;
