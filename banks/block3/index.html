@@ -203,6 +203,11 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .gtag{color:var(--acc);font-weight:600}
 .togbtn[aria-pressed=true]{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:600}
 .pp{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;cursor:pointer}.pp input{margin-top:5px;width:18px;height:18px}
+.note h3.speaking{background:var(--accbg,#e8ecff);border-radius:8px;padding:4px 8px;margin-left:-8px}
+#nplay{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+#nplay[hidden]{display:none!important}#nplay .npt{display:flex;flex-direction:column;min-width:0;flex:1 1 220px}#nplay .npt b,#nplay .npt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#nplay .npt span{color:var(--mute);font-size:13px}
+#nplay .npc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#nplay button{min-height:44px;min-width:44px}#nplay select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 6px}.npa{font-size:13px;display:flex;gap:6px;align-items:center}
+body.nplaying #v-notes{padding-bottom:130px}
 .nfig{margin:14px 0 18px;max-width:640px}.nfig img{display:block;max-width:100%;max-height:420px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:zoom-in}.nfig figcaption{color:var(--mute);font-size:13px;margin-top:6px}
 .pop{animation:popin .5s ease-out both}@keyframes popin{from{opacity:0}}
 .lgb{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;border-radius:999px;font-size:13px}.lgb[aria-pressed=false]{opacity:.45;text-decoration:line-through}.lgb i{display:inline-block;width:10px;height:10px;border-radius:50%}
@@ -450,13 +455,14 @@ function md(src){
 function secQs(c,s){return Q.filter(q=>q.T===c&&q.s===s).map(q=>q.id)}
 function noteHTML(c,pre){const secs=D.notes[c]||[];const n=Q.filter(q=>q.T===c).length;
   return `<p class="hint">Week ${LEC[c].w} · ${esc(c)}</p><h2>${esc(LEC[c].nt)}</h2>
+  ${pre==='n'&&'speechSynthesis' in window?`<div class="secbar" style="margin-bottom:8px"><button data-nlis="${esc(c)}|0" type="button">🎧 Listen to these notes</button>${st.opt&&st.opt.npos&&st.opt.npos.c===c&&st.opt.npos.k>0?`<button data-nres="${esc(c)}" type="button">▶ Resume where I stopped</button>`:''}</div>`:''}
   <div class="secbar"><button class="pri" data-pl="${esc(c)}">Practice all ${n} questions</button>${secs.length>1?`<span>Jump to:</span>${secs.map((s,i)=>`<button class="link" data-jump="${pre}-${i}">${esc(s.h)}</button>`).join('')}`:''}</div>
   ${(()=>{const ids=Object.keys(st.nt||{}).map(Number).filter(id=>Q[id]&&Q[id].T===c&&myNote(id));return ids.length?`<h3>Your notes for this lecture (${ids.length})</h3>${noteCards(ids)}`:''})()}
-  ${secs.map((s,i)=>{const k=secQs(c,i).length;return `<h3 id="${pre}-${i}">${esc(s.h)}</h3>${k?`<button class="link" data-ps="${esc(c)}|${i}">Practice ${k} linked question${k>1?'s':''}</button>`:''}${md(s.md)}${(s.im||[]).map(m=>`<figure class="nfig"><img src="img/${esc(m.f)}.jpg" alt="${esc(m.c)}" loading="lazy" decoding="async" data-zoom="1"><figcaption>${esc(m.c)} · tap to enlarge</figcaption></figure>`).join('')}`}).join('')}`}
+  ${secs.map((s,i)=>{const k=secQs(c,i).length;return `<h3 id="${pre}-${i}">${esc(s.h)}</h3>${pre==='n'&&'speechSynthesis' in window?`<button class="link" data-nlis="${esc(c)}|${i}" type="button">🔊 Listen from here</button> `:''}${k?`<button class="link" data-ps="${esc(c)}|${i}">Practice ${k} linked question${k>1?'s':''}</button>`:''}${md(s.md)}${(s.im||[]).map(m=>`<figure class="nfig"><img src="img/${esc(m.f)}.jpg" alt="${esc(m.c)}" loading="lazy" decoding="async" data-zoom="1"><figcaption>${esc(m.c)} · tap to enlarge</figcaption></figure>`).join('')}`}).join('')}`}
 
 /* ---------- views ---------- */
 const VIEWS=['practice','quiz','results','notes','progress','drugs','flash'];
-function show(v){if(v!=='flash')stopSpeech();for(const x of VIEWS)$('v-'+x).hidden=x!==v;
+function show(v){if(v!=='flash'&&FL&&FL.listen){stopSpeech();FL.paused=true}if(v!=='notes'&&NA.on)NA.stop();for(const x of VIEWS)$('v-'+x).hidden=x!==v;
   for(const t of ['practice','drugs','notes','progress'])$('t-'+t).setAttribute('aria-current',(t===v||(t==='practice'&&(v==='quiz'||v==='results'||v==='flash')))?'page':'false');
   if(v==='practice')renderSetup();if(v==='notes')renderNotes();if(v==='progress')renderProgress();if(v==='drugs')DRG.render();window.scrollTo(0,0)}
 function route(){const h=location.hash.slice(1);if(h==='notes'||h==='progress'||h==='drugs')show(h);else if(st.ses&&!st.ses.done&&view==='quiz')show('quiz');else show('practice')}
@@ -597,9 +603,14 @@ function flashHome(){const box=$('flash'),cards=pearlCards();
   box.querySelectorAll('[data-fk]').forEach(b=>b.onclick=()=>{const k=b.dataset.fk;startDeck(k==='new'?unseen:k==='flag'?flag:cards,k)});
   const r=$('plreset');if(r)r.onclick=()=>{if(r.dataset.arm){for(const id of cards)if(st.pl)delete st.pl[id];save();flashHome()}else{r.dataset.arm=1;r.textContent='Tap again to reset seen/flagged for these pearls'}}}
 function startDeck(ids,kind){if(!ids.length)return;const L=!!(st.opt&&st.opt.plisten)&&'speechSynthesis' in window;FL={deck:ids.slice(),i:0,shown:L,ok:0,again:0,shuffled:false,kind,listen:L,paused:false,spoken:-1};renderFlash()}
-const SAY=t=>t.replace(/→|⇒/g,' leads to ').replace(/↑/g,' increased ').replace(/↓/g,' decreased ').replace(/≥/g,' at least ').replace(/≤/g,' at most ').replace(/</g,' less than ').replace(/>/g,' greater than ').replace(/±/g,' plus or minus ').replace(/≈|~/g,' about ').replace(/\//g,' over ').replace(/[;:]/g,', ').replace(/\be\.g\./g,'for example').replace(/\bvs\.?\b/g,'versus').replace(/\s+/g,' ');
-function speak(text,rate,done){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(SAY(text));u.rate=rate||1;u.lang='en-US';u.onend=()=>done&&done();u.onerror=()=>done&&done();speechSynthesis.speak(u)}catch(e){done&&done()}}
-const stopSpeech=()=>{try{speechSynthesis.cancel()}catch(e){}};
+const SAY=t=>t.replace(/→|⇒/g,' leads to ').replace(/↑/g,' increased ').replace(/↓/g,' decreased ').replace(/≥/g,' at least ').replace(/≤/g,' at most ').replace(/</g,' less than ').replace(/>/g,' greater than ').replace(/±/g,' plus or minus ').replace(/≈|~/g,' about ').replace(/(\d)\s*\/\s*(\d)/g,'$1 over $2').replace(/\/\s*(min|s|sec|day|d|hr|h|kg|g|L|dL|mL|m2|m²|mmHg|cm|mm|beat|breath|nephron)\b/g,' per $1').replace(/\//g,' or ').replace(/[;:]/g,', ').replace(/\be\.g\./g,'for example').replace(/\bvs\.?\b/g,'versus').replace(/\s+/g,' ');
+let SPG=0,WAKE=null,wakeT=0;
+async function wakeOn(){clearTimeout(wakeT);try{if(!WAKE&&navigator.wakeLock&&document.visibilityState==='visible'){WAKE=await navigator.wakeLock.request('screen');WAKE.addEventListener('release',()=>{WAKE=null})}}catch(e){}}
+function wakeOff(){clearTimeout(wakeT);try{WAKE&&WAKE.release()}catch(e){}WAKE=null}
+function speak(text,rate,done){const g=++SPG;wakeOn();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(SAY(text));u.rate=rate||1;u.lang='en-US';
+  const fin=()=>{if(g!==SPG)return;clearTimeout(wakeT);wakeT=setTimeout(wakeOff,8000);done&&done()};u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){done&&done()}}
+const stopSpeech=()=>{SPG++;wakeOff();try{speechSynthesis.cancel()}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SPG&&(NA.on&&!NA.paused||FL&&FL.listen&&!FL.paused))wakeOn()});
 function renderFlash(){const F=FL,box=$('flash');if(!F){flashHome();return}
   if(F.i>=F.deck.length){F.key=null;const cards=pearlCards(),un=cards.filter(id=>!PL(id).s).length,fl=cards.filter(id=>PL(id).f).length;
     box.innerHTML=`<h2 style="font-size:clamp(28px,4vw,40px)">Done with this set</h2><p>${F.ok} “Got it”, ${F.again} “Review again”. ${un?`${un} pearl${un===1?'':'s'} still not seen.`:'You have now seen every pearl in this set.'} ${fl?`${fl} flagged for next time.`:''}</p><div class="go"><button class="pri" id="fchome" type="button">Pearls menu</button><button data-go="practice">Back to Practice</button></div>`;
@@ -694,12 +705,49 @@ function renderNotes(){if(!curNote)curNote=noteCount()?'__mine':D.lects.find(l=>
   if(!$('nq'))$('nside').innerHTML=`<input id="nq" type="search" placeholder="Search notes" aria-label="Search notes"><select id="nsel" aria-label="Choose a lecture"></select><div id="nlist"></div>`;
   $('nsel').innerHTML=`<option value="__mine" ${curNote==='__mine'?'selected':''}>My notes (${noteCount()})</option>`+Object.keys(by).map(w=>`<optgroup label="${esc(D.weeks[w])}">`+by[w].map(l=>`<option value="${esc(l.c)}" ${l.c===curNote?'selected':''}>${esc(l.c+' · '+l.t)}</option>`).join('')+'</optgroup>').join('');
   $('nlist').innerHTML=`<button class="mine" data-nl="__mine" aria-current="${curNote==='__mine'}">My notes (${noteCount()})</button>`+Object.keys(by).map(w=>`<h4>${esc(D.weeks[w])}</h4>`+by[w].map(l=>`<button data-nl="${esc(l.c)}" aria-current="${l.c===curNote}">${esc(l.c+' · '+l.t)}</button>`).join('')).join('')||'<p class="hint">No lectures match.</p>';
-  $('note').innerHTML=curNote==='__mine'?myNotesHTML():noteHTML(curNote,'n')}
+  $('note').innerHTML=curNote==='__mine'?myNotesHTML():noteHTML(curNote,'n');if(NA.on)NA.mark()}
 function openNote(c,s,inDrawer){if(!D.notes[c])return;
   if(inDrawer){$('dnote').innerHTML=noteHTML(c,'d');$('drawer').hidden=false;$('drawer').dataset.c=c;const h=$('d-'+s);$('drawer').scrollTop=0;if(h&&s>0){h.classList.add('hl');h.scrollIntoView({block:'start'})}else if(h)h.classList.add('hl');$('d-close').focus();return}
   curNote=c;if(location.hash!=='#notes')location.hash='notes';else renderNotes();
   requestAnimationFrame(()=>{const h=$('n-'+s);if(h){h.classList.add('hl');if(s>0)h.scrollIntoView({block:'start'});else window.scrollTo(0,0)}})}
 const closeDrawer=()=>{$('drawer').hidden=true};
+
+/* ---------- listen to notes ---------- */
+function mdSpeech(md){const out=[];const L=md.split('\n');let hdr=null;
+  const clean=t=>t.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/[*_`#>]/g,'').replace(/\s+/g,' ').trim();
+  const end=t=>t&&!/[.!?:]$/.test(t)?t+'.':t;
+  for(const raw of L){const l=raw.trim();if(!l){hdr=null;continue}
+    if(l.startsWith('|')){const cells=l.replace(/^\||\|$/g,'').split('|').map(clean);if(cells.every(x=>/^:?-{2,}:?$/.test(x)||!x))continue;
+      if(!hdr){hdr=cells;continue}out.push(end(cells[0])+' '+cells.slice(1).map((x,j)=>x?end((hdr[j+1]?hdr[j+1]+': ':'')+x):'').join(' '));continue}
+    hdr=null;out.push(end(clean(l.replace(/^\s*([-*+]|\d+[.)])\s+/,''))))}
+  return out.filter(Boolean)}
+function chunks(t){const parts=t.split(/(?<=[.!?])\s+(?=[A-Z0-9(])/);const r=[];let cur='';for(const p of parts){if(cur&&(cur+' '+p).length>220){r.push(cur);cur=p}else cur=cur?cur+' '+p:p}if(cur)r.push(cur);return r}
+function noteQueue(c){const q=[];q.push({s:0,t:`${LEC[c].nt}.`});(D.notes[c]||[]).forEach((sec,i)=>{q.push({s:i,t:`Section: ${sec.h}.`});for(const b of mdSpeech(sec.md))for(const x of chunks(b))q.push({s:i,t:x})});return q}
+const NLECTS=()=>D.lects.filter(l=>D.notes[l.c]).map(l=>l.c);
+const NA={on:false,paused:false,c:null,q:[],k:0,
+  start(c,sec,k){this.c=c;this.q=noteQueue(c);this.k=k!=null?Math.min(k,this.q.length-1):Math.max(0,this.q.findIndex(x=>x.s===sec&&x.t.startsWith('Section:')));if(!sec&&k==null)this.k=0;this.on=true;this.paused=false;
+    if(curNote!==c){curNote=c;renderNotes()}this.bar();this.play()},
+  play(){if(!this.on||this.paused)return;if(this.k>=this.q.length)return this.next();const it=this.q[this.k];this.mark();this.save();
+    speak(it.t,+(st.opt&&st.opt.prate||1),()=>{if(!this.on||this.paused)return;this.k++;setTimeout(()=>this.play(),it.t.startsWith('Section:')?250:120)})},
+  next(){const L=NLECTS(),i=L.indexOf(this.c);if((st.opt||{}).nauto!==false&&i>=0&&i<L.length-1){const c=L[i+1];this.k=0;this.c=c;curNote=c;renderNotes();window.scrollTo(0,0);this.q=noteQueue(c);this.bar();this.play()}else{this.save(true);this.stop();toast('🎧 Finished listening.')}},
+  skip(d){const s=this.q[this.k]?this.q[this.k].s:0,t=s+d;if(t<0){this.k=0}else{const j=this.q.findIndex(x=>x.s===t&&x.t.startsWith('Section:'));if(j<0){stopSpeech();return this.next()}this.k=j}stopSpeech();this.paused=false;this.bar();this.play()},
+  toggle(){this.paused=!this.paused;if(this.paused)stopSpeech();this.bar();if(!this.paused)this.play()},
+  stop(){this.on=false;this.paused=false;stopSpeech();document.querySelectorAll('#note h3.speaking').forEach(h=>h.classList.remove('speaking'));const b=$('nplay');if(b)b.hidden=true;document.body.classList.remove('nplaying')},
+  save(done){st.opt=Object.assign({},st.opt,{npos:{c:this.c,k:done?0:this.k}});clearTimeout(this.st);this.st=setTimeout(save,1500)},
+  mark(){if(curNote!==this.c||!$('note'))return;const it=this.q[this.k];if(!it)return;const h=$('n-'+it.s);document.querySelectorAll('#note h3.speaking').forEach(x=>{if(x!==h)x.classList.remove('speaking')});
+    if(h&&!h.classList.contains('speaking')){h.classList.add('speaking');if(it.t.startsWith('Section:')&&it.s>0)h.scrollIntoView({block:'start',behavior:'smooth'})}const p=$('npsec');if(p)p.textContent=(D.notes[this.c][it.s]||{}).h||''},
+  bar(){let b=$('nplay');if(!b){b=document.createElement('div');b.id='nplay';b.setAttribute('role','region');b.setAttribute('aria-label','Notes audio player');document.body.appendChild(b)}
+    b.hidden=false;document.body.classList.add('nplaying');const r=+(st.opt&&st.opt.prate||1);
+    b.innerHTML=`<div class="npt"><b>🎧 ${esc(this.c)} · ${esc(LEC[this.c].t)}</b><span id="npsec"></span></div>
+    <div class="npc"><button type="button" data-na="prev" aria-label="Previous section">⏮</button><button type="button" class="pri" data-na="tog">${this.paused?'▶ Play':'⏸ Pause'}</button><button type="button" data-na="next" aria-label="Next section">⏭</button>
+    <select id="nprate" aria-label="Speed">${[.8,.9,1,1.15,1.3,1.5,1.75].map(x=>`<option value="${x}" ${r==x?'selected':''}>${x}×</option>`).join('')}</select>
+    <label class="npa"><input type="checkbox" id="npauto" ${(st.opt||{}).nauto!==false?'checked':''}> Keep going to next lecture</label><button type="button" data-na="stop" aria-label="Stop">✕</button></div>`;
+    $('nprate').onchange=()=>{st.opt=Object.assign({},st.opt,{prate:+$('nprate').value});save();if(!this.paused){stopSpeech();this.play()}};
+    $('npauto').onchange=()=>{st.opt=Object.assign({},st.opt,{nauto:$('npauto').checked});save()};this.mark()}};
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.nlis){const [c,i]=t.dataset.nlis.split('|');NA.start(c,+i)}
+  else if(t.dataset.nres){const p=(st.opt||{}).npos||{};NA.start(t.dataset.nres,0,p.k||0)}
+  else if(t.dataset.na){({prev:()=>NA.skip(-1),next:()=>NA.skip(1),tog:()=>NA.toggle(),stop:()=>NA.stop()})[t.dataset.na]()}});
 
 /* ---------- study together ---------- */
 let PEOPLE=[],gUnsub=null;
