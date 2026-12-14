@@ -4,6 +4,7 @@ A static study site (GitHub Pages) with Google/GitHub sign-in and cloud-saved pr
 
 ```
 index.html              home page: lists every bank in banks.json
+features.html           user guide to every feature (shared by all banks)
 banks.json              the list of banks (add a line here for each new bank)
 banks/block3/           one folder per bank: index.html, data.json, drugviz.js, img/
 assets/firebase-config.js   your Firebase keys (step 4)
