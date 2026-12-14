@@ -410,9 +410,11 @@ function renderSetup(){
   $('presets').innerHTML=[10,25,50,100].map(n=>`<button data-n="${n}" aria-pressed="${+$('cnt').value===n}">${n}</button>`).join('');
   $('weeks').innerHTML=WEEKS.map(w=>`<button data-w="${w}" aria-pressed="${cfg.weeks.has(w)}">Week ${w}</button>`).join('');
   $('topics').innerHTML=TOPS.map(t=>`<button data-tp="${esc(t)}" aria-pressed="${cfg.tops.has(t)}">${esc(t)} <span style="opacity:.7">${Q.filter(q=>q.tp.includes(t)).length}</span></button>`).join('')+(cfg.tops.size?'<button class="link" data-tp="">Clear</button>':'');
-  const av=cfg.mode==='order'?orderLeft().length:pool().length;
+  const avl=cfg.mode==='order'?orderLeft().map(id=>Q[id]):pool(),av=avl.length;
+  const gtxt=g=>g.map(w=>w.includes(' ')?`“${w}”`:w).join(' ');
+  const brk=KWG.length>1?' By search term: '+KWG.map(g=>`${gtxt(g)} ${avl.filter(q=>g.every(w=>qtext(q).replace(/\s+/g,' ').includes(w))).length}`).join(' · ')+' (a question matching more than one term is counted once in the total).':'';
   const tl=(cfg.tops.size?` in ${[...cfg.tops].join(' + ')}`:'')+(KW?` matching “${KW}”`:'');
-  $('avail').textContent=cfg.mode==='order'?(av?`${av} unanswered question${av===1?'':'s'} left in study order${tl}.`:`You have answered every question in study order${tl}. Try Missed or Random mix.`):`${av} question${av===1?'':'s'} available with these filters.`;
+  $('avail').textContent=cfg.mode==='order'?(av?`${av} unanswered question${av===1?'':'s'} left in study order${tl}.`:`You have answered every question in study order${tl}. Try Missed or Random mix.`):`${av} question${av===1?'':'s'} available with these filters.`;$('avail').textContent+=brk;
   $('start').disabled=!av;$('resume').hidden=!(st.ses&&!st.ses.done);
   renderSide()}
 function renderLecs(){const by={};for(const l of D.lects)if(Q.some(q=>q.T===l.c))(by[l.w]=by[l.w]||[]).push(l);
