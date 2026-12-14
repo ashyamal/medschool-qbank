@@ -1,8 +1,7 @@
-/* Paste your Firebase web-app config here (Firebase console → Project settings → Your apps → Config).
-   Until you do, the site still works but saves progress in the browser only. */
+/* Firebase web-app config (public identifiers; access is controlled by firestore.rules). */
 window.FIREBASE_CONFIG = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyBKE_Z7hdm0H0VujytS0avQeaS08Nbiw54",
+  authDomain: "medical-school-question-bank.firebaseapp.com",
+  projectId: "medical-school-question-bank",
+  appId: "1:528611123442:web:cddb9e42e008234369306b"
 };
