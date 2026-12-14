@@ -46,6 +46,8 @@ b.ui{font-weight:600}
 <a href="#question">While answering a question</a>
 <a href="#after">After you answer</a>
 <a href="#review">Spaced review and “I guessed”</a>
+<a href="#goal">Daily goal, countdown and streak</a>
+<a href="#hide">Hide the choices</a>
 <a href="#timed">Timed exam mode</a>
 <a href="#flash">Pearls flash review</a>
 <a href="#results">Session results</a>
@@ -53,6 +55,7 @@ b.ui{font-weight:600}
 <a href="#drugs">Drug quiz</a>
 <a href="#progress">Progress page</a>
 <a href="#group">Studying with friends</a>
+<a href="#challenge">Challenge a friend</a>
 <a href="#reports">Reporting a problem</a>
 <a href="#phone">Using it on your phone</a>
 <a href="#keys">Keyboard shortcuts</a>
@@ -125,6 +128,17 @@ b.ui{font-weight:600}
 </ul>
 <div class="tip">A good daily routine: clear <b>Review due</b> first, then do new questions in Study order or Random mix.</div>
 
+<h2 id="goal">Daily goal, exam countdown and streak</h2>
+<p>A bar at the top of the Practice tab (and the Progress page) shows <b>today's questions against your daily goal</b>, the <b>days left until your exam</b>, and your <b>study streak</b> 🔥 (days in a row with at least one answer).</p>
+<ul>
+<li>Tap <b class="ui">Set goal</b> (or the pencil) to enter your exam date and a daily goal. <b class="ui">Suggest</b> works out a goal from the questions you haven't done yet and the days left.</li>
+<li>Hit your goal and you get confetti 🎉 (once a day). Get <b>10 in a row</b> right in a session and you get confetti too.</li>
+<li>Your goal and exam date are saved to your account; nothing else changes.</li>
+</ul>
+
+<h2 id="hide">Hide the choices (test your recall)</h2>
+<p>Off by default. Tick <b class="ui">Hide the answer choices until I tap “Show choices”</b> on the Practice tab, or the matching box under <b class="ui">Start drug quiz</b> on the Drugs tab. Each question then shows only the stem: come up with the answer in your head first, then tap <b class="ui">Show choices</b> (or press <kbd>Space</kbd>). This forces real recall instead of recognizing the answer, which makes it stick better. The two settings are separate and are remembered.</p>
+
 <h2 id="timed">Timed exam mode</h2>
 <p>Off by default. Tick <b class="ui">Timed exam mode</b> on the Practice tab (and set the seconds per question; 90 is the default) before pressing Start. You then get one countdown for the whole set, like the real exam:</p>
 <ul>
@@ -140,7 +154,10 @@ b.ui{font-weight:600}
 <li>Order them <b>lecture by lecture</b> or <b>highest yield first</b> (the same priority as Study order).</li>
 <li>Each card shows the topic; recall the point, tap <b class="ui">Show pearl</b>, then <b class="ui">Got it</b> (clears any flag) or <b class="ui">Review again</b> (flags it for next time and brings it back a few cards later now). Tap <b>⚑ Flag</b> to flag a card without repeating it now.</li>
 <li>Jump to the notes or the question behind any pearl, or <b class="ui">Shuffle</b> the rest of the set.</li>
+<li>🔊 on a card reads it aloud.</li>
 </ul>
+<h3>🎧 Listen hands-free</h3>
+<p>Tick <b class="ui">Listen hands-free</b> in the pearls menu before starting. The site reads each topic and pearl aloud, pauses briefly and moves to the next one on its own, so you can review on a walk, at the gym or while commuting. Use <b class="ui">Pause</b>/<b class="ui">Resume</b>, <b class="ui">Next</b>, the speed menu (0.8× to 1.5×), <b>⚑ Flag</b> to save a pearl for later, or <b class="ui">Stop listening</b> to go back to normal cards. Pearls you listen to count as seen. It uses your device's built-in voice; on phones, keep the screen on (locking it usually stops the speech).</p>
 
 <h2 id="results">Session results</h2>
 <p>At the end of a session you get your score and time, a breakdown by week and by subtopic, <b>topics to review</b> grouped by lecture (each linked to the notes), a <b class="ui">Retry the missed</b> button, and a list of every question with your answer.</p>
@@ -158,11 +175,13 @@ b.ui{font-weight:600}
 
 <h2 id="progress">Progress page</h2>
 <ul>
+<li><b>Daily goal bar</b>: today vs. your goal, days to the exam and your streak (see <a href="#goal">above</a>).</li>
 <li><b>At a glance</b>: questions answered (and % of the bank), accuracy on your latest attempts, accuracy over the <b>last 3 days</b> with the change versus before (▲/▼), how many questions are due for review, and how many days you've studied.</li>
 <li><b>Drug quiz and pearls</b>: two small cards showing how many drugs you've quizzed (with accuracy, misses and your weakest drug group) and how many pearls you've seen, marked “Got it” or flagged, each with a coverage bar and a button to jump back in.</li>
 <li><b>Accuracy over time</b>: an interactive chart of your % correct each day, with a bar chart of how many questions you did each day. Pick any week, subtopic or lecture from the menu to draw it next to your overall line; switch between the last <b>7 days, 14 days or all</b>; tick <b>3-day average</b> to smooth out noisy days; your <b>best day</b> is starred; hover (or tap) a day to see exact numbers.</li>
 <li><b>By topic, day by day</b>: a grid of subtopics (or weeks) by day, each cell showing that day's % correct (darker = better). Tap a row name to chart it.</li>
 <li><b>What to work on</b>: questions due for review, your <b>weakest lectures</b> (low accuracy, weighted toward big lectures), and <b>big lectures you haven't covered yet</b>, each with a Practice button.</li>
+<li><b>Lecture mastery map</b>: every lecture as a tile, grouped by week and colored by your accuracy: grey = fewer than 3 answered, red = under 60%, amber = 60–79%, green = 80% or more. Tap a tile to practice that lecture. At a glance you can see which lectures are solid and which still need work.</li>
 <li><b>Details</b>: totals by week, weakest lectures, topics to review, and your study-order progress.</li>
 <li><b>Friends leaderboard</b> (at the bottom): badges (most questions, best accuracy, longest streak, most improved, busiest this week, sharpest first try), a table comparing everyone's totals, accuracy, last-7-days activity, first-try accuracy, streak and strongest/weakest subtopic, an animated <b>race chart</b> you can switch between total answered, daily accuracy (with optional 3-day average) and questions per day, over 7 days, 14 days or all (tap a name to show/hide that person, hover a name to highlight them), a subtopic face-off grid (★ = best in the group), and a <b>strengths radar</b> overlaying everyone's subtopic accuracy. Only summary numbers are shared; untick <b class="ui">Share my stats</b> to leave the leaderboard.</li>
 <li><b>Back up or move your progress</b>: copy your progress as text, or import progress you copied (importing merges and never erases anything).</li>
@@ -178,6 +197,16 @@ b.ui{font-weight:600}
 <li>Tick the friends you're with (everyone who has signed in to the site is listed by name) and tap <b class="ui">Start group session</b>. The button changes to “Studying with …” and each question shows “👥 also recording for …”.</li>
 <li>Every answer you enter is then also recorded for those friends (same choice, right or wrong), including their day-by-day history and spaced review. Their progress updates the next time their site is open, with a short message saying how many answers were added.</li>
 <li>Tap the button again and choose <b class="ui">End group session</b> when you go back to studying alone. Flags, notes and highlights stay personal.</li>
+</ul>
+
+<h2 id="challenge">⚔️ Challenge a friend</h2>
+<p>Race a friend on the exact same questions, even if you study at different times:</p>
+<ul>
+<li>Set your filters (organ, weeks, lectures, subtopic or search) on the Practice tab, then tap <b class="ui">⚔️ Challenge a friend</b>.</li>
+<li>Tick one or more friends, choose 5, 10, 20 or 30 questions, and tap <b class="ui">Send challenge and play</b>. You play your turn straight away.</li>
+<li>Your friends see the challenge under <b>⚔️ Challenges</b> on their Practice tab with a <b class="ui">Play</b> button.</li>
+<li>When you finish, tap <b class="ui">See challenge scorecard</b> (or <b class="ui">Scorecard</b> in the list): medals, everyone's score, a ✅/❌ grid for each question, and the questions <b>everyone missed</b> shaded, with a button to practice just those.</li>
+<li>Challenge answers count toward your normal stats and spaced review, like any session.</li>
 </ul>
 
 <h2 id="reports">Reporting a problem</h2>
@@ -201,11 +230,12 @@ b.ui{font-weight:600}
 <tr><td><kbd>L</kbd></td><td>Lab values</td></tr>
 <tr><td><kbd>N</kbd></td><td>Open the lecture notes (after answering)</td></tr>
 <tr><td><kbd>Esc</kbd></td><td>Close a panel</td></tr>
+<tr><td><kbd>Space</kbd></td><td>Show the choices (when hidden)</td></tr>
 <tr><td><kbd>Space</kbd> / <kbd>Y</kbd> or <kbd>→</kbd> / <kbd>N</kbd> or <kbd>←</kbd></td><td>Pearls flash review: reveal / got it / review again (<kbd>F</kbd> flags)</td></tr>
 </table>
 
 <h2 id="privacy">Privacy</h2>
-<p>Only you can see your answers, flags and notes. Problem reports are visible to everyone signed in to the site. The question banks themselves can be opened by anyone with the link, and the site asks search engines not to list them.</p>
+<p>Only you can see your answers, flags and notes. Challenges are visible to signed-in users of the site, and show only names, scores and which questions were right or wrong. Problem reports are visible to everyone signed in to the site. The question banks themselves can be opened by anyone with the link, and the site asks search engines not to list them.</p>
 </main>
 </body>
 </html>

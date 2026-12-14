@@ -103,6 +103,7 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 <section id="v-practice" hidden>
 <div class="grid2">
 <div class="card">
+<div class="goalwrap"></div>
 <h2 class="big">Practice</h2>
 <p class="lede">Pick a mode and how many questions. Answer one at a time; every option gets its own explanation, and each question links to the lecture notes.</p>
 <span class="lab" id="mode-l">Mode</span>
@@ -124,7 +125,8 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 <span class="lab"><label for="kw">Search questions</label> <span class="hint" style="font-weight:400">· optional. Spaces = all words; "quotes" = exact phrase; commas = either/or</span></span>
 <input id="kw" type="search" class="kwin" placeholder='e.g. torsades magnesium · "Kerley B" · torsades, long QT' autocomplete="off">
 <label class="hint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:18px;color:var(--ink)"><input type="checkbox" id="timed"> <span>Timed exam mode: no explanations until the end,</span> <input id="secs" type="number" min="30" max="300" value="90" inputmode="numeric" style="width:70px;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg)" aria-label="Seconds per question"> <span>seconds per question</span></label>
-<div class="go"><button class="pri" id="start">Start</button><button id="flashgo" type="button">Pearls flash review</button><button class="togbtn" type="button" aria-pressed="false">Study together</button><button id="resume" hidden>Resume unfinished session</button></div>
+<label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--ink)"><input type="checkbox" id="hidech"> <span>Hide the answer choices until I tap “Show choices” (recall the answer first)</span></label>
+<div class="go"><button class="pri" id="start">Start</button><button id="flashgo" type="button">Pearls flash review</button><button class="togbtn" type="button" aria-pressed="false">Study together</button><button id="chalgo" type="button">⚔️ Challenge a friend</button><button id="resume" hidden>Resume unfinished session</button></div>
 <p class="hint">Pearls flash review: quick-fire flashcards of the one-line pearls for the weeks, lectures, subtopics or search you've chosen.</p>
 </div>
 <div class="card soft" id="side"></div>
@@ -210,6 +212,14 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .lb .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
 .badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0 18px}
 .badge{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg)}.badge .e{font-size:22px}.badge b{display:block;margin-top:2px}.badge span{color:var(--mute);font-size:13px}
+.goalbar{display:flex;gap:14px;flex-wrap:wrap;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:0 0 18px;background:var(--panel)}
+.goalbar b{font-size:18px}.goalbar .gm{flex:1 1 180px;min-width:160px}.goalbar .gm .tr{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px}.goalbar .gm .tr i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.goalset{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px}.goalset input{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg);color:var(--ink)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+.mm{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:6px 0 4px}
+.mm button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:64px;padding:8px 10px;border-radius:10px;border:1px solid transparent;font-size:12.5px;line-height:1.25}
+.mm button b{font-size:13px}.mm .m0{background:var(--panel);color:var(--mute);border-color:var(--line)}.mm .m1{background:light-dark(#fbe3e1,#3a1c1a)}.mm .m2{background:light-dark(#fdf0cf,#3a2f12)}.mm .m3{background:light-dark(#dff2e6,#16301f)}
+.mmleg{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute)}.mmleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .qnote{margin-top:14px;border:1px solid #d9b84a;background:light-dark(#fffaf0,#2a2412);border-radius:12px;padding:10px 12px}
 .qnote label{font-weight:600;font-size:14px}
 .qnote textarea,.mynote textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;margin-top:6px;resize:vertical}
@@ -263,6 +273,8 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 </style>
 <button id="hlbtn" type="button" hidden>Highlight</button>
 <div id="toast" role="status" hidden></div>
+<canvas id="confetti" hidden></canvas>
+<div class="drawer" id="chal" role="dialog" aria-modal="true" aria-label="Challenge" hidden><div class="dtop"><button id="chx" type="button">Close</button></div><div id="chbody"></div></div>
 <div class="drawer" id="together" role="dialog" aria-modal="true" aria-label="Study together" hidden><div class="dtop"><button id="tgx" type="button">Close</button></div><div id="togbody"></div></div>
 <div id="lb" hidden><img id="lbimg" alt="Enlarged question image"></div><button id="lbx" type="button" hidden>Close</button>
 <div class="drawer labs" id="labs" role="dialog" aria-modal="true" aria-label="Lab values" hidden><div class="dtop"><button id="labsx">Close</button></div><div id="labsbody"></div></div>
@@ -444,7 +456,7 @@ function noteHTML(c,pre){const secs=D.notes[c]||[];const n=Q.filter(q=>q.T===c).
 
 /* ---------- views ---------- */
 const VIEWS=['practice','quiz','results','notes','progress','drugs','flash'];
-function show(v){for(const x of VIEWS)$('v-'+x).hidden=x!==v;
+function show(v){if(v!=='flash')stopSpeech();for(const x of VIEWS)$('v-'+x).hidden=x!==v;
   for(const t of ['practice','drugs','notes','progress'])$('t-'+t).setAttribute('aria-current',(t===v||(t==='practice'&&(v==='quiz'||v==='results'||v==='flash')))?'page':'false');
   if(v==='practice')renderSetup();if(v==='notes')renderNotes();if(v==='progress')renderProgress();if(v==='drugs')DRG.render();window.scrollTo(0,0)}
 function route(){const h=location.hash.slice(1);if(h==='notes'||h==='progress'||h==='drugs')show(h);else if(st.ses&&!st.ses.done&&view==='quiz')show('quiz');else show('practice')}
@@ -464,7 +476,7 @@ function balanced(p,n){const by={};for(const q of p)(by[q.w]=by[q.w]||[]).push(q
   return shuffle(out)}
 function renderSetup(){
   $('modes').innerHTML=MODES.map(([k,l])=>`<button data-m="${k}" aria-pressed="${cfg.mode===k}">${l}${k==='review'?` (${dueCount()})`:''}</button>`).join('');
-  $('mode-h').textContent=MHINT[cfg.mode];$('rcopt').hidden=cfg.mode!=='review';$('rc').checked=revCorrect();$('filters').hidden=false;
+  $('hidech').checked=!!(st.opt&&st.opt.hide);$('mode-h').textContent=MHINT[cfg.mode];$('rcopt').hidden=cfg.mode!=='review';$('rc').checked=revCorrect();$('filters').hidden=false;
   $('presets').innerHTML=[10,25,50,100].map(n=>`<button data-n="${n}" aria-pressed="${+$('cnt').value===n}">${n}</button>`).join('');
   $('weeks').innerHTML=WEEKS.map(w=>`<button data-w="${w}" aria-pressed="${cfg.weeks.has(w)}" title="${esc(D.weeks[w])}">Week ${w}</button>`).join('');
   $('orgs').innerHTML=Object.entries(ORGN).map(([k,l])=>`<button data-org="${k}" aria-pressed="${cfg.orgs.has(k)}">${l} <span style="opacity:.7">${Q.filter(q=>q&&organ(q.T)===k).length}</span></button>`).join('')+(cfg.orgs.size?'<button class="link" data-org="">Clear</button>':'');
@@ -484,7 +496,7 @@ function weekRows(){return WEEKS.map(w=>{const qs=Q.filter(q=>q.w===w);const see
 function renderSide(){const s=stats();
   $('side').innerHTML=`<h3 style="font-size:24px;margin:0 0 4px">Your progress</h3><p class="hint" style="margin:0 0 10px">${DOCREF?`Saved to your account, so it follows you to any device where you sign in.`:`Saved in this browser only.`}</p>
   <div class="stat"><div><b>${s.seen}</b><span>of ${NQ} answered</span></div><div><b>${s.seen?pct(s.ok,s.seen)+'%':'—'}</b><span>correct on latest try</span></div><div><b>${st.f.length}</b><span>flagged</span></div><div><b>${dueCount()}</b><span>due for review</span></div></div>
-  <div class="bars">${weekRows()}</div><p class="hint">Green = right, red = wrong on your latest attempt.</p><button class="link" data-go="progress">See topics to review →</button>`;paintTog()}
+  <div class="bars">${weekRows()}</div><p class="hint">Green = right, red = wrong on your latest attempt.</p><button class="link" data-go="progress">See topics to review →</button><div id="chlist"></div>`;paintTog();paintGoal();paintChallenges()}
 
 /* ---------- spaced review ---------- */
 const DAY=864e5,STEPS=[1,3];
@@ -576,28 +588,42 @@ function flashHome(){const box=$('flash'),cards=pearlCards();
   <p class="lede" style="margin-bottom:14px">${cards.length} pearls ${scope}. Your place is saved, so you can work through every pearl once across several sittings, then come back to the ones you flagged.</p>
   <div class="kpis" style="margin-bottom:18px"><div class="kpi"><b>${seenN}/${cards.length}</b><span>pearls seen</span></div><div class="kpi"><b>${unseen.length}</b><span>not seen yet</span></div><div class="kpi"><b>${flag.length}</b><span>flagged to review</span></div></div>
   <div class="vctl"><span class="hint" style="margin:0">Order:</span><div class="seg"><button type="button" data-plo="lec" aria-pressed="${!(st.opt&&st.opt.plord==='yield')}">Lecture by lecture</button><button type="button" data-plo="yield" aria-pressed="${!!(st.opt&&st.opt.plord==='yield')}">Highest yield first</button></div></div>
+  ${'speechSynthesis' in window?`<label class="hint" style="display:flex;gap:8px;align-items:center;color:var(--ink);margin:0 0 10px"><input type="checkbox" id="plisten" ${st.opt&&st.opt.plisten?'checked':''}> <span>🎧 <b>Listen hands-free</b>: reads each topic and pearl aloud and moves on automatically (good for walks or the gym)</span></label>`:''}
   <div class="go" style="margin-top:0"><button class="pri" data-fk="new" ${unseen.length?'':'disabled'}>${seenN?'Continue':'Start'}: ${unseen.length} new pearl${unseen.length===1?'':'s'}</button>
   <button data-fk="flag" ${flag.length?'':'disabled'}>Review ${flag.length} flagged</button><button data-fk="all" ${cards.length?'':'disabled'}>All ${cards.length}</button><button data-go="practice">Back</button></div>
   <p class="hint">“Review again” flags a pearl and also brings it back a few cards later in this sitting; “Got it” clears its flag. Use ⚑ on a card to flag it without repeating it now.${seenN?' <button class="link" id="plreset" type="button">Reset pearl progress</button>':''}</p>`;
+  if($('plisten'))$('plisten').onchange=()=>{st.opt=Object.assign({},st.opt,{plisten:$('plisten').checked});save()};
   box.querySelectorAll('[data-plo]').forEach(b=>b.onclick=()=>{st.opt=Object.assign({},st.opt,{plord:b.dataset.plo});save();flashHome()});
   box.querySelectorAll('[data-fk]').forEach(b=>b.onclick=()=>{const k=b.dataset.fk;startDeck(k==='new'?unseen:k==='flag'?flag:cards,k)});
   const r=$('plreset');if(r)r.onclick=()=>{if(r.dataset.arm){for(const id of cards)if(st.pl)delete st.pl[id];save();flashHome()}else{r.dataset.arm=1;r.textContent='Tap again to reset seen/flagged for these pearls'}}}
-function startDeck(ids,kind){if(!ids.length)return;FL={deck:ids.slice(),i:0,shown:false,ok:0,again:0,shuffled:false,kind};renderFlash()}
+function startDeck(ids,kind){if(!ids.length)return;const L=!!(st.opt&&st.opt.plisten)&&'speechSynthesis' in window;FL={deck:ids.slice(),i:0,shown:L,ok:0,again:0,shuffled:false,kind,listen:L,paused:false,spoken:-1};renderFlash()}
+const SAY=t=>t.replace(/→|⇒/g,' leads to ').replace(/↑/g,' increased ').replace(/↓/g,' decreased ').replace(/≥/g,' at least ').replace(/≤/g,' at most ').replace(/</g,' less than ').replace(/>/g,' greater than ').replace(/±/g,' plus or minus ').replace(/≈|~/g,' about ').replace(/\//g,' over ').replace(/[;:]/g,', ').replace(/\be\.g\./g,'for example').replace(/\bvs\.?\b/g,'versus').replace(/\s+/g,' ');
+function speak(text,rate,done){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(SAY(text));u.rate=rate||1;u.lang='en-US';u.onend=()=>done&&done();u.onerror=()=>done&&done();speechSynthesis.speak(u)}catch(e){done&&done()}}
+const stopSpeech=()=>{try{speechSynthesis.cancel()}catch(e){}};
 function renderFlash(){const F=FL,box=$('flash');if(!F){flashHome();return}
   if(F.i>=F.deck.length){F.key=null;const cards=pearlCards(),un=cards.filter(id=>!PL(id).s).length,fl=cards.filter(id=>PL(id).f).length;
     box.innerHTML=`<h2 style="font-size:clamp(28px,4vw,40px)">Done with this set</h2><p>${F.ok} “Got it”, ${F.again} “Review again”. ${un?`${un} pearl${un===1?'':'s'} still not seen.`:'You have now seen every pearl in this set.'} ${fl?`${fl} flagged for next time.`:''}</p><div class="go"><button class="pri" id="fchome" type="button">Pearls menu</button><button data-go="practice">Back to Practice</button></div>`;
     $('fchome').onclick=()=>{FL=null;flashHome()};return}
-  const id=F.deck[F.i],q=Q[id],pl=PL(id);
+  const id=F.deck[F.i],q=Q[id],pl=PL(id);if(F.listen)F.shown=true;
   box.innerHTML=`<div class="qtop"><span class="meta">Pearl ${F.i+1} of ${F.deck.length} · ${esc(lt(q.T))}${pl.f?' · <b style="color:#b07d00">⚑ flagged</b>':''}</span><button id="fcflag" type="button" aria-pressed="${!!pl.f}" class="flag">${pl.f?'⚑ Flagged':'⚑ Flag'}</button><button id="fcshuf" type="button">${F.shuffled?'Shuffled':'Shuffle'}</button><button id="fcend" type="button">End</button></div>
   <div class="prog"><i style="width:${pct(F.i,F.deck.length)}%"></i></div>
   <div class="fc"><p class="hint" style="margin:0">Topic</p><p class="k">${esc(q.K)}</p>${F.shown?`<p class="pl">${esc(q.p)}</p><p style="margin:0"><button class="link" data-note="${esc(q.T)}|${q.s}">Read the notes</button> <button class="link" data-pq="${q.id}">Try the question</button></p>`:'<p class="hint" style="margin:0">Recall the key point, then reveal it.</p>'}</div>
-  <div class="fcbtns">${F.shown?'<button id="fcno" type="button">Review again</button><button class="pri" id="fcyes" type="button">Got it</button>':'<button class="pri" id="fcshow" type="button">Show pearl</button>'}</div>
+  ${F.listen?`<div class="fcbtns"><button id="fcpause" type="button">${F.paused?'▶ Resume':'⏸ Pause'}</button><button id="fcnext" type="button">⏭ Next</button><select id="fcrate" aria-label="Speed" style="min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 8px">${[.8,.9,1,1.15,1.3,1.5].map(r=>`<option value="${r}" ${(st.opt&&st.opt.prate||1)==r?'selected':''}>${r}×</option>`).join('')}</select><button id="fcmanual" type="button">Stop listening</button></div><p class="hint">Hands-free: each pearl is marked as seen. Tap ⚑ Flag to save one for later.</p>`
+  :`<div class="fcbtns">${F.shown?'<button id="fcno" type="button">Review again</button><button class="pri" id="fcyes" type="button">Got it</button>':'<button class="pri" id="fcshow" type="button">Show pearl</button>'}${'speechSynthesis' in window?'<button id="fcsay" type="button" title="Read aloud" style="flex:0 0 auto;min-width:56px">🔊</button>':''}</div>`}
   <p class="kbd">Keys: Space to reveal, → or Y for “Got it”, ← or N for “Review again”, F to flag.</p>`;
   const nx=good=>{if(good){F.ok++;setPL(id,{s:1,g:1,f:0})}else{F.again++;setPL(id,{s:1,f:1});if(F.deck.slice(F.i+1).indexOf(id)<0)F.deck.splice(Math.min(F.deck.length,F.i+1+4),0,id)}F.i++;F.shown=false;renderFlash()};
   if($('fcshow'))$('fcshow').onclick=()=>{F.shown=true;setPL(id,{s:1});renderFlash()};
   if($('fcyes'))$('fcyes').onclick=()=>nx(true);if($('fcno'))$('fcno').onclick=()=>nx(false);
   $('fcflag').onclick=()=>{setPL(id,{f:PL(id).f?0:1});renderFlash()};
-  $('fcend').onclick=()=>{FL=null;flashHome()};
+  $('fcend').onclick=()=>{stopSpeech();FL=null;flashHome()};
+  const rate=()=>+(st.opt&&st.opt.prate||1);
+  if($('fcsay'))$('fcsay').onclick=()=>speak(`${q.K}. ${F.shown?q.p:''}`,rate());
+  if(F.listen){const adv=()=>{if(FL!==F||F.paused||F.i>=F.deck.length||F.deck[F.i]!==id)return;setPL(id,{s:1});F.i++;F.spoken=-1;renderFlash()};
+    $('fcpause').onclick=()=>{F.paused=!F.paused;if(F.paused){stopSpeech()}else{F.spoken=-1}renderFlash()};
+    $('fcnext').onclick=()=>{stopSpeech();setPL(id,{s:1});F.i++;F.spoken=-1;renderFlash()};
+    $('fcrate').onchange=()=>{st.opt=Object.assign({},st.opt,{prate:+$('fcrate').value});save();F.spoken=-1;renderFlash()};
+    $('fcmanual').onclick=()=>{stopSpeech();F.listen=false;renderFlash()};
+    if(!F.paused&&F.spoken!==F.i){F.spoken=F.i;speak(`${q.K}. ${q.p}`,rate(),()=>setTimeout(adv,1200))}}
   $('fcshuf').onclick=()=>{const rest=shuffle(F.deck.slice(F.i));F.deck=F.deck.slice(0,F.i).concat(rest);F.shuffled=true;F.shown=false;renderFlash()};
   F.key=k=>{if(k==='f'){$('fcflag').click();return true}if(!F.shown&&(k===' '||k==='enter')){$('fcshow').click();return true}if(F.shown&&(k==='arrowright'||k==='y'))return nx(true),true;if(F.shown&&(k==='arrowleft'||k==='n'))return nx(false),true;return false}}
 
@@ -609,6 +635,7 @@ function renderQ(){const S=st.ses,id=S.ids[S.i],q=Q[id],pm=S.perm[id],a=S.ans[id
   const done=a!==undefined,TM=S.timed&&!S.done,pick=TM?(S.pick||{})[id]:undefined;
   if(TM){const np=Object.keys(S.pick||{}).length;$('qmeta').innerHTML=`<span class="timer" id="tmr"></span> · ${np}/${S.ids.length} answered · Question ${S.i+1} of ${S.ids.length}`;tick()}
   else{const an=S.ids.filter(x=>S.ans[x]!==undefined),ok=an.filter(x=>S.ans[x]===Q[x].a).length;$('qmeta').innerHTML=`<b class='qscore'>${ok}/${an.length} correct${an.length?` (${pct(ok,an.length)}%)`:''}</b> · Question ${S.i+1} of ${S.ids.length} · Week ${q.w}`+(done?` · ${esc(lt(q.T))}`:'')}
+  if(S.chal&&!S.done)$('qmeta').innerHTML+=` · <span class="gtag">⚔️ challenge</span>`;
   if(grpOn()){const nm=(st.opt.gfor||[]).map(nameOf);$('qmeta').innerHTML+=` · <span class="gtag">👥 also recording for ${esc(nm.join(', ')||'group')}</span>`}
   $('qbar').style.width=pct(TM?Object.keys(S.pick||{}).length:Object.keys(S.ans).length,S.ids.length)+'%';
   $('flag').setAttribute('aria-pressed',st.f.includes(id));$('flag').textContent=st.f.includes(id)?'Flagged':'Flag';
@@ -620,6 +647,7 @@ function renderQ(){const S=st.ses,id=S.ids[S.i],q=Q[id],pm=S.perm[id],a=S.ans[id
   const fg=$('qfig');fg.hidden=!q.img;if(q.img){const u='img/'+q.img+'.jpg';$('qimg').src=u;$('qimg').alt='Image for this question (lecture slide crop)';$('qimga').href=u}
   $('opts').innerHTML=pm.map((oi,k)=>{const o=q.o[oi];let c='';if(done){if(oi===q.a)c='right';else if(oi===a)c='wrong'}if(!done&&sk.includes(k))c='struck';if(TM&&pick===k)c+=' picked';
     return `<li class="${done?'':'orow'}"><button class="opt ${c}" data-k="${k}" ${done?'disabled':''}><span class="L">${'ABCDE'[k]}</span><span>${esc(o.t)}${done?`<span class="x">${oi===q.a?'Correct. '+esc(cap(o.x.replace(/^correct[.:!]?\s*/i,''))):esc(o.x)}</span>`:''}</span></button>${done?'':`<button class="stk" data-sk="${k}" aria-pressed="${sk.includes(k)}" aria-label="Cross out choice ${'ABCDE'[k]}" title="Cross out">✕</button>`}</li>`}).join('');
+  if(st.opt&&st.opt.hide&&!done&&!(S.rev&&S.rev[id])&&!(TM&&pick!==undefined)){$('opts').innerHTML=`<li><button class="pri" id="showch" type="button" style="width:100%;min-height:52px">Show choices</button><p class="hint" style="text-align:center">Think of your answer first, then reveal the choices. (Space)</p></li>`}
   const fb=$('fb');fb.hidden=!done;
   if(done){const ok=a===q.a,sec=(D.notes[q.T]||[])[q.s];
     fb.innerHTML=`<p class="verd ${ok?'ok':'no'}">${ok?'Correct.':'Not quite. The answer is '+'ABCDE'[pm.indexOf(q.a)]+'.'}</p><p>${esc(q.e)}</p><div class="pearl"><b>Pearl:</b> ${esc(q.p)}</div>
@@ -630,14 +658,15 @@ function tick(){const S=st.ses,el=$('tmr');if(!S||!S.timed||S.done||!el)return;c
   el.textContent=`⏱ ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} left`;el.classList.toggle('low',left<=60);
   if(left<=0&&view==='quiz'){finish()}}
 setInterval(()=>{if(view==='quiz'&&!$('v-quiz').hidden)tick()},1000);
-function commit(id,oi){const S=st.ses,q=Q[id];S.ans[id]=oi;const ok=oi===q.a;logAns(id,ok);sendGroup(id,ok);const h=st.h[id]||{n:0,ok:0};S.rv0=S.rv0||{};S.rv0[id]=h.rv?{...h.rv}:null;st.h[id]={c:ok,n:h.n+1,ok:h.ok+(ok?1:0),t:Date.now()};if(h.rv)st.h[id].rv={...h.rv};schedule(id,ok)}
+function commit(id,oi){const S=st.ses,q=Q[id];S.ans[id]=oi;const ok=oi===q.a;logAns(id,ok);sendGroup(id,ok);setTimeout(checkCelebrate,400);const h=st.h[id]||{n:0,ok:0};S.rv0=S.rv0||{};S.rv0[id]=h.rv?{...h.rv}:null;st.h[id]={c:ok,n:h.n+1,ok:h.ok+(ok?1:0),t:Date.now()};if(h.rv)st.h[id].rv={...h.rv};schedule(id,ok)}
 function answer(k){const S=st.ses,id=S.ids[S.i];
   if(S.timed&&!S.done){S.pick=S.pick||{};S.pick[id]===k?delete S.pick[id]:S.pick[id]=k;save();renderQ();return}
   if(S.ans[id]!==undefined)return;const q=Q[id],oi=S.perm[id][k];S.ans[id]=oi;
-  const ok=oi===q.a;logAns(id,ok);sendGroup(id,ok);const h=st.h[id]||{n:0,ok:0};S.rv0=S.rv0||{};S.rv0[id]=h.rv?{...h.rv}:null;st.h[id]={c:ok,n:h.n+1,ok:h.ok+(ok?1:0),t:Date.now()};if(h.rv)st.h[id].rv={...h.rv};schedule(id,ok);
+  const ok=oi===q.a;logAns(id,ok);sendGroup(id,ok);setTimeout(checkCelebrate,400);const h=st.h[id]||{n:0,ok:0};S.rv0=S.rv0||{};S.rv0[id]=h.rv?{...h.rv}:null;st.h[id]={c:ok,n:h.n+1,ok:h.ok+(ok?1:0),t:Date.now()};if(h.rv)st.h[id].rv={...h.rv};schedule(id,ok);
+  {let r=0;for(let j=S.i;j>=0;j--){const x=S.ids[j];if(S.ans[x]===undefined)break;if(S.ans[x]===Q[x].a)r++;else break}if(ok&&r>0&&r%10===0){confetti();toast(`🔥 ${r} in a row!`)}}
   save();renderQ();$('fb').scrollIntoView({block:'nearest',behavior:'smooth'})}
 function move(d){const S=st.ses;if(d>0&&S.i===S.ids.length-1)return finish();S.i=Math.max(0,Math.min(S.ids.length-1,S.i+d));save();renderQ();window.scrollTo(0,0)}
-function finish(){const S=st.ses;if(S.timed&&!S.done){for(const [id,k] of Object.entries(S.pick||{}))if(S.ans[id]===undefined)commit(+id,S.perm[id][k])}S.done=true;S.t1=Date.now();save();view='results';show('results');renderResults()}
+function finish(){const S=st.ses;if(S.chal)setTimeout(()=>sendChallengeResult(S),0);if(S.timed&&!S.done){for(const [id,k] of Object.entries(S.pick||{}))if(S.ans[id]===undefined)commit(+id,S.perm[id][k])}S.done=true;S.t1=Date.now();save();view='results';show('results');renderResults()}
 
 /* ---------- results ---------- */
 function topBars(ids,amap){const rows=TOPS.map(t=>{const a=ids.filter(id=>Q[id].tp.includes(t));if(!a.length)return null;const k=a.filter(id=>amap?amap[id]===Q[id].a:st.h[id].c).length;return{t,k,n:a.length}}).filter(Boolean).sort((x,y)=>x.k/x.n-y.k/y.n);
@@ -653,7 +682,8 @@ function renderResults(){const S=st.ses,ans=S.ids.filter(id=>S.ans[id]!==undefin
   ${topBars(ans,S.ans)}
   <h3 style="font-size:24px;margin:30px 0 4px">Topics to review</h3>${wrong.length?`<p class="hint">Grouped by lecture, most misses first. Each topic links to the matching section of the notes.</p><div class="weak">${weakBlocks(wrong)}</div>`:'<p>No misses this session.</p>'}
   <h3 style="font-size:24px;margin:30px 0 4px">Review answers</h3><div class="rev">${ans.map((id,n)=>{const q=Q[id],a=S.ans[id],r=a===q.a;return `<details><summary><span class="tag ${r?'ok':'no'}">${r?'Right':'Wrong'}</span>${esc(q.q.length>140?q.q.slice(0,140)+'…':q.q)}</summary><p class="serif" style="font-size:18px">${esc(q.q)}</p>${r?'':`<p><b>Your answer:</b> ${esc(q.o[a].t)}<br><span class="hint">${esc(q.o[a].x)}</span></p>`}<p><b>Correct:</b> ${esc(q.o[q.a].t)}</p><p>${esc(q.e)}</p><div class="pearl"><b>Pearl:</b> ${esc(q.p)}</div><button class="link" data-note="${esc(q.T)}|${q.s}">Notes: ${esc(lt(q.T))}</button></details>`}).join('')}</div>`;
-  const r=$('retry');if(r)r.onclick=()=>startSession(shuffle(wrong.slice()),'retry')}
+  const r=$('retry');if(r)r.onclick=()=>startSession(shuffle(wrong.slice()),'retry');
+  if(S.chal){const g=document.createElement('button');g.textContent='⚔️ See challenge scorecard';g.className='pri';g.onclick=()=>showScorecard(S.chal);const go=$('res').querySelector('.go');if(go)go.prepend(g)}}
 
 /* ---------- notes ---------- */
 let curNote=null;
@@ -697,6 +727,84 @@ async function openTogether(){const d=$('together');d.hidden=false;$('togbody').
   <div class="go"><button class="pri" id="tgon" type="button">${PEOPLE.length?'Start group session':'OK'}</button>${grpOn()?'<button id="tgoff" type="button">End group session</button>':''}</div>
   <p class="hint">Flags, notes and highlights stay personal. End the group session when you go back to studying alone.</p>`}
 const closeTogether=()=>{$('together').hidden=true};
+
+/* ---------- daily goal, countdown, streak, confetti ---------- */
+const todayKey=()=>dayKey(Date.now()/6e4);
+function todayCount(){const k=todayKey();let n=0;for(const e of st.log||[])if(dayKey(e[2])===k)n++;return n}
+function streakDays(){const days=new Set((st.log||[]).map(e=>dayKey(e[2])));let n=0;const d=new Date();d.setHours(12);if(!days.has(dayKey(d.getTime()/6e4)))d.setDate(d.getDate()-1);while(days.has(dayKey(d.getTime()/6e4))){n++;d.setDate(d.getDate()-1)}return n}
+function daysLeft(){const x=st.opt&&st.opt.exam;if(!x)return null;const [y,m,dd]=x.split('-').map(Number);const e=new Date(y,m-1,dd,12),t=new Date();t.setHours(12,0,0,0);return Math.round((e-t)/864e5)}
+function suggestGoal(){const dl=daysLeft();const left=NQ-Object.keys(st.h).filter(k=>Q[+k]).length;return dl&&dl>0?Math.max(10,Math.ceil(left/dl/5)*5):60}
+function goalHTML(){const o=st.opt||{},g=o.goal,dl=daysLeft(),tc=todayCount(),sk=streakDays();
+  if(!g||o.goaledit)return `<div class="goalbar"><div class="goalset"><b>🎯 Daily goal</b><label>Exam date <input type="date" data-g="exam" value="${esc(o.exam||'')}"></label><label>Questions per day <input type="number" data-g="goal" min="5" max="500" step="5" value="${g||suggestGoal()}" style="width:80px"></label><button class="pri" id="gsave" type="button">Save</button>${g?'<button id="gcancel" type="button">Cancel</button>':''}<span class="hint" style="margin:0">Tip: to finish every question, aim for about <b data-g="sug">${suggestGoal()}</b>/day.</span></div></div>`;
+  const left=NQ-Object.keys(st.h).filter(k=>Q[+k]).length;
+  return `<div class="goalbar">${dl!=null?`<div><b>⏳ ${dl>0?dl+' day'+(dl===1?'':'s'):dl===0?'Exam day!':'Exam passed'}</b><br><span class="hint" style="margin:0">${dl>0?'until the exam':'good luck!'}</span></div>`:''}
+    <div class="gm"><b>${tc}/${g}</b> <span class="hint" style="margin:0">today${tc>=g?' ✅ goal met!':''}</span><div class="tr"><i style="width:${Math.min(100,pct(tc,g))}%"></i></div></div>
+    <div><b>🔥 ${sk}</b><br><span class="hint" style="margin:0">day streak</span></div>
+    <div><span class="hint" style="margin:0">${left} questions left${dl>0?` · ~${Math.ceil(left/dl)}/day to finish`:''}</span><br><button class="link" id="gedit" type="button" style="min-height:28px;padding:0">Edit goal</button></div></div>`}
+function paintGoal(){document.querySelectorAll('.goalwrap').forEach(g=>g.innerHTML=goalHTML())}
+function checkCelebrate(){const o=st.opt||{};if(!o.goal)return;const tc=todayCount(),k=todayKey();if(tc>=o.goal&&o.gday!==k){st.opt=Object.assign({},st.opt,{gday:k});save();confetti();toast(`🎉 Daily goal reached: ${tc} questions today!`)}}
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('confetti');c.hidden=false;const W=c.width=innerWidth,H=c.height=innerHeight,x=c.getContext('2d');
+  const cols=['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#6a4ce2'];const P=Array.from({length:140},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*12,vy:-Math.random()*12-4,r:Math.random()*6+4,c:cols[Math.random()*6|0],a:Math.random()*6,s:(Math.random()-.5)*.3}));
+  let t=0;const step=()=>{x.clearRect(0,0,W,H);for(const p of P){p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.vx*=.99;p.a+=p.s;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()}
+    if(++t<110)requestAnimationFrame(step);else{x.clearRect(0,0,W,H);c.hidden=true}};requestAnimationFrame(step)}
+document.addEventListener('click',e=>{const t=e.target;
+  if(t.id==='gedit'){st.opt=Object.assign({},st.opt,{goaledit:1});paintGoal()}
+  else if(t.id==='gcancel'){const o=Object.assign({},st.opt);delete o.goaledit;st.opt=o;paintGoal()}
+  else if(t.id==='gsave'){const bx=t.closest('.goalbar'),g=Math.max(5,Math.min(500,+bx.querySelector('[data-g=goal]').value||60)),ex=bx.querySelector('[data-g=exam]').value||null;const o=Object.assign({},st.opt,{goal:g,exam:ex});delete o.goaledit;st.opt=o;save();paintGoal();checkCelebrate()}});
+document.addEventListener('input',e=>{if(e.target.matches('[data-g=exam]')){const prev=st.opt;st.opt=Object.assign({},st.opt,{exam:e.target.value||null});const v=suggestGoal();st.opt=prev;e.target.closest('.goalbar').querySelector('[data-g=sug]').textContent=v}});
+
+/* ---------- lecture mastery map ---------- */
+function masteryHTML(){const lv=x=>x.seen<3?0:x.acc<.6?1:x.acc<.8?2:3;
+  const rows=D.lects.map(l=>{const qs=Q.filter(q=>q&&q.T===l.c);if(!qs.length)return null;const seen=qs.filter(q=>st.h[q.id]);const ok=seen.filter(q=>st.h[q.id].c).length;return{l,n:qs.length,seen:seen.length,acc:seen.length?ok/seen.length:0}}).filter(Boolean);
+  const by={};for(const r of rows)(by[r.l.w]=by[r.l.w]||[]).push(r);
+  const cnt=[0,0,0,0];rows.forEach(r=>cnt[lv(r)]++);
+  return `<div class="card" style="margin-top:28px"><h3 style="font-size:24px;margin:0 0 4px">Lecture mastery map</h3><p class="hint" style="margin:0 0 8px">Every lecture at a glance, colored by your accuracy (latest attempts). Tap a tile to practice that lecture.</p>
+  <div class="mmleg"><span><i style="background:var(--panel);border:1px solid var(--line)"></i>Not started / under 3 answered (${cnt[0]})</span><span><i class="m1" style="background:light-dark(#fbe3e1,#3a1c1a)"></i>Under 60% (${cnt[1]})</span><span><i style="background:light-dark(#fdf0cf,#3a2f12)"></i>60–79% (${cnt[2]})</span><span><i style="background:light-dark(#dff2e6,#16301f)"></i>80%+ mastered (${cnt[3]})</span></div>
+  ${Object.keys(by).map(w=>`<h4 style="margin:14px 0 4px;font-size:14px;color:var(--mute)">${esc(D.weeks[w])}</h4><div class="mm">${by[w].map(r=>{const L=lv(r);return `<button type="button" class="m${L}" data-pl="${esc(r.l.c)}" title="${esc(r.l.c+' · '+r.l.t)}: ${r.seen}/${r.n} answered${r.seen?', '+Math.round(r.acc*100)+'% correct':''}"><b>${esc(r.l.c)}</b><span>${esc(r.l.t.length>34?r.l.t.slice(0,33)+'…':r.l.t)}</span><span style="opacity:.8">${r.seen}/${r.n}${r.seen?' · '+Math.round(r.acc*100)+'%':''}${L===3?' ✓':''}</span></button>`}).join('')}</div>`).join('')}</div>`}
+
+/* ---------- challenges ---------- */
+let CH=[];
+const chcol=()=>Cloud.db.collection('challenges');
+async function loadChallenges(){if(!DB||!AUTH)return;const m={};
+  try{const [a,b]=await Promise.all([withTimeout(chcol().where('to','array-contains',AUTH.uid).get(),8000),withTimeout(chcol().where('from','==',AUTH.uid).get(),8000)]);
+    for(const sn of [a,b])if(sn&&sn.forEach)sn.forEach(d=>{const v=d.data();if(v.bank===BANK)m[d.id]={id:d.id,...v}})}catch(e){}
+  CH=Object.values(m).sort((x,y)=>y.t-x.t);paintChallenges()}
+function chPlayers(c){return [{uid:c.from,name:c.fromName}].concat((c.to||[]).map(u=>({uid:u,name:(c.toNames||{})[u]||nameOf(u)})))}
+function paintChallenges(){const el=$('chlist');if(!el)return;if(!CH.length){el.innerHTML='';return}
+  el.innerHTML=`<h4 style="margin:18px 0 6px">⚔️ Challenges</h4>`+CH.slice(0,6).map(c=>{const mine=(c.results||{})[AUTH.uid],done=Object.keys(c.results||{}).length,tot=1+(c.to||[]).length;
+    const who=chPlayers(c).filter(p=>p.uid!==AUTH.uid).map(p=>p.name).join(', ');
+    return `<div class="todo" style="margin-bottom:6px"><div class="it"><span><b>${c.n} questions</b> with ${esc(who)}</span>${mine?`<button data-chs="${c.id}" type="button">Scorecard</button>`:`<button class="pri" data-chp="${c.id}" type="button">Play</button>`}<small>${c.from===AUTH.uid?'You challenged them':esc(c.fromName)+' challenged you'} · ${done}/${tot} finished${mine?` · you scored ${mine.score}/${c.n}`:''}</small></div></div>`}).join('')}
+async function openChallenge(){const d=$('chal');d.hidden=false;$('chbody').innerHTML='<p class="hint">Loading…</p>';if(!DB){$('chbody').innerHTML='<p>Sign in to challenge friends.</p>';return}
+  await loadPeople();const n=Math.min(20,pool().length);
+  $('chbody').innerHTML=`<h2 style="margin:0 0 4px">⚔️ Challenge a friend</h2><p class="hint" style="margin-top:0">Everyone gets the exact same questions. When you've all finished, you'll see a side-by-side scorecard, including the questions you all missed. Questions come from your current Practice filters (organ, weeks, lectures, subtopic, search): ${pool().length} available.</p>
+  ${PEOPLE.length?PEOPLE.map(p=>`<label class="pp"><input type="checkbox" data-chto="${esc(p.uid)}"> <span><b>${esc(p.name||'Someone')}</b></span></label>`).join(''):'<p>No one else has signed in yet.</p>'}
+  <span class="lab">How many questions</span><div class="seg">${[5,10,20,30].map(k=>`<button type="button" data-chn="${k}" aria-pressed="${k===10}">${k}</button>`).join('')}</div>
+  <div class="go"><button class="pri" id="chcreate" type="button" ${PEOPLE.length&&pool().length?'':'disabled'}>Send challenge and play</button></div><p class="hint" id="chmsg"></p>`}
+async function createChallenge(){const to=[...document.querySelectorAll('[data-chto]:checked')].map(x=>x.dataset.chto);if(!to.length){$('chmsg').textContent='Pick at least one friend.';return}
+  const n=+(document.querySelector('[data-chn][aria-pressed=true]')||{dataset:{chn:10}}).dataset.chn;const qids=balanced(pool(),n);if(!qids.length)return;
+  const toNames={};to.forEach(u=>toNames[u]=nameOf(u));
+  try{const ref=await withTimeout(chcol().add({bank:BANK,from:AUTH.uid,fromName:UQ||'',to,toNames,qids,n:qids.length,t:Date.now(),results:{}}),8000);
+    $('chal').hidden=true;toast('Challenge sent to '+to.map(nameOf).join(', ')+'. Your turn!');playChallenge({id:ref.id,qids})}catch(e){$('chmsg').textContent="Couldn't create the challenge. Check the Firestore rules (see Help)."}}
+function playChallenge(c){startSession(c.qids.filter(i=>Q[i]),'challenge');st.ses.chal=c.id;save()}
+async function sendChallengeResult(S){if(!S.chal||S.chalSent||!DB)return;const ans={};let sc=0;for(const id of S.ids){if(S.ans[id]===undefined)continue;const c=S.ans[id]===Q[id].a?1:0;ans[id]=c;sc+=c}
+  try{await chcol().doc(S.chal).update({['results.'+AUTH.uid]:{name:UQ||'',score:sc,ans,t:Date.now()}});S.chalSent=1;save();loadChallenges()}catch(e){toast("Couldn't save your challenge score. Check the Firestore rules (see Help).")}}
+async function showScorecard(id){const d=$('chal');d.hidden=false;$('chbody').innerHTML='<p class="hint">Loading…</p>';let c=null;try{const sn=await chcol().doc(id).get();c=sn.exists?{id,...sn.data()}:null}catch(e){}
+  if(!c){$('chbody').innerHTML='<p>Challenge not found.</p>';return}
+  const P=chPlayers(c),R=c.results||{},done=P.filter(p=>R[p.uid]);
+  const rows=c.qids.filter(i=>Q[i]).map((qid,i)=>{const marks=P.map(p=>R[p.uid]?(R[p.uid].ans||{})[qid]:undefined);const allMiss=done.length&&done.every(p=>(R[p.uid].ans||{})[qid]===0);
+    return `<tr${allMiss?' style="background:var(--badbg)"':''}><td>${i+1}</td><td>${esc(Q[qid].K)} <span class="hint" style="margin:0">· ${esc(Q[qid].T)}</span></td>${marks.map(m=>`<td style="text-align:center">${m===1?'✅':m===0?'❌':'—'}</td>`).join('')}</tr>`}).join('');
+  const lead=done.slice().sort((a,b)=>R[b.uid].score-R[a.uid].score);const miss=c.qids.filter(q=>Q[q]&&done.length&&done.every(p=>(R[p.uid].ans||{})[q]===0));
+  $('chbody').innerHTML=`<h2 style="margin:0 0 4px">⚔️ Challenge scorecard</h2><p class="hint" style="margin-top:0">${c.n} questions · ${done.length}/${P.length} finished${done.length<P.length?' · waiting for '+P.filter(p=>!R[p.uid]).map(p=>esc(p.name)).join(', '):''}</p>
+  <div class="badges">${lead.map((p,i)=>{const rk=lead.findIndex(x=>R[x.uid].score===R[p.uid].score);return `<div class="badge"><span class="e">${['🥇','🥈','🥉'][rk]||'🎯'}</span><b>${esc(p.name)}${p.uid===AUTH.uid?' (you)':''}</b><span>${R[p.uid].score}/${c.n} (${pct(R[p.uid].score,c.n)}%)</span></div>`}).join('')}</div>
+  <div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Topic</th>${P.map(p=>`<th style="text-align:center">${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+  ${miss.length?`<p style="margin-top:14px"><b>${miss.length} question${miss.length>1?'s':''} everyone missed</b> (shaded): worth going over together.</p>`:''}
+  <div class="go">${miss.length?`<button class="pri" data-chrev="${esc(miss.join(','))}" type="button">Practice the ones everyone missed</button>`:''}<button data-chrev="${esc(c.qids.join(','))}" type="button">Redo all ${c.n}</button></div>`}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id==='chalgo')openChallenge();else if(t.id==='chx')$('chal').hidden=true;else if(t.id==='chcreate')createChallenge();
+  else if(t.dataset.chn){document.querySelectorAll('[data-chn]').forEach(x=>x.setAttribute('aria-pressed',x===t))}
+  else if(t.dataset.chp){const c=CH.find(x=>x.id===t.dataset.chp);if(c)playChallenge(c)}
+  else if(t.dataset.chs){showScorecard(t.dataset.chs)}
+  else if(t.dataset.chrev){$('chal').hidden=true;startSession(t.dataset.chrev.split(',').map(Number).filter(i=>Q[i]),'review')}});
 
 /* ---------- progress over time ---------- */
 let OT={dim:'all',heat:'tp',range:14,smooth:false};let BV={metric:'cum',range:14,smooth:false,hidden:new Set(),hi:null};
@@ -759,7 +867,7 @@ function overTimeHTML(){const L=st.log||[],s=stats(),days=dayList(),dd=daily('al
   const acc=a=>{const n=a.reduce((x,d)=>x+d.n,0),k=a.reduce((x,d)=>x+d.k,0);return n?k/n:null};const ra=acc(recent),ea=acc(earlier);
   const trend=ra!=null&&ea!=null?Math.round((ra-ea)*100):null;
   const opts=`<option value="all">All questions</option><optgroup label="Weeks">${WEEKS.map(w=>`<option value="w:${w}">${esc(D.weeks[w])}</option>`).join('')}</optgroup><optgroup label="Subtopics">${TOPS.map(t=>`<option value="tp:${esc(t)}">${esc(t)}</option>`).join('')}</optgroup><optgroup label="Lectures">${D.lects.filter(l=>Q.some(q=>q&&q.T===l.c)).map(l=>`<option value="l:${esc(l.c)}">${esc(l.c+' · '+l.t)}</option>`).join('')}</optgroup>`;
-  return `<div class="viz"><h2 class="big">Progress</h2>
+  return `<div class="viz"><h2 class="big">Progress</h2><div class="goalwrap">${goalHTML()}</div>
   <div class="kpis"><div class="kpi"><b>${s.seen}</b><span>of ${NQ} answered (${pct(s.seen,NQ)}%)</span></div>
   <div class="kpi"><b>${s.seen?pct(s.ok,s.seen)+'%':'—'}</b><span>correct on latest attempts</span></div>
   <div class="kpi"><b>${ra!=null?Math.round(ra*100)+'%':'—'}</b><span>accuracy, last 3 days ${trend!=null?`<span class="${trend>=0?'up':'dn'}">${trend>=0?'▲':'▼'} ${Math.abs(trend)} pts vs before</span>`:''}</span></div>
@@ -770,6 +878,7 @@ function overTimeHTML(){const L=st.log||[],s=stats(),days=dayList(),dd=daily('al
   ${days.length?`<div class="legend" id="otleg"></div><div class="chart" id="otline"></div><p class="hint" style="margin:10px 0 2px" id="otblab">Questions answered per day</p><div class="chart" id="otbars"></div>`:'<p>Answer some questions and your daily accuracy will show up here.</p>'}</div>
   <div class="card soft"><h3 style="font-size:24px;margin:0 0 4px">What to work on</h3>${todoHTML()}</div></div>
   ${days.length?`<div class="card" style="margin-top:28px"><h3 style="font-size:24px;margin:0 0 4px">By topic, day by day</h3><div class="vctl"><div class="seg"><button data-otheat="tp" aria-pressed="${OT.heat==='tp'}">Subtopics</button><button data-otheat="w" aria-pressed="${OT.heat==='w'}">Weeks</button></div></div><div id="otheat">${heatHTML()}</div></div>`:''}
+  ${masteryHTML()}
   <h3 style="font-size:28px;margin:36px 0 12px">Details</h3></div>`}
 const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function animate(box){if(RM())return;box.querySelectorAll('path.draw').forEach(p=>{const L=p.getTotalLength();if(!L)return;p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.getBoundingClientRect();p.style.transition='stroke-dashoffset .9s ease-out';p.style.strokeDashoffset=0;setTimeout(()=>{p.style.strokeDasharray='';p.style.transition=''},1000)})}
@@ -984,7 +1093,7 @@ const DRG=(()=>{
     <span class="lab">Which drugs</span><div class="seg">${[['all','All in scope'],['unseen','Not yet quizzed'],['missed','Missed last time']].map(([k,l])=>`<button data-dm="${k}" aria-pressed="${dcfg.mode===k}">${l}</button>`).join('')}</div>
     <span class="lab">How many</span><div class="seg">${[['all','Every drug once'],['20','20'],['50','50']].map(([k,l])=>`<button data-dn="${k}" aria-pressed="${dcfg.n===k}">${l}</button>`).join('')}</div>
     <p class="hint">${sc} drug${sc===1?'':'s'} in scope; this quiz will ask ${cnt}, one question per drug.</p>
-    <div class="go"><button class="pri" data-dstart ${cnt?'':'disabled'}>Start drug quiz</button>${st.dses&&!st.dses.done?'<button data-dresume>Resume unfinished quiz</button>':''}</div></div>
+    <div class="go"><button class="pri" data-dstart ${cnt?'':'disabled'}>Start drug quiz</button><label class="hint" style="display:inline-flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" data-dhidech ${st.opt&&st.opt.dhide?'checked':''}> Hide choices until I tap “Show choices”</label>${st.dses&&!st.dses.done?'<button data-dresume>Resume unfinished quiz</button>':''}</div></div>
     <div class="card soft"><h3 style="font-size:24px;margin:0 0 4px">Drug quiz performance</h3><div class="stat"><div><b>${seen.length}</b><span>of ${DR.length} drugs quizzed</span></div><div><b>${seen.length?pct(ok,seen.length)+'%':'—'}</b><span>correct on latest try</span></div><div><b>${missed.length}</b><span>missed</span></div></div>
     ${gs.length?`<p class="hint" style="margin:0 0 8px">Weakest groups first.</p><div class="bars">${gs.map(x=>bar(esc(x.g),x.k,x.s,` <button class="link" data-dgq="${esc(x.g)}">Quiz</button>`)).join('')}</div>`:'<p class="hint">Your results by drug group will appear here.</p>'}
     ${missed.length?`<div class="go"><button data-dmiss>Re-quiz ${missed.length} missed drug${missed.length>1?'s':''}</button></div>`:''}</div></div>
@@ -997,7 +1106,7 @@ const DRG=(()=>{
   function quiz(){const S=st.dses,it=S.items[S.i],a=S.ans[S.i],done=a!==undefined,d=byName(it.d);
     return `<div class="qwrap dq"><div class="qtop"><span class="meta"><b class='qscore'>${Object.keys(S.ans).filter(i=>S.ans[i]===S.items[i].a).length}/${Object.keys(S.ans).length} correct</b> · Drug ${S.i+1} of ${S.items.length} · ${esc(d.group)} · ${TY[it.ty]}</span><button data-dend>Finish</button></div>
     <div class="prog"><i style="width:${pct(Object.keys(S.ans).length,S.items.length)}%"></i></div>
-    <p class="stem">${esc(it.stem)}</p><ol class="opts">${it.o.map((t,k)=>{let c='';if(done){if(k===it.a)c='right';else if(k===a)c='wrong'}return `<li><button class="opt ${c}" data-dk="${k}" ${done?'disabled':''}><span class="L">${'ABCD'[k]}</span><span>${esc(t)}</span></button></li>`}).join('')}</ol>
+    <p class="stem">${esc(it.stem)}</p>${st.opt&&st.opt.dhide&&!done&&!(S.rev&&S.rev[S.i])?`<button class="pri" data-dshow type="button" style="width:100%;min-height:52px">Show choices</button><p class="hint" style="text-align:center">Name the answer first, then reveal. (Space)</p>`:`<ol class="opts">${it.o.map((t,k)=>{let c='';if(done){if(k===it.a)c='right';else if(k===a)c='wrong'}return `<li><button class="opt ${c}" data-dk="${k}" ${done?'disabled':''}><span class="L">${'ABCD'[k]}</span><span>${esc(t)}</span></button></li>`}).join('')}</ol>`}
     ${done?`<div class="fb" aria-live="polite"><p class="verd ${a===it.a?'ok':'no'}">${a===it.a?'Correct.':'Not quite. The answer is '+'ABCD'[it.a]+'.'}</p>${card(d)}${memoList(d.group)?`<details class="memo"><summary>How to remember ${esc(d.group)}</summary>${memoList(d.group)}</details>`:''}</div>`:''}
     <div class="qnav"><button data-dmv="-1" ${S.i?'':'disabled'}>Previous</button><button class="pri" data-dmv="1">${S.i===S.items.length-1?'See results':'Next'}</button></div>
     <p class="kbd">Keys: A–D or 1–4 to answer, Enter or → for next, ← for previous.</p></div>`}
@@ -1029,7 +1138,8 @@ const DRG=(()=>{
     else if(d.dhome!==undefined){sub='home';render();window.scrollTo(0,0)}
     else if(d.dretry!==undefined){const S=st.dses;start(shuffle(Object.keys(S.ans).map(Number).filter(i=>S.ans[i]!==S.items[i].a).map(i=>byName(S.items[i].d))))}});
   document.addEventListener('input',e=>{if(e.target.id==='dsearch'){dcfg.q=e.target.value;const pos=e.target.selectionStart;render();const i=$('dsearch');i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}}});
-  function key(e){if(sub!=='quiz'||!st.dses)return;const S=st.dses,k=e.key.toLowerCase();let i='abcd'.indexOf(k);if(i<0&&/^[1-4]$/.test(k))i=+k-1;
+  function key(e){if(sub!=='quiz'||!st.dses)return;const S=st.dses,k=e.key.toLowerCase();
+    {const b=document.querySelector('[data-dshow]');if(b&&(k===' '||k==='enter'||/^[a-d1-4]$/.test(k))){b.click();e.preventDefault();return}}let i='abcd'.indexOf(k);if(i<0&&/^[1-4]$/.test(k))i=+k-1;
     if(i>=0&&i<S.items[S.i].o.length){answer(i);e.preventDefault()}else if(k==='enter'||k==='arrowright'){if(S.ans[S.i]!==undefined||k==='arrowright')mv(1)}else if(k==='arrowleft')mv(-1)}
   return{render,key}})();
 
@@ -1074,6 +1184,10 @@ $('stem').addEventListener('click',e=>{const m=e.target.closest('mark');if(!m||!
 document.addEventListener('selectionchange',()=>{clearTimeout(window.__selT);window.__selT=setTimeout(checkSel,150)});
 $('hlbtn').addEventListener('pointerdown',e=>e.preventDefault());$('hlbtn').onclick=addHl;
 $('labsb').onclick=openLabs;
+document.addEventListener('change',e=>{if(e.target.matches('[data-dhidech]')){st.opt=Object.assign({},st.opt,{dhide:e.target.checked});save()}});
+$('hidech').onchange=()=>{st.opt=Object.assign({},st.opt,{hide:$('hidech').checked});save()};
+document.addEventListener('click',e=>{if(e.target.id==='showch'){const S=st.ses;S.rev=S.rev||{};S.rev[S.ids[S.i]]=1;save();renderQ()}
+  else if(e.target.closest('[data-dshow]')){const S=st.dses;S.rev=S.rev||{};S.rev[S.i]=1;save();DRG.render()}});
 document.addEventListener('click',e=>{const t=e.target;
   if(t.closest('.togbtn')){openTogether();return}
   if(t.id==='tgx'){closeTogether();return}
@@ -1100,12 +1214,14 @@ $('nside').addEventListener('change',e=>{if(e.target.id==='nsel'){curNote=e.targ
 $('nside').addEventListener('input',e=>{if(e.target.id==='nq'){const v=e.target.value;renderNotes();const i=$('nq');i.value=v;i.focus()}});
 document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;
   if(!$('drawer').hidden){if(e.key==='Escape')closeDrawer();return}
+  if(!$('chal').hidden){if(e.key==='Escape')$('chal').hidden=true;return}
   if(!$('together').hidden){if(e.key==='Escape')closeTogether();return}
   if(!$('labs').hidden){if(e.key==='Escape'||e.key.toLowerCase()==='l')closeLabs();return}
   if(!$('lb').hidden){if(e.key==='Escape')closeLb();return}
   if(view==='drugs'&&!$('v-drugs').hidden){DRG.key(e);return}
   if(view==='flash'&&!$('v-flash').hidden){if(FL&&FL.key&&FL.key(e.key.toLowerCase()))e.preventDefault();return}
-  if(view!=='quiz'||$('v-quiz').hidden)return;const S=st.ses;if(!S)return;const k=e.key.toLowerCase();const n=Q[S.ids[S.i]].o.length;
+  if(view!=='quiz'||$('v-quiz').hidden)return;const S=st.ses;if(!S)return;const k=e.key.toLowerCase();
+  if($('showch')&&(k===' '||k==='enter'||/^[a-e1-5]$/.test(k))){$('showch').click();e.preventDefault();return}const n=Q[S.ids[S.i]].o.length;
   let idx='abcde'.indexOf(k);if(idx<0&&/^[1-5]$/.test(k))idx=+k-1;
   if(idx>=0&&idx<n){answer(idx);e.preventDefault()}
   else if(k==='enter'||k==='arrowright'){if(S.ans[S.ids[S.i]]!==undefined||k==='arrowright'||(S.timed&&!S.done))move(1)}
@@ -1132,7 +1248,7 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);view=VIEWS.inc
   st.h=Object.fromEntries(Object.entries(st.h).filter(([k])=>Q[+k]));st.f=st.f.filter(i=>Q[i]);
   if(st.ses&&(!Array.isArray(st.ses.ids)||st.ses.ids.some(i=>!Q[i])))st.ses=null;
   migrateRv();
-  $('load').hidden=true;renderLecs();listenGroup();registerMe();loadPeople().then(paintTog);setTimeout(publishStats,4000);
+  $('load').hidden=true;renderLecs();listenGroup();registerMe();loadPeople().then(paintTog);setTimeout(publishStats,4000);setTimeout(loadChallenges,1500);
   window.__refresh=()=>{migrateRv();st.dh=st.dh||{};st.h=Object.fromEntries(Object.entries(st.h).filter(([k])=>Q[+k]));st.f=st.f.filter(i=>Q[i]);
     if(view==='practice')renderSetup();else if(view==='progress')renderProgress();else if(view==='notes')renderNotes()};
   const h=location.hash.slice(1);view=['notes','progress','drugs'].includes(h)?h:'practice';route()})();
