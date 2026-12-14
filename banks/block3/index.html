@@ -107,8 +107,8 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 <p class="hint" id="avail"></p>
 <span class="lab" id="tp-l">Subtopic focus <span class="hint" style="font-weight:400">· optional, works in every mode</span></span>
 <div class="chips" id="topics" role="group" aria-labelledby="tp-l"></div>
-<span class="lab"><label for="kw">Search questions</label> <span class="hint" style="font-weight:400">· optional, e.g. torsades, Kerley B, ADPKD</span></span>
-<input id="kw" type="search" class="kwin" placeholder="Word or phrase" autocomplete="off">
+<span class="lab"><label for="kw">Search questions</label> <span class="hint" style="font-weight:400">· optional. Spaces = all words; "quotes" = exact phrase; commas = either/or</span></span>
+<input id="kw" type="search" class="kwin" placeholder='e.g. torsades magnesium · "Kerley B" · torsades, long QT' autocomplete="off">
 <div id="filters">
 <span class="lab" id="wk-l">Weeks</span>
 <div class="chips" id="weeks" role="group" aria-labelledby="wk-l"></div>
@@ -345,7 +345,11 @@ function askUser(){return new Promise(async res=>{
 const cfg={mode:'order',weeks:new Set(),lects:new Set(),tops:new Set()};
 const TOPS=['Anatomy','Radiology','Embryology','Histology','Pathology','Images','Pharmacology','Physiology','Pediatrics','Genetics','ECG & imaging','ECG strips','Labs & tests','Management'];
 let KW='';const qtext=q=>q._s||(q._s=(q.q+' '+q.o.map(o=>o.t+' '+o.x).join(' ')+' '+q.e+' '+q.p+' '+q.K).toLowerCase());
-const tok=q=>(!cfg.tops.size||q.tp.some(t=>cfg.tops.has(t)))&&(!KW||KW.split(/\s+/).every(w=>qtext(q).includes(w)));
+/* search: commas = OR between groups; "quoted text" = exact phrase; other words in a group must all appear */
+let KWG=[];
+function parseKW(t){return t.split(',').map(g=>{const terms=[];g=g.replace(/["“”]([^"“”]+)["“”]/g,(_,ph)=>{if(ph.trim())terms.push(ph.trim().replace(/\s+/g,' '));return ' '});
+  for(const w of g.replace(/["“”]/g,' ').split(/\s+/))if(w)terms.push(w);return terms}).filter(g=>g.length)}
+const tok=q=>(!cfg.tops.size||q.tp.some(t=>cfg.tops.has(t)))&&(!KWG.length||KWG.some(g=>g.every(w=>qtext(q).replace(/\s+/g,' ').includes(w))));
 const orderLeft=()=>ORDER.filter(id=>!st.h[id]&&tok(Q[id]));
 const MODES=[['order','Study order'],['review','Review due'],['random','Random mix'],['missed','Missed'],['flagged','Flagged'],['unseen','Unseen']];
 const MHINT={review:'Spaced review: a question you miss (or mark as a guess) comes back 1 day later; get it right and it comes back 3 days after that; get it right again and it leaves the review list. By default only missed and guessed questions are included; tick the box below to also bring back ones you got right. Only questions due today are shown.',order:'Works through one fixed sequence, skipping anything you have already answered: the first 400 questions cover weeks 1–6 only, and weeks 8–9 are spread evenly after that.',random:'A fresh mix from the weeks and lectures you choose, with every week weighted equally. Unseen and previously missed questions come first.',missed:'Questions whose most recent attempt was wrong, balanced across weeks.',flagged:'Questions you flagged.',unseen:'Questions you have never answered, balanced across weeks.'};
@@ -727,7 +731,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-go]
 $('start').onclick=()=>{const n=Math.max(1,+$('cnt').value||1);let ids;
   if(cfg.mode==='order')ids=orderLeft().slice(0,n);else ids=balanced(pool(),n);startSession(ids,cfg.mode);
   if($('timed').checked&&st.ses&&st.ses.ids.length){const sec=Math.min(300,Math.max(30,+$('secs').value||90));st.ses.timed=sec;st.ses.tend=Date.now()+sec*1000*st.ses.ids.length;st.ses.pick={};save();renderQ()}};
-$('kw').addEventListener('input',()=>{clearTimeout(window.__kwT);window.__kwT=setTimeout(()=>{KW=$('kw').value.trim().toLowerCase();renderSetup()},250)});
+$('kw').addEventListener('input',()=>{clearTimeout(window.__kwT);window.__kwT=setTimeout(()=>{KW=$('kw').value.trim().toLowerCase();KWG=parseKW(KW);renderSetup()},250)});
 const curTheme=()=>document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 const themeLabel=()=>{$('themeb').textContent=curTheme()==='dark'?'Light mode':'Dark mode'};themeLabel();
 $('themeb').onclick=e=>{e.preventDefault();const nx=curTheme()==='dark'?'light':'dark';document.documentElement.dataset.theme=nx;try{localStorage.setItem('qb:theme',nx)}catch(e){}themeLabel()};

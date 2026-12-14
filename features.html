@@ -72,7 +72,11 @@ b.ui{font-weight:600}
 <li><b>Mode</b>: how questions are picked (see below).</li>
 <li><b>Number of questions</b>: type any number or tap 10 / 25 / 50 / 100.</li>
 <li><b>Subtopic focus</b> (optional): e.g. Pharmacology, Pathology, Images, Anatomy, ECG strips. Works in every mode.</li>
-<li><b>Search questions</b> (optional): type a word or phrase (e.g. “torsades”, “Kerley B”) to limit any mode to questions that mention it, in the stem, choices or explanations. Several words must all match.</li>
+<li><b>Search questions</b> (optional): limit any mode to questions that mention certain words anywhere (stem, choices or explanations). Capitals don't matter and partial words count (<code>nephr</code> finds nephrotic and nephritic).
+<ul><li><b>Spaces = all of these words</b>: <code>torsades magnesium</code></li>
+<li><b>"Quotes" = exact phrase</b>: <code>"Kerley B"</code></li>
+<li><b>Commas = either/or</b>: <code>torsades, long QT</code> finds questions with torsades <i>or</i> with both “long” and “QT”</li>
+<li>Combine them: <code>"long QT" drug, torsades</code></li></ul></li>
 <li><b>Weeks</b> and <b>specific lectures</b> (optional, in the non-study-order modes), with lecture codes shown so they match your lecture materials.</li>
 </ul>
 <p>Press <b class="ui">Start</b>. If you leave mid-session, <b class="ui">Resume unfinished session</b> brings you back to it.</p>
