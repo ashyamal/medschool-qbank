@@ -62,6 +62,13 @@ main{max-width:1240px;margin:auto;padding:24px max(4vw,14px) 80px}
 <div class="row"><button class="pri" type="button" id="uqgo">Sign in with Google</button><button type="button" id="uqgh">Sign in with GitHub</button></div>
 <p class="hint" style="margin-top:18px">Only you can see your progress. <a href="../../">All question banks</a></p>
 </form>
+<form id="namegate" hidden autocomplete="on" style="max-width:520px;margin:8vh auto 0">
+<h2 style="font-size:30px;margin:0 0 8px">What's your name?</h2>
+<p class="hint" style="margin:0">This is how you'll appear to friends (for example in “Study together”) and in the top bar. You only need to do this once.</p>
+<input id="nmin" name="name" autocomplete="given-name" maxlength="40" style="width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--bg);font-size:18px;margin:14px 0 6px">
+<p class="err" id="nmerr" role="alert" style="color:var(--bad);min-height:22px;font-size:14px;margin:0 0 8px"></p>
+<div class="row"><button class="pri" type="submit">Continue</button></div>
+</form>
 <p id="sync" class="snote" hidden></p>
 <p id="load" class="serif" style="font-size:20px" hidden>Loading the question bank…</p>
 
@@ -321,7 +328,8 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const parseSt=t=>{try{const o=JSON.parse(t||'null');return o&&typeof o==='object'?o:null}catch(e){return null}};
 const syncMsg=(t,cls)=>{const w=$('who');if(!UQ){w.hidden=true;return}w.hidden=false;
-  w.innerHTML=`<span class="dot ${cls||''}" aria-hidden="true"></span><span><b>${esc(UQ)}</b></span><span class="hint" style="margin:0">· ${esc(t)}</span>${Cloud.ok?`<button class="link" id="swu" type="button">Sign out</button>`:''}`;
+  w.innerHTML=`<span class="dot ${cls||''}" aria-hidden="true"></span><span><b>${esc(UQ)}</b>${Cloud.ok&&AUTH&&AUTH.uid!=='local'?` <button class="link" id="edn" type="button" style="min-height:28px;font-size:13px">edit name</button>`:''}</span><span class="hint" style="margin:0">· ${esc(t)}</span>${Cloud.ok?`<button class="link" id="swu" type="button">Sign out</button>`:''}`;
+  if($('edn'))$('edn').onclick=editName;
   if($('swu'))$('swu').onclick=switchUser};
 /* merge two progress objects: newest answer per question wins, flags unioned */
 function merge(a,b){const o=Object.assign(blank(),a);o.h=Object.assign({},a.h||{});o.dh=Object.assign({},a.dh||{});
@@ -362,6 +370,13 @@ async function openUser(u){UQ=u.label;const uid=u.uid;if(unsub){try{unsub()}catc
       if(window.__refresh)window.__refresh()},()=>{});
   }catch(e){DOCREF=null;syncMsg('saved on this device only','off')}}
 async function switchUser(){if(wTimer){clearTimeout(wTimer);wTimer=null;await pushRemote()}try{await Cloud.signOut()}catch(e){}location.hash='';location.reload()}
+function askName(u,edit){return new Promise(res=>{const g=$('namegate'),inp=$('nmin');g.hidden=false;
+  inp.value=edit?(UQ||''):((u.label||'').includes('@')?'':(u.label||'').split(' ')[0]);inp.focus();
+  if(edit)$('load').hidden=true;
+  g.onsubmit=async e=>{e.preventDefault();const v=inp.value.trim().replace(/\s+/g,' ');if(v.length<1){$('nmerr').textContent='Please enter a name.';return}
+    try{await withTimeout(Cloud.setName(u.uid,v),8000)}catch(err){}g.hidden=true;res(v)}})}
+async function editName(){if(!Cloud.ok||!AUTH||AUTH.uid==='local')return;const prevView=view;for(const x of VIEWS)$('v-'+x).hidden=true;
+  const v=await askName(AUTH,true);AUTH.label=v;UQ=v;syncMsg(DOCREF?'saved to your account':'saved on this device only',DOCREF?'on':'off');show(prevView==='quiz'&&st.ses&&!st.ses.done?'quiz':prevView);if(prevView==='quiz'&&st.ses&&!st.ses.done)renderQ()}
 function askUser(){return new Promise(async res=>{
   if(!Cloud.ok){res({uid:'local',label:'this device'});return}
   const u=await Cloud.currentUser();if(u){res(u);return}
@@ -627,7 +642,7 @@ const closeDrawer=()=>{$('drawer').hidden=true};
 let PEOPLE=[],gUnsub=null;
 const grpOn=()=>!!(st.opt&&st.opt.gon&&(st.opt.gfor||[]).length&&DB);
 const toast=t=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,4500)};
-async function registerMe(){if(!DB||!AUTH||AUTH.uid==='local')return;try{await Cloud.db.collection('people').doc(AUTH.uid).set({name:UQ||'Someone',t:Date.now()})}catch(e){}}
+async function registerMe(){if(!DB||!AUTH||AUTH.uid==='local'||!window.__named)return;try{await Cloud.db.collection('people').doc(AUTH.uid).set({name:UQ||'Someone',named:true,t:Date.now()})}catch(e){}}
 async function loadPeople(){if(!DB)return;try{const sn=await withTimeout(Cloud.db.collection('people').get(),8000);const L=[];sn.forEach(d=>{if(d.id!==AUTH.uid)L.push({uid:d.id,...d.data()})});L.sort((a,b)=>(a.name||'').localeCompare(b.name||''));PEOPLE=L}catch(e){}}
 const nameOf=uid=>(PEOPLE.find(p=>p.uid===uid)||{}).name||'friend';
 function sendGroup(id,ok){if(!grpOn())return;const t=Date.now();
@@ -934,6 +949,7 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);view=VIEWS.inc
 /* ---------- load ---------- */
 (async()=>{const dataP=fetch('data.json');
   const u=await askUser();AUTH=u;
+  if(Cloud.ok&&u.uid!=='local'){const nm=await withTimeout(Cloud.getName(u.uid),6000);if(nm&&nm!=='__timeout'){u.label=nm;window.__named=1}else if(nm!=='__timeout'){u.label=await askName(u);window.__named=1}}
   $('load').hidden=false;await openUser(u);
   try{const r=await dataP;const rd=r.body.getReader();const parts=[];let got=0;
   for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('load').textContent=`Loading the question bank… ${Math.round(got/1024)} KB`}

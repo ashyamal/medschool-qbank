@@ -56,6 +56,7 @@ async function counts(u,banks){const out={};if(!u||!Cloud.ok)return out;
 (async()=>{
   let banks=[];try{banks=await (await fetch('banks.json',{cache:'no-cache'})).json()}catch(e){$('err').textContent='Could not load the list of banks.'}
   const u=await Cloud.currentUser();
+  if(u){const nm=await Cloud.getName(u.uid);if(nm)u.label=nm}
   if(!Cloud.ok){$('who').textContent='Cloud saving is not set up yet: progress is saved in this browser only.'}
   else if(u){$('who').innerHTML='Signed in as <b>'+esc(u.label)+'</b>';$('act').innerHTML='<button class="link" id="so">Sign out</button>';
     $('so').onclick=async()=>{await Cloud.signOut();location.reload()}}

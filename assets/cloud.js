@@ -3,7 +3,7 @@ window.Cloud=(()=>{
   const c=window.FIREBASE_CONFIG||{};
   const ok=!!(window.firebase&&c.apiKey&&!/^PASTE/.test(c.apiKey));
   const C={ok,db:null};
-  if(!ok){C.currentUser=async()=>null;C.signIn=async()=>{throw new Error('not-configured')};C.signOut=async()=>{};C.why=()=>'Sign-in is not set up yet.';return C}
+  if(!ok){C.getName=async()=>null;C.setName=async()=>{};C.currentUser=async()=>null;C.signIn=async()=>{throw new Error('not-configured')};C.signOut=async()=>{};C.why=()=>'Sign-in is not set up yet.';return C}
   firebase.initializeApp(c);
   const auth=firebase.auth();C.db=firebase.firestore();
   auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
@@ -18,6 +18,8 @@ window.Cloud=(()=>{
     try{const r=await auth.signInWithPopup(p);remember(r);return wrap(r.user)}
     catch(e){if(e&&/popup-blocked|operation-not-supported/.test(e.code||'')){await auth.signInWithRedirect(p);return new Promise(()=>{})}throw e}};
   C.signOut=()=>auth.signOut();
+  C.getName=async uid=>{try{const d=await C.db.doc('people/'+uid).get();const v=d.exists?d.data():null;return v&&v.named&&v.name?v.name:null}catch(e){return null}};
+  C.setName=async(uid,name)=>{await C.db.doc('people/'+uid).set({name,named:true,t:Date.now()})};
   C.why=e=>{const k=(e&&e.code)||'';
     if(/popup-closed|cancelled-popup/.test(k))return 'The sign-in window was closed before finishing. Try again.';
     if(/unauthorized-domain/.test(k))return 'This website address isn\'t on the Firebase authorized-domains list yet (see setup step 5).';
