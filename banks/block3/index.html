@@ -64,7 +64,7 @@ main{max-width:1240px;margin:auto;padding:24px max(4vw,14px) 80px}
 </form>
 <form id="namegate" hidden autocomplete="on" style="max-width:520px;margin:8vh auto 0">
 <h2 style="font-size:30px;margin:0 0 8px">What's your name?</h2>
-<p class="hint" style="margin:0">This is how you'll appear to friends (for example in “Study together”) and in the top bar. You only need to do this once.</p>
+<p class="hint" style="margin:0">This is how you'll appear to friends (for example in “Study together”) and in the top bar.</p>
 <input id="nmin" name="name" autocomplete="given-name" maxlength="40" style="width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--bg);font-size:18px;margin:14px 0 6px">
 <p class="err" id="nmerr" role="alert" style="color:var(--bad);min-height:22px;font-size:14px;margin:0 0 8px"></p>
 <div class="row"><button class="pri" type="submit">Continue</button></div>
@@ -949,7 +949,8 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);view=VIEWS.inc
 /* ---------- load ---------- */
 (async()=>{const dataP=fetch('data.json');
   const u=await askUser();AUTH=u;
-  if(Cloud.ok&&u.uid!=='local'){const nm=await withTimeout(Cloud.getName(u.uid),6000);if(nm&&nm!=='__timeout'){u.label=nm;window.__named=1}else if(nm!=='__timeout'){u.label=await askName(u);window.__named=1}}
+  if(Cloud.ok&&u.uid!=='local'){const nm=await withTimeout(Cloud.getName(u.uid),6000);if(nm&&nm!=='__timeout'){u.label=nm;window.__named=1}
+    else if(nm!=='__timeout'){const g=(u.label||'').trim();if(g&&!g.includes('@')&&g!=='Signed in'){window.__named=1}else{u.label=await askName(u);window.__named=1}}}
   $('load').hidden=false;await openUser(u);
   try{const r=await dataP;const rd=r.body.getReader();const parts=[];let got=0;
   for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('load').textContent=`Loading the question bank… ${Math.round(got/1024)} KB`}
