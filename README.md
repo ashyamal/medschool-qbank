@@ -1,6 +1,6 @@
 # Question banks
 
-A static study site (GitHub Pages) with GitHub sign-in and cloud-saved progress (Firebase, free Spark plan).
+A static study site (GitHub Pages) with Google/GitHub sign-in and cloud-saved progress (Firebase, free Spark plan).
 
 ```
 index.html              home page: lists every bank in banks.json

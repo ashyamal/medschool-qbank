@@ -55,8 +55,9 @@ async function counts(u,banks){const out={};if(!u||!Cloud.ok)return out;
   if(!Cloud.ok){$('who').textContent='Cloud saving is not set up yet: progress is saved in this browser only.'}
   else if(u){$('who').innerHTML='Signed in as <b>'+esc(u.label)+'</b>';$('act').innerHTML='<button class="link" id="so">Sign out</button>';
     $('so').onclick=async()=>{await Cloud.signOut();location.reload()}}
-  else{$('who').textContent='Not signed in';$('act').innerHTML='<button class="pri" id="si">Sign in with GitHub</button>';
-    $('si').onclick=async()=>{try{await Cloud.signIn();location.reload()}catch(e){$('err').textContent=Cloud.why(e)}}}
+  else{$('who').textContent='Not signed in';$('act').innerHTML='<button class="pri" id="si">Sign in with Google</button> <button id="sg">Sign in with GitHub</button>';
+    const go=k=>async()=>{try{await Cloud.signIn(k);location.reload()}catch(e){$('err').textContent=Cloud.why(e)}};
+    $('si').onclick=go('google');$('sg').onclick=go('github')}
   const c=await counts(u,banks);
   $('banks').innerHTML=banks.map(b=>{const n=c[b.id];return `<a class="card" href="${esc(b.path)}"><h2>${esc(b.title)}</h2><p class="sub">${esc(b.subtitle||'')}</p>
     ${n!=null?`<div class="n">${n} questions answered</div>`:`<div class="n">Not started</div>`}</a>`}).join('')+

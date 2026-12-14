@@ -57,7 +57,7 @@ main{max-width:1240px;margin:auto;padding:24px max(4vw,14px) 80px}
 <h2>Sign in to start studying</h2>
 <p class="hint" style="margin:0">Your answers, flags and drug-quiz history are saved to your account, so you can pick up where you left off on any device.</p>
 <p class="err" id="uqerr" role="alert"></p>
-<div class="row"><button class="pri" type="submit" id="uqgo">Sign in with GitHub</button></div>
+<div class="row"><button class="pri" type="button" id="uqgo">Sign in with Google</button><button type="button" id="uqgh">Sign in with GitHub</button></div>
 <p class="hint" style="margin-top:18px">Only you can see your progress. <a href="../../">All question banks</a></p>
 </form>
 <p id="sync" class="note" hidden></p>
@@ -273,9 +273,11 @@ function askUser(){return new Promise(async res=>{
   if(!Cloud.ok){res({uid:'local',label:'this device'});return}
   const u=await Cloud.currentUser();if(u){res(u);return}
   const g=$('gate');g.hidden=false;
-  g.onsubmit=async e=>{e.preventDefault();$('uqerr').textContent='';$('uqgo').disabled=true;
-    try{const u2=await Cloud.signIn();g.hidden=true;res(u2)}catch(err){$('uqerr').textContent=Cloud.why(err)}
-    $('uqgo').disabled=false}})}
+  g.onsubmit=e=>e.preventDefault();
+  const go=async kind=>{$('uqerr').textContent='';$('uqgo').disabled=$('uqgh').disabled=true;
+    try{const u2=await Cloud.signIn(kind);g.hidden=true;res(u2)}catch(err){$('uqerr').textContent=Cloud.why(err)}
+    $('uqgo').disabled=$('uqgh').disabled=false};
+  $('uqgo').onclick=()=>go('google');$('uqgh').onclick=()=>go('github')})}
 const cfg={mode:'order',weeks:new Set(),lects:new Set(),tops:new Set()};
 const TOPS=['Anatomy','Radiology','Embryology','Histology','Pathology','Images','Pharmacology','Physiology','Pediatrics','Genetics','ECG & imaging','ECG strips','Labs & tests','Management'];
 const tok=q=>!cfg.tops.size||q.tp.some(t=>cfg.tops.has(t));
