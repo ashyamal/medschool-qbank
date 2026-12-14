@@ -44,6 +44,7 @@ main{max-width:1240px;margin:auto;padding:24px max(4vw,14px) 80px}
 <style>
 .who{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
 .who b{color:var(--ink)}
+.meta .score{color:var(--ink);font-weight:600}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--mute);display:inline-block}
 .dot.on{background:var(--ok)}.dot.off{background:var(--bad)}
 #gate{max-width:460px;margin:8vh auto 0}
@@ -360,7 +361,7 @@ function startSession(ids,mode){if(!ids.length)return;
   st.ses={ids,i:0,ans:{},perm,mode,t0:Date.now(),done:false};save();view='quiz';history.replaceState(null,'',location.pathname+location.search);show('quiz');renderQ()}
 function renderQ(){const S=st.ses,id=S.ids[S.i],q=Q[id],pm=S.perm[id],a=S.ans[id];
   const done=a!==undefined;
-  $('qmeta').textContent=`Question ${S.i+1} of ${S.ids.length} · Week ${q.w}`+(done?` · ${lt(q.T)}`:'');
+  {const an=S.ids.filter(x=>S.ans[x]!==undefined),ok=an.filter(x=>S.ans[x]===Q[x].a).length;$('qmeta').innerHTML=`<b class='score'>${ok}/${an.length} correct${an.length?` (${pct(ok,an.length)}%)`:''}</b> · Question ${S.i+1} of ${S.ids.length} · Week ${q.w}`+(done?` · ${esc(lt(q.T))}`:'')}
   $('qbar').style.width=pct(Object.keys(S.ans).length,S.ids.length)+'%';
   $('flag').setAttribute('aria-pressed',st.f.includes(id));$('flag').textContent=st.f.includes(id)?'Flagged':'Flag';
   $('stem').textContent=q.q;
@@ -495,7 +496,7 @@ const DRG=(()=>{
     ${ql?`<p class="hint">${rows.length} match${rows.length===1?'':'es'}.</p>`:''}
     <div class="scroll"><table class="stack dtab note" style="max-width:none"><thead><tr><th>Drug</th><th>Class</th><th>Mechanism</th><th>Use</th><th>Adverse effects / cautions</th></tr></thead><tbody>${rows.map(d=>`<tr><td>${esc(d.name)}${st.dh[d.name]?` <span class="tag ${st.dh[d.name].c?'ok':'no'}">${st.dh[d.name].c?'✓':'✗'}</span>`:''}</td><td>${esc(d.class)}</td><td>${esc(d.mechanism)}</td><td>${esc(d.use)}</td><td>${esc(d.adverse)}</td></tr>`).join('')}</tbody></table></div></div>`}
   function quiz(){const S=st.dses,it=S.items[S.i],a=S.ans[S.i],done=a!==undefined,d=byName(it.d);
-    return `<div class="qwrap dq"><div class="qtop"><span class="meta">Drug ${S.i+1} of ${S.items.length} · ${esc(d.group)} · ${TY[it.ty]}</span><button data-dend>Finish</button></div>
+    return `<div class="qwrap dq"><div class="qtop"><span class="meta"><b class='score'>${Object.keys(S.ans).filter(i=>S.ans[i]===S.items[i].a).length}/${Object.keys(S.ans).length} correct</b> · Drug ${S.i+1} of ${S.items.length} · ${esc(d.group)} · ${TY[it.ty]}</span><button data-dend>Finish</button></div>
     <div class="prog"><i style="width:${pct(Object.keys(S.ans).length,S.items.length)}%"></i></div>
     <p class="stem">${esc(it.stem)}</p><ol class="opts">${it.o.map((t,k)=>{let c='';if(done){if(k===it.a)c='right';else if(k===a)c='wrong'}return `<li><button class="opt ${c}" data-dk="${k}" ${done?'disabled':''}><span class="L">${'ABCD'[k]}</span><span>${esc(t)}</span></button></li>`}).join('')}</ol>
     ${done?`<div class="fb" aria-live="polite"><p class="verd ${a===it.a?'ok':'no'}">${a===it.a?'Correct.':'Not quite. The answer is '+'ABCD'[it.a]+'.'}</p>${card(d)}</div>`:''}
