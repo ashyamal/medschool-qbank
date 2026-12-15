@@ -870,7 +870,7 @@ const chcol=()=>Cloud.db.collection('challenges');
 async function loadChallenges(){if(!DB||!AUTH)return;const m={};
   try{const [a,b]=await Promise.all([withTimeout(chcol().where('to','array-contains',AUTH.uid).get(),8000),withTimeout(chcol().where('from','==',AUTH.uid).get(),8000)]);
     for(const sn of [a,b])if(sn&&sn.forEach)sn.forEach(d=>{const v=d.data();if(v.bank===BANK)m[d.id]={id:d.id,...v}})}catch(e){}
-  CH=Object.values(m).sort((x,y)=>y.t-x.t);paintChallenges()}
+  CH=Object.values(m).sort((x,y)=>y.t-x.t);paintChallenges();if(PTAB==='chal'&&$('chstats'))paintChStats()}
 function chPlayers(c){return [{uid:c.from,name:c.fromName}].concat((c.to||[]).map(u=>({uid:u,name:(c.toNames||{})[u]||nameOf(u)})))}
 function paintChallenges(){const el=$('chlist');if(!el)return;if(!CH.length){el.innerHTML='';return}
   el.innerHTML=`<h4 style="margin:18px 0 6px">⚔️ Challenges</h4>`+CH.slice(0,6).map(c=>{const mine=(c.results||{})[AUTH.uid],done=Object.keys(c.results||{}).length,tot=1+(c.to||[]).length;
@@ -907,6 +907,29 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   else if(t.dataset.chp){const c=CH.find(x=>x.id===t.dataset.chp);if(c)playChallenge(c)}
   else if(t.dataset.chs){showScorecard(t.dataset.chs)}
   else if(t.dataset.chrev){$('chal').hidden=true;startSession(t.dataset.chrev.split(',').map(Number).filter(i=>Q[i]),'review')}});
+
+function paintChStats(){const el=$('chstats');if(!el)return;if(!DB||!AUTH){el.innerHTML='<p>Sign in to see your challenge record.</p>';return}
+  const me=AUTH.uid,mine=CH.filter(c=>c.from===me||(c.to||[]).includes(me));
+  if(!mine.length){el.innerHTML='<div class="card soft"><h3 style="margin-top:0">No challenges yet</h3><p>Challenge a friend from the QBank tab: you both get the same questions, then compare scores side by side.</p><button class="pri" id="chalgo" type="button">⚔️ Challenge a friend</button></div>';return}
+  const H={},played=[],todo=[],wait=[];let w=0,l=0,t=0,sum=0,best=null;
+  for(const c of mine){const R=c.results||{},my=R[me];const P=chPlayers(c);
+    if(!my){todo.push(c);continue}played.push(c);const p=my.score/c.n;sum+=p;if(!best||p>best.p)best={p,c};
+    const pend=P.filter(x=>!R[x.uid]);if(pend.length)wait.push(c);
+    for(const o of P){if(o.uid===me||!R[o.uid])continue;const h=H[o.uid]||(H[o.uid]={name:R[o.uid].name||o.name,w:0,l:0,t:0,me:0,them:0,n:0});
+      h.n++;h.me+=my.score/c.n;h.them+=R[o.uid].score/c.n;if(my.score>R[o.uid].score){h.w++;w++}else if(my.score<R[o.uid].score){h.l++;l++}else{h.t++;t++}}}
+  const dec=w+l+t,fmt=ts=>new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  const row=c=>{const R=c.results||{},P=chPlayers(c),done=P.filter(x=>R[x.uid]).sort((a,b)=>R[b.uid].score-R[a.uid].score),top=done.length?R[done[0].uid].score:null;
+    return `<tr><td>${fmt(c.t)}</td><td>${P.map(x=>`${R[x.uid]&&R[x.uid].score===top&&done.length===P.length?'🏆 ':''}${esc(x.uid===me?'You':(R[x.uid]&&R[x.uid].name)||x.name)}${R[x.uid]?` <b>${R[x.uid].score}</b>`:' <span class="hint" style="margin:0">…</span>'}`).join(' · ')}</td><td>${c.n}</td><td>${R[me]?`<button type="button" class="link" data-chs="${c.id}">Scorecard</button>`:`<button type="button" class="pri" data-chp="${c.id}" style="min-height:36px">Play</button>`}</td></tr>`};
+  el.innerHTML=`<div class="kpis"><div class="kpi"><b>${played.length}</b><span>challenge${played.length===1?'':'s'} played</span></div>
+  <div class="kpi"><b>${w}–${l}${t?'–'+t:''}</b><span>wins–losses${t?'–ties':''} (head-to-head)</span></div>
+  <div class="kpi"><b>${dec?Math.round(w/dec*100)+'%':'—'}</b><span>win rate</span></div>
+  <div class="kpi"><b>${played.length?Math.round(sum/played.length*100)+'%':'—'}</b><span>your average score</span></div>
+  <div class="kpi"><b>${best?Math.round(best.p*100)+'%':'—'}</b><span>best score${best?` (${fmt(best.c.t)})`:''}</span></div></div>
+  ${todo.length?`<div class="card soft" style="margin-top:20px"><h3 style="margin:0 0 6px">⚔️ Your turn (${todo.length})</h3>${todo.map(c=>`<div class="it" style="display:flex;gap:10px;align-items:center;justify-content:space-between;margin:6px 0"><span><b>${c.n} questions</b> from ${esc(c.from===me?'you':c.fromName)} · ${fmt(c.t)}</span><button class="pri" data-chp="${c.id}" type="button">Play</button></div>`).join('')}</div>`:''}
+  ${Object.keys(H).length?`<div class="card" style="margin-top:20px"><h3 style="margin:0 0 6px">Head to head</h3><div class="scroll"><table class="lb"><thead><tr><th>Friend</th><th>Won</th><th>Lost</th><th>Tied</th><th>Your avg</th><th>Their avg</th></tr></thead><tbody>
+    ${Object.values(H).sort((a,b)=>(b.w-b.l)-(a.w-a.l)).map(h=>`<tr><td><b>${esc(h.name)}</b></td><td>${h.w}</td><td>${h.l}</td><td>${h.t}</td><td>${Math.round(h.me/h.n*100)}%</td><td>${Math.round(h.them/h.n*100)}%</td></tr>`).join('')}</tbody></table></div></div>`:''}
+  <div class="card" style="margin-top:20px"><h3 style="margin:0 0 6px">All challenges</h3><p class="hint" style="margin:0 0 8px">Scores are questions right. 🏆 = winner once everyone has played; … = hasn't played yet.</p><div class="scroll"><table class="lb"><thead><tr><th>Date</th><th>Players</th><th>Qs</th><th></th></tr></thead><tbody>${mine.map(row).join('')}</tbody></table></div>
+  <div class="go"><button id="chalgo" type="button">⚔️ New challenge</button></div></div>`}
 
 /* ---------- progress over time ---------- */
 let OT={dim:'all',heat:'tp',range:14,smooth:false};let BV={dim:'tp',metric:'cum',range:14,smooth:false,hidden:new Set(),hi:null};
@@ -1070,11 +1093,11 @@ function drawCal(){const box=$('cal');if(!box)return;const m={};for(const [id,c,
     const x=+el.getAttribute('x')-box.scrollLeft,y=+el.getAttribute('y');tip.style.left=Math.max(0,Math.min(box.clientWidth-tip.offsetWidth-2,x-tip.offsetWidth/2+cell/2))+'px';tip.style.top=(y>H/2?y-tip.offsetHeight-6:y+cell+6)+'px'};
   box.querySelectorAll('rect[data-cd]').forEach(el=>{el.addEventListener('pointerenter',()=>show(el));el.addEventListener('click',()=>show(el))});box.onpointerleave=()=>{tip.hidden=true}}
 let PTAB=(()=>{try{return sessionStorage.getItem('qb:pt')||'over'}catch(e){return 'over'}})();
-const PTABS=[['over','Overview'],['trend','Trends'],['lect','Lectures'],['friends','Friends'],['more','Backup & settings']];
+const PTABS=[['over','Overview'],['trend','Trends'],['lect','Lectures'],['friends','Friends'],['chal','Challenges'],['more','Backup & settings']];
 const ptabsHTML=()=>`<div class="ptabs" role="tablist" aria-label="Progress sections">${PTABS.map(([k,l])=>`<button type="button" role="tab" data-pt="${k}" aria-selected="${PTAB===k}">${l}</button>`).join('')}</div>`;
 function setPT(k,quiet){PTAB=k;try{sessionStorage.setItem('qb:pt',k)}catch(e){}const P=$('prog');if(!P)return;
   P.querySelectorAll('.ptabs [data-pt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.pt===k));P.querySelectorAll('section.ptab').forEach(x=>x.classList.toggle('on',x.dataset.pt===k));
-  if(quiet)return;if(k==='over'){drawCal();paintGoal()}else if(k==='trend'){drawOT()}else if(k==='lect'){drawLMap()}else if(k==='friends'){try{drawBoard()}catch(e){}}
+  if(quiet)return;if(k==='over'){drawCal();paintGoal()}else if(k==='trend'){drawOT()}else if(k==='lect'){drawLMap()}else if(k==='friends'){try{drawBoard()}catch(e){}}else if(k==='chal'){paintChStats();loadChallenges().then(paintChStats)}
   const t=P.querySelector('.ptabs');if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:'start'})}
 document.addEventListener('click',e=>{const b=e.target.closest('.ptabs [data-pt]');if(b)setPT(b.dataset.pt)});
 function wireOT(){drawLMap();drawCal();if(!$('prog').dataset.lm){$('prog').dataset.lm=1;$('prog').addEventListener('click',e=>{const t=e.target.closest('[data-lmo],[data-lmall]');if(!t)return;
@@ -1220,7 +1243,7 @@ function renderProgress(){const s=stats();
   <div class="card soft"><h3 style="font-size:22px;margin-top:0">Study order</h3><p><b>${ORDER.length-ORDER.filter(id=>!st.h[id]).length}</b> of ${ORDER.length} answered. Study order always serves the next unanswered questions, highest-yield first, with every week mixed in evenly.</p>
   ${topBars(Object.keys(st.h).map(Number))}
   <h3 style="font-size:22px;margin-top:28px">Topics to review</h3>${missed.length?`<p class="hint">Everything you most recently got wrong, by lecture.</p><details class="weakd"><summary>Show all ${missed.length} missed question${missed.length>1?'s':''} by lecture</summary><div class="weak">${weakBlocks(missed)}</div></details>`:'<p class="hint">Nothing outstanding yet.</p>'}
-  </div></div></section><section class="ptab" data-pt="friends">${boardHTML()||'<p>The friends leaderboard needs sign-in.</p>'}</section><section class="ptab" data-pt="more"><div class="card">${xferHTML().replace('margin-top:28px','margin-top:0')}
+  </div></div></section><section class="ptab" data-pt="friends">${boardHTML()||'<p>The friends leaderboard needs sign-in.</p>'}</section><section class="ptab" data-pt="chal"><div id="chstats"><p class="hint">Loading challenges…</p></div></section><section class="ptab" data-pt="more"><div class="card">${xferHTML().replace('margin-top:28px','margin-top:0')}
   <h3 style="font-size:22px;margin-top:28px">Problem reports</h3><p class="hint">Reports sent with the "Report a problem" button on any question.</p><button id="repload" type="button">Show reports</button><div id="replist"></div>
   <h3 style="font-size:22px;margin-top:28px">Start over</h3><p class="hint">Clears your question-bank answers and flags on every device (the drug quiz keeps its own history).</p><button id="reset">${resetArm?'Click again to confirm reset':'Reset progress'}</button></div></section></div>`;
   setPT(PTAB,true);xferWire();$('repload').onclick=loadReports;wireOT();wireBoard();
