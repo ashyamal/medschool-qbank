@@ -236,6 +236,9 @@ section.ptab{display:none}.weakd summary{cursor:pointer;min-height:44px;display:
 .pod .pm{font-size:30px;line-height:1}.pod b{font-size:15px;overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}.pod .podp{font-size:12px;color:var(--mute)}
 .pod .pb{width:100%;border-radius:10px 10px 0 0;background:var(--panel);border:1px solid var(--line);border-bottom:0;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;font:700 26px/1 var(--serif,Georgia,serif);color:var(--mute);margin-top:6px}
 .pod.me .pb{background:var(--acc);border-color:var(--acc);color:#fff}tr.meRow td{background:var(--panel)}
+.bdgs{display:flex;flex-wrap:wrap;gap:6px}.bdg{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;background:light-dark(#fff4cf,#3a3115);border:1px solid light-dark(#f2d27a,#6b5520);font-size:13px;font-weight:600}
+.bdg.off{background:var(--panel);border-color:var(--line);color:var(--mute);font-weight:500;opacity:.8}.bdg small{font-weight:500;color:var(--mute)}
+.sfeed{list-style:none;padding:0;margin:0}.sfeed li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.sfeed li:last-child{border-bottom:0}
 .mm{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:6px 0 4px}
 .mm button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:64px;padding:8px 10px;border-radius:10px;border:1px solid transparent;font-size:12.5px;line-height:1.25}
 .mm button b{font-size:13px}.mm .m0{background:var(--panel);color:var(--mute);border-color:var(--line)}.mm .m1{background:light-dark(#fbe3e1,#3a1c1a)}.mm .m2{background:light-dark(#fdf0cf,#3a2f12)}.mm .m3{background:light-dark(#dff2e6,#16301f)}
@@ -874,7 +877,7 @@ const chcol=()=>Cloud.db.collection('challenges');
 async function loadChallenges(){if(!DB||!AUTH)return;const m={};
   try{const [a,b]=await Promise.all([withTimeout(chcol().where('to','array-contains',AUTH.uid).get(),8000),withTimeout(chcol().where('from','==',AUTH.uid).get(),8000)]);
     for(const sn of [a,b])if(sn&&sn.forEach)sn.forEach(d=>{const v=d.data();if(v.bank===BANK)m[d.id]={id:d.id,...v}})}catch(e){}
-  CH=Object.values(m).sort((x,y)=>y.t-x.t);paintChallenges();if(PTAB==='chal'&&$('chstats'))paintChStats()}
+  CH=Object.values(m).sort((x,y)=>y.t-x.t);paintChallenges();loadAllChallenges().then(starCheck);if(PTAB==='chal'&&$('chstats'))paintChStats()}
 function chPlayers(c){return [{uid:c.from,name:c.fromName}].concat((c.to||[]).map(u=>({uid:u,name:(c.toNames||{})[u]||nameOf(u)})))}
 function paintChallenges(){const el=$('chlist');if(!el)return;if(!CH.length||!AUTH){el.innerHTML='';return}
   const act=CH.filter(c=>{const R=c.results||{};return chPlayers(c).some(p=>!R[p.uid])}).sort((a,b)=>(!!(a.results||{})[AUTH.uid])-(!!(b.results||{})[AUTH.uid])||b.t-a.t),old=CH.length-act.length;
@@ -928,8 +931,8 @@ function podiumHTML(){const src=ALLCH||CH;const T={};let n=0;
   const me=AUTH&&AUTH.uid,top=L.slice(0,3),ord=[top[1],top[0],top[2]].filter(Boolean),hgt={1:118,2:84,3:62},mx=['','🥇','🥈','🥉'];
   return `<div class="card"><h3 style="margin:0 0 4px">🏅 Medal table</h3><p class="hint" style="margin:0 0 10px">Every finished challenge across the group (${n}). In each one, highest score gets gold (+3), next silver (+2), then bronze (+1); tied scores share the medal.</p>
   <div class="podium">${ord.map(t=>`<div class="pod${t.uid===me?' me':''}"><span class="pm">${mx[t.rk]||'🎯'}</span><b>${esc(t.name)}${t.uid===me?' (you)':''}</b><span class="podp">${t.pts} pts</span><div class="pb" style="height:${hgt[t.rk]||50}px"><span>${t.rk}</span></div></div>`).join('')}</div>
-  <div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Name</th><th title="Gold">🥇</th><th title="Silver">🥈</th><th title="Bronze">🥉</th><th>Points</th><th>Played</th></tr></thead><tbody>
-  ${L.map(t=>`<tr${t.uid===me?' class="meRow"':''}><td>${t.rk}</td><td><b>${esc(t.name)}</b>${t.uid===me?' (you)':''}</td><td>${t.g}</td><td>${t.si}</td><td>${t.b}</td><td><b>${t.pts}</b></td><td>${t.n}</td></tr>`).join('')}</tbody></table></div></div>`}
+  <div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Name</th><th title="Gold">🥇</th><th title="Silver">🥈</th><th title="Bronze">🥉</th><th>Points</th><th>Played</th><th title="Stars">⭐</th></tr></thead><tbody>
+  ${(()=>{const SS=computeStars();return L.map(t=>`<tr${t.uid===me?' class="meRow"':''}><td>${t.rk}</td><td><b>${esc(t.name)}</b>${t.uid===me?' (you)':''}</td><td>${t.g}</td><td>${t.si}</td><td>${t.b}</td><td><b>${t.pts}</b></td><td>${t.n}</td><td>${SS.stars[t.uid]||0}</td></tr>`).join('')})()}</tbody></table></div></div>`}
 const CHL={hide:new Set()};
 function chLineData(){const src=(ALLCH||CH).filter(c=>Object.keys(c.results||{}).length).sort((a,b)=>a.t-b.t);const P={};
   src.forEach((c,i)=>{for(const [u,r] of Object.entries(c.results||{})){const p=P[u]||(P[u]={uid:u,name:r.name||nameOf(u),pts:[]});if(r.name)p.name=r.name;p.pts.push({i,v:r.score/c.n,s:r.score,n:c.n})}});
@@ -962,11 +965,39 @@ function chBreakHTML(){const {ppl}=chLineData();const src=ALLCH||CH;const A={};
   rows=rows.filter(k=>P.some(p=>A[p.uid][k]&&A[p.uid][k][0]>=3));const lab=k=>CHD.dim==='org'?ORGN[k]:CHD.dim==='w'?(D.weeks[k.slice(5)]||k):k;
   const seg=`<div class="vctl"><div class="seg">${[['tp','Subtopic'],['w','Week'],['org','Heart vs lung vs kidney']].map(([k,l])=>`<button type="button" data-chd="${k}" aria-pressed="${CHD.dim===k}">${l}</button>`).join('')}</div></div>`;
   if(!rows.length)return seg+'<p class="hint">Not enough challenge answers yet (each cell needs at least 3).</p>';
+  const SH=computeStars().hold,kk=k=>CHD.dim==='tp'?'tp:'+k:CHD.dim==='w'?'w:'+k.slice(5):'org:'+k;
   return seg+`<div class="scroll"><table class="heat"><thead><tr><th></th>${P.map(p=>`<th>${esc(p.name)}${p.uid===AUTH.uid?' (you)':''}</th>`).join('')}</tr></thead><tbody>${rows.map(k=>{const vals=P.map(p=>{const z=A[p.uid][k];return z&&z[0]>=3?z[1]/z[0]:null}),ok=vals.filter(v=>v!=null),mx=Math.max(...ok);
-    return `<tr><th class="r" style="cursor:default;max-width:220px">${esc(lab(k))}</th>${vals.map((v,i)=>v==null?'<td style="background:var(--panel)"></td>':`<td style="background:${heatColor(v)};color:${v>=.75?'#fff':'#14110f'}" title="${esc(P[i].name)} · ${esc(lab(k))}: ${A[P[i].uid][k][1]}/${A[P[i].uid][k][0]} in challenges">${Math.round(v*100)}${v===mx&&ok.length>1?' ★':''}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`}
+    return `<tr><th class="r" style="cursor:default;max-width:220px">${esc(lab(k))}</th>${vals.map((v,i)=>v==null?'<td style="background:var(--panel)"></td>':`<td style="background:${heatColor(v)};color:${v>=.75?'#fff':'#14110f'}" title="${esc(P[i].name)} · ${esc(lab(k))}: ${A[P[i].uid][k][1]}/${A[P[i].uid][k][0]} in challenges">${Math.round(v*100)}${SH[kk(k)]===P[i].uid?' 👑':v===mx&&ok.length>1?' ★':''}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`}
+/* ---------- stars & badges (replayed from challenge history, so past challenges count) ---------- */
+const TPE={'Anatomy':'🦴','Radiology':'🩻','Embryology':'🧬','Histology':'🔬','Pathology':'🧫','Images':'🖼️','Pharmacology':'💊','Physiology':'⚙️','Pediatrics':'🧸','Genetics':'🧬','ECG & imaging':'📈','ECG strips':'📈','Labs & tests':'🧪','Management':'🩺'};
+function bKeyLab(k){const [d,v]=k.split(':');return d==='org'?ORGN[v]:d==='w'?'📅 '+(D.weeks[v]||'Week '+v):(TPE[v]||'🏅')+' '+v}
+function computeStars(){const src=ALLCH||CH,ev=[],A={},names={},hold={},stars={},per={},first={};
+  const R=[];for(const c of src)for(const [u,r] of Object.entries(c.results||{}))R.push({u,r,t:r.t||c.t});R.sort((a,b)=>a.t-b.t);
+  for(const {u,r,t} of R){if(r.name)names[u]=r.name;const touched=new Set();
+    for(const [qid,v] of Object.entries(r.ans||{})){const q=Q[+qid];if(!q)continue;const ks=[...(q.tp||[]).map(x=>'tp:'+x),'w:'+q.w,'org:'+organ(q.T)];
+      for(const k of ks){const z=(A[k]||(A[k]={}))[u]||(A[k][u]=[0,0]);z[0]++;z[1]+=v?1:0;touched.add(k)}}
+    for(const k of touched){const el=Object.entries(A[k]).filter(([,z])=>z[0]>=3);if(el.length<2)continue;el.sort((a,b)=>b[1][1]/b[1][0]-a[1][1]/a[1][0]);
+      const top=el[0],sec=el[1];if(top[1][1]/top[1][0]===sec[1][1]/sec[1][0])continue;const w=top[0];if(hold[k]===w)continue;
+      ev.push({t,uid:w,k,from:hold[k]||null,p:top[1][1]/top[1][0]});hold[k]=w;stars[w]=(stars[w]||0)+1;((per[w]||(per[w]={}))[k])=(per[w][k]||0)+1}}
+  return{ev,hold,stars,per,names}}
+function starsHTML(){const S=computeStars(),me=AUTH&&AUTH.uid,nm=u=>u===me?'You':(S.names[u]||nameOf(u));
+  const ppl=[...new Set([...Object.keys(S.names)])].map(u=>({u,st:S.stars[u]||0,held:Object.entries(S.hold).filter(([,h])=>h===u).map(([k])=>k)})).sort((a,b)=>b.st-a.st||b.held.length-a.held.length);
+  if(!S.ev.length)return `<div class="card" style="margin-top:20px"><h3 style="margin:0 0 4px">⭐ Stars &amp; badges</h3><p class="hint" style="margin:0">Be the #1 in a subtopic, week or organ system across challenges (at least 3 answers, ahead of at least one friend) and you take its 👑 badge and earn a ⭐. Every time you take a title, that's another star.</p></div>`;
+  const chip=(k,u,on)=>`<span class="bdg${on?'':' off'}" title="${on?'Holds this title now':'Held it before'} · ${S.per[u]&&S.per[u][k]||0}⭐">${on?'👑 ':''}${esc(bKeyLab(k))}${S.per[u]&&S.per[u][k]>1?` <small>×${S.per[u][k]}</small>`:''}</span>`;
+  const mine=me&&S.per[me]?Object.keys(S.per[me]).sort((a,b)=>(S.hold[b]===me)-(S.hold[a]===me)||a.localeCompare(b)):[];
+  const fd=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  return `<div class="card" style="margin-top:20px"><h3 style="margin:0 0 4px">⭐ Stars &amp; badges</h3><p class="hint" style="margin:0 0 10px">Take #1 in a subtopic, week or organ system across all challenges (≥3 answers, ahead of at least one friend; ties don't take the title) to win its 👑 badge and a ⭐. Every time you take a title, that's another star. Faded badges = titles you held before.</p>
+  <div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Name</th><th>⭐ Stars</th><th>👑 Titles held</th></tr></thead><tbody>${ppl.map((p,i)=>`<tr${p.u===me?' class="meRow"':''}><td>${i+1}</td><td><b>${esc(nm(p.u))}</b></td><td><b>${p.st}</b></td><td>${p.held.length}</td></tr>`).join('')}</tbody></table></div>
+  <h4 style="margin:16px 0 6px">Your badges</h4>${mine.length?`<div class="bdgs">${mine.map(k=>chip(k,me,S.hold[k]===me)).join('')}</div>`:'<p class="hint" style="margin:0">None yet. Win a topic in a challenge to earn your first.</p>'}
+  <details style="margin-top:12px"><summary class="hint" style="cursor:pointer;min-height:36px;display:flex;align-items:center">Everyone's titles</summary>${ppl.map(p=>`<p style="margin:8px 0 4px"><b>${esc(nm(p.u))}</b></p><div class="bdgs">${Object.keys(S.per[p.u]||{}).map(k=>chip(k,p.u,S.hold[k]===p.u)).join('')||'<span class="hint">No titles yet</span>'}</div>`).join('')}</details>
+  <h4 style="margin:16px 0 6px">Latest stars</h4><ul class="sfeed">${S.ev.slice(-8).reverse().map(e=>`<li><span>⭐</span> <b>${esc(nm(e.uid))}</b> took <b>${esc(bKeyLab(e.k))}</b>${e.from?` from ${esc(nm(e.from))}`:''} <span class="hint" style="margin:0">· ${fd(e.t)} · ${Math.round(e.p*100)}%</span></li>`).join('')}</ul></div>`}
+function starCheck(){if(!AUTH||!DB)return;const S=computeStars(),me=AUTH.uid,n=S.stars[me]||0,seen=(st.opt&&st.opt.starsSeen);
+  if(seen==null){st.opt=Object.assign({},st.opt,{starsSeen:n});save();if(n)toast(`⭐ You've earned ${n} star${n>1?'s':''} from challenges so far! See Progress → Challenges.`);return}
+  if(n>seen){const mine=S.ev.filter(e=>e.uid===me).slice(seen);st.opt=Object.assign({},st.opt,{starsSeen:n});save();confetti();toast(`⭐ New star${mine.length>1?'s':''}! You took ${mine.map(e=>bKeyLab(e.k)).join(', ')}`)}
+  else if(n<seen){st.opt=Object.assign({},st.opt,{starsSeen:n});save()}}
 function paintChStats(){const el=$('chstats');if(!el)return;if(!DB||!AUTH){el.innerHTML='<p>Sign in to see your challenge record.</p>';return}
   const me=AUTH.uid,mine=CH.filter(c=>c.from===me||(c.to||[]).includes(me));
-  if(!mine.length){el.innerHTML=podiumHTML()+'<div class="card soft" style="margin-top:20px"><h3 style="margin-top:0">No challenges yet</h3><p>Challenge a friend from the QBank tab: you both get the same questions, then compare scores side by side.</p><button class="pri" id="chalgo" type="button">⚔️ Challenge a friend</button></div>';return}
+  if(!mine.length){el.innerHTML=podiumHTML()+starsHTML()+'<div class="card soft" style="margin-top:20px"><h3 style="margin-top:0">No challenges yet</h3><p>Challenge a friend from the QBank tab: you both get the same questions, then compare scores side by side.</p><button class="pri" id="chalgo" type="button">⚔️ Challenge a friend</button></div>';return}
   const H={},played=[],todo=[],wait=[];let w=0,l=0,t=0,sum=0,best=null;
   for(const c of mine){const R=c.results||{},my=R[me];const P=chPlayers(c);
     if(!my){todo.push(c);continue}played.push(c);const p=my.score/c.n;sum+=p;if(!best||p>best.p)best={p,c};
@@ -978,7 +1009,7 @@ function paintChStats(){const el=$('chstats');if(!el)return;if(!DB||!AUTH){el.in
     return `<tr><td>${fmt(c.t)}</td><td>${P.map(x=>`${R[x.uid]&&R[x.uid].score===top&&done.length===P.length?'🏆 ':''}${esc(x.uid===me?'You':(R[x.uid]&&R[x.uid].name)||x.name)}${R[x.uid]?` <b>${R[x.uid].score}</b>`:' <span class="hint" style="margin:0">…</span>'}`).join(' · ')}</td><td>${c.n}</td><td>${R[me]?`<button type="button" class="link" data-chs="${c.id}">Scorecard</button>`:`<button type="button" class="pri" data-chp="${c.id}" style="min-height:36px">Play</button>`}</td></tr>`};
   const LINE=`<div class="card" style="margin-top:20px"><h3 style="margin:0 0 4px">Challenge scores over time</h3><p class="hint" style="margin:0 0 8px">Each point is one challenge (in date order) and the % that person got right; each line is a person. Hover or tap for everyone's scores; tap a name to show/hide.</p><div class="legend" id="chlleg"></div><div class="chart" id="chline" style="position:relative"></div></div>`;
   const BRK=`<div class="card" style="margin-top:20px"><h3 style="margin:0 0 4px">Challenge face-off by topic</h3><p class="hint" style="margin:0 0 8px">% correct on challenge questions only, for each person, by subtopic, week or organ system (cells need at least 3 answers). ★ = best in the group. Hover a cell for the count.</p><div id="chbrk">${chBreakHTML()}</div></div>`;
-  el.innerHTML=`${podiumHTML()}${LINE}${BRK}<h3 style="font-size:22px;margin:28px 0 10px">Your record</h3><div class="kpis"><div class="kpi"><b>${played.length}</b><span>challenge${played.length===1?'':'s'} played</span></div>
+  el.innerHTML=`${podiumHTML()}${starsHTML()}${LINE}${BRK}<h3 style="font-size:22px;margin:28px 0 10px">Your record</h3><div class="kpis"><div class="kpi"><b>${played.length}</b><span>challenge${played.length===1?'':'s'} played</span></div>
   <div class="kpi"><b>${w}–${l}${t?'–'+t:''}</b><span>wins–losses${t?'–ties':''} (head-to-head)</span></div>
   <div class="kpi"><b>${dec?Math.round(w/dec*100)+'%':'—'}</b><span>win rate</span></div>
   <div class="kpi"><b>${played.length?Math.round(sum/played.length*100)+'%':'—'}</b><span>your average score</span></div>
