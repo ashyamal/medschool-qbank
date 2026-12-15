@@ -229,6 +229,9 @@ select.vsel{min-height:44px;max-width:220px;border:1px solid var(--line);border-
 .tip.lmtip,.tip.caltip{transform:none;z-index:5;max-width:260px;white-space:normal}.tip.lmtip{pointer-events:auto}.tip.caltip{white-space:nowrap}
 .lmrest{display:flex;flex-wrap:wrap;gap:6px}.lmrest button{display:inline-flex;gap:6px;align-items:center;min-height:40px;font-size:13px}.lmrest i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .calleg{display:flex;gap:4px;align-items:center;justify-content:flex-end;font-size:12px;color:var(--mute);margin-top:6px}.calleg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.ptabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 22px;padding:4px 0;scrollbar-width:none}.ptabs::-webkit-scrollbar{display:none}
+.ptabs button{flex:0 0 auto;border-radius:999px;min-height:40px}.ptabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+section.ptab{display:none}.weakd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--acc);font-weight:600}section.ptab.on{display:block}
 .mm{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:6px 0 4px}
 .mm button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:64px;padding:8px 10px;border-radius:10px;border:1px solid transparent;font-size:12.5px;line-height:1.25}
 .mm button b{font-size:13px}.mm .m0{background:var(--panel);color:var(--mute);border-color:var(--line)}.mm .m1{background:light-dark(#fbe3e1,#3a1c1a)}.mm .m2{background:light-dark(#fdf0cf,#3a2f12)}.mm .m3{background:light-dark(#dff2e6,#16301f)}
@@ -966,22 +969,22 @@ function overTimeHTML(){const L=st.log||[],s=stats(),days=dayList(),dd=daily('al
   const acc=a=>{const n=a.reduce((x,d)=>x+d.n,0),k=a.reduce((x,d)=>x+d.k,0);return n?k/n:null};const ra=acc(recent),ea=acc(earlier);
   const trend=ra!=null&&ea!=null?Math.round((ra-ea)*100):null;
   const opts=`<option value="all">All questions</option><optgroup label="Weeks">${WEEKS.map(w=>`<option value="w:${w}">${esc(D.weeks[w])}</option>`).join('')}</optgroup><optgroup label="Subtopics">${TOPS.map(t=>`<option value="tp:${esc(t)}">${esc(t)}</option>`).join('')}</optgroup><optgroup label="Lectures">${D.lects.filter(l=>Q.some(q=>q&&q.T===l.c)).map(l=>`<option value="l:${esc(l.c)}">${esc(l.c+' · '+l.t)}</option>`).join('')}</optgroup>`;
-  return `<div class="viz"><h2 class="big">Progress</h2><div class="goalwrap">${goalHTML()}</div>
+  return `<div class="viz"><h2 class="big">Progress</h2>${ptabsHTML()}<section class="ptab" data-pt="over"><div class="goalwrap">${goalHTML()}</div>
   <div class="kpis"><div class="kpi"><b>${s.seen}</b><span>of ${NQ} answered (${pct(s.seen,NQ)}%)</span></div>
   <div class="kpi"><b>${s.seen?pct(s.ok,s.seen)+'%':'—'}</b><span>correct on latest attempts</span></div>
   <div class="kpi"><b>${ra!=null?Math.round(ra*100)+'%':'—'}</b><span>accuracy, last 3 days ${trend!=null?`<span class="${trend>=0?'up':'dn'}">${trend>=0?'▲':'▼'} ${Math.abs(trend)} pts vs before</span>`:''}</span></div>
   <div class="kpi"><b>${dueCount()}</b><span>due for review</span></div>
   <div class="kpi"><b>${studied}</b><span>day${studied===1?'':'s'} studied · ${L.length} answers logged</span></div></div>
-  ${sidePracticeHTML()}<div class="grid2"><div class="card"><h3 style="font-size:24px;margin:0 0 4px">Accuracy over time</h3><p class="hint" style="margin:0 0 8px">Percent correct of all answers each day. Pick a topic to compare it with your overall accuracy.</p>
+  ${sidePracticeHTML()}<div class="card soft" style="margin-top:24px"><h3 style="font-size:24px;margin:0 0 4px">What to work on</h3>${todoHTML()}</div>
+  <div class="card" style="margin-top:28px"><h3 style="font-size:24px;margin:0 0 4px">Study calendar</h3><p class="hint" style="margin:0 0 8px" id="calsum"></p><div id="cal" style="position:relative;overflow-x:auto"></div></div>
+</section><section class="ptab" data-pt="trend"><div class="card"><h3 style="font-size:24px;margin:0 0 4px">Accuracy over time</h3><p class="hint" style="margin:0 0 8px">Percent correct of all answers each day. Pick a topic to compare it with your overall accuracy.</p>
   <div class="vctl"><select id="otdim" aria-label="Topic to chart">${opts}</select>${rangeSeg(OT.range,"data-otr")}<label style="display:inline-flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="otsm" ${OT.smooth?"checked":""}> 3-day average</label></div>
   ${days.length?`<div class="legend" id="otleg"></div><div class="chart" id="otline"></div><p class="hint" style="margin:10px 0 2px" id="otblab">Questions answered per day</p><div class="chart" id="otbars"></div>`:'<p>Answer some questions and your daily accuracy will show up here.</p>'}</div>
-  <div class="card soft"><h3 style="font-size:24px;margin:0 0 4px">What to work on</h3>${todoHTML()}</div></div>
-  <div class="card" style="margin-top:28px"><h3 style="font-size:24px;margin:0 0 4px">Study calendar</h3><p class="hint" style="margin:0 0 8px" id="calsum"></p><div id="cal" style="position:relative;overflow-x:auto"></div></div>
-  ${days.length?`<div class="card" style="margin-top:28px"><h3 style="font-size:24px;margin:0 0 4px">By topic, day by day</h3><div class="vctl"><div class="seg"><button data-otheat="tp" aria-pressed="${OT.heat==='tp'}">Subtopics</button><button data-otheat="w" aria-pressed="${OT.heat==='w'}">Weeks</button></div></div><div id="otheat">${heatHTML()}</div></div>`:''}
-  <div class="card" style="margin-top:28px"><h3 style="font-size:24px;margin:0 0 4px">Lecture map: coverage vs accuracy</h3><p class="hint" style="margin:0 0 8px">Each bubble is a lecture: how much of it you've done (left → right) against how well you do (bottom → top). Bigger bubble = more questions. Hover or tap a bubble for details and a Practice button.</p>
+  ${days.length?`<div class="card" style="margin-top:28px"><h3 style="font-size:24px;margin:0 0 4px">By topic, day by day</h3><div class="vctl"><div class="seg"><button data-otheat="tp" aria-pressed="${OT.heat==='tp'}">Subtopics</button><button data-otheat="w" aria-pressed="${OT.heat==='w'}">Weeks</button></div></div><div id="otheat">${heatHTML()}</div></div>`:''}</section><section class="ptab" data-pt="lect">
+  <div class="card"><h3 style="font-size:24px;margin:0 0 4px">Lecture map: coverage vs accuracy</h3><p class="hint" style="margin:0 0 8px">Each bubble is a lecture: how much of it you've done (left → right) against how well you do (bottom → top). Bigger bubble = more questions. Hover or tap a bubble for details and a Practice button.</p>
   <div class="legend" id="lmleg"></div><div class="chart" id="lmap" style="position:relative"></div><div id="lmrest"></div></div>
   ${masteryHTML()}
-  <h3 style="font-size:28px;margin:36px 0 12px">Details</h3></div>`}
+  <h3 style="font-size:26px;margin:32px 0 12px">Details</h3>`}
 const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function animate(box){if(RM())return;box.querySelectorAll('path.draw').forEach(p=>{const L=p.getTotalLength();if(!L)return;p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.getBoundingClientRect();p.style.transition='stroke-dashoffset .9s ease-out';p.style.strokeDashoffset=0;setTimeout(()=>{p.style.strokeDasharray='';p.style.transition=''},1000)})}
 const roll=(raw,on)=>raw.map((p,i)=>{if(!on)return p.n?p.k/p.n:null;let n=0,k=0;for(let j=Math.max(0,i-2);j<=i;j++){n+=raw[j].n;k+=raw[j].k}return n?k/n:null});
@@ -1066,12 +1069,20 @@ function drawCal(){const box=$('cal');if(!box)return;const m={};for(const [id,c,
   const show=el=>{const k=el.dataset.cd,z=m[k];tip.innerHTML=`<b>${fmt(k)}</b><br>${el.dataset.ex?'🎯 Exam day':el.dataset.fut?'Coming up':z?`${z.n} question${z.n>1?'s':''} · ${Math.round(z.k/z.n*100)}% correct`:'No questions'}`;tip.hidden=false;
     const x=+el.getAttribute('x')-box.scrollLeft,y=+el.getAttribute('y');tip.style.left=Math.max(0,Math.min(box.clientWidth-tip.offsetWidth-2,x-tip.offsetWidth/2+cell/2))+'px';tip.style.top=(y>H/2?y-tip.offsetHeight-6:y+cell+6)+'px'};
   box.querySelectorAll('rect[data-cd]').forEach(el=>{el.addEventListener('pointerenter',()=>show(el));el.addEventListener('click',()=>show(el))});box.onpointerleave=()=>{tip.hidden=true}}
+let PTAB=(()=>{try{return sessionStorage.getItem('qb:pt')||'over'}catch(e){return 'over'}})();
+const PTABS=[['over','Overview'],['trend','Trends'],['lect','Lectures'],['friends','Friends'],['more','Backup & settings']];
+const ptabsHTML=()=>`<div class="ptabs" role="tablist" aria-label="Progress sections">${PTABS.map(([k,l])=>`<button type="button" role="tab" data-pt="${k}" aria-selected="${PTAB===k}">${l}</button>`).join('')}</div>`;
+function setPT(k,quiet){PTAB=k;try{sessionStorage.setItem('qb:pt',k)}catch(e){}const P=$('prog');if(!P)return;
+  P.querySelectorAll('.ptabs [data-pt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.pt===k));P.querySelectorAll('section.ptab').forEach(x=>x.classList.toggle('on',x.dataset.pt===k));
+  if(quiet)return;if(k==='over'){drawCal();paintGoal()}else if(k==='trend'){drawOT()}else if(k==='lect'){drawLMap()}else if(k==='friends'){try{drawBoard()}catch(e){}}
+  const t=P.querySelector('.ptabs');if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:'start'})}
+document.addEventListener('click',e=>{const b=e.target.closest('.ptabs [data-pt]');if(b)setPT(b.dataset.pt)});
 function wireOT(){drawLMap();drawCal();if(!$('prog').dataset.lm){$('prog').dataset.lm=1;$('prog').addEventListener('click',e=>{const t=e.target.closest('[data-lmo],[data-lmall]');if(!t)return;
     if(t.dataset.lmo){const k=t.dataset.lmo;LM.hide.has(k)?LM.hide.delete(k):LM.hide.add(k);drawLMap()}else{LM.all=1;drawLMap()}});
     let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!$('v-progress').hidden){drawLMap();drawCal()}},200)})}if($('otdim'))$('otdim').onchange=()=>{OT.dim=$('otdim').value;drawOT()};if($('otsm'))$('otsm').onchange=()=>{OT.smooth=$('otsm').checked;drawOT()};
   $('prog').querySelectorAll('[data-otr]').forEach(b=>b.onclick=()=>{OT.range=+b.dataset.otr;$('prog').querySelectorAll('[data-otr]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.otr===OT.range));drawOT()});drawOT();
   $('prog').querySelectorAll('[data-otheat]').forEach(b=>b.onclick=()=>{OT.heat=b.dataset.otheat;$('prog').querySelectorAll('[data-otheat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.otheat===OT.heat));$('otheat').innerHTML=heatHTML()});
-  if(!$('prog').dataset.ot){$('prog').dataset.ot=1;$('prog').addEventListener('click',e=>{const r=e.target.closest('[data-otdim]');if(r){OT.dim=r.dataset.otdim;drawOT();$('otline').scrollIntoView({block:'center',behavior:'smooth'})}
+  if(!$('prog').dataset.ot){$('prog').dataset.ot=1;$('prog').addEventListener('click',e=>{const r=e.target.closest('[data-otdim]');if(r){OT.dim=r.dataset.otdim;setPT('trend');drawOT();$('otline').scrollIntoView({block:'center',behavior:'smooth'})}
     if(e.target.closest('#gorev')){cfg.mode='review'}
     if(e.target.closest('#gopearls')){startFlash()}})}}
 
@@ -1208,11 +1219,11 @@ function renderProgress(){const s=stats();
   ${missed.length?`<div class="go"><button class="pri" id="pm">Practice all ${missed.length} missed</button></div>`:''}</div>
   <div class="card soft"><h3 style="font-size:22px;margin-top:0">Study order</h3><p><b>${ORDER.length-ORDER.filter(id=>!st.h[id]).length}</b> of ${ORDER.length} answered. Study order always serves the next unanswered questions, highest-yield first, with every week mixed in evenly.</p>
   ${topBars(Object.keys(st.h).map(Number))}
-  <h3 style="font-size:22px;margin-top:28px">Topics to review</h3>${missed.length?`<p class="hint">Everything you most recently got wrong, by lecture.</p><div class="weak">${weakBlocks(missed)}</div>`:'<p class="hint">Nothing outstanding yet.</p>'}
-  ${xferHTML()}
+  <h3 style="font-size:22px;margin-top:28px">Topics to review</h3>${missed.length?`<p class="hint">Everything you most recently got wrong, by lecture.</p><details class="weakd"><summary>Show all ${missed.length} missed question${missed.length>1?'s':''} by lecture</summary><div class="weak">${weakBlocks(missed)}</div></details>`:'<p class="hint">Nothing outstanding yet.</p>'}
+  </div></div></section><section class="ptab" data-pt="friends">${boardHTML()||'<p>The friends leaderboard needs sign-in.</p>'}</section><section class="ptab" data-pt="more"><div class="card">${xferHTML().replace('margin-top:28px','margin-top:0')}
   <h3 style="font-size:22px;margin-top:28px">Problem reports</h3><p class="hint">Reports sent with the "Report a problem" button on any question.</p><button id="repload" type="button">Show reports</button><div id="replist"></div>
-  <h3 style="font-size:22px;margin-top:28px">Start over</h3><p class="hint">Clears your question-bank answers and flags on every device (the drug quiz keeps its own history).</p><button id="reset">${resetArm?'Click again to confirm reset':'Reset progress'}</button></div></div>`+boardHTML();
-  xferWire();$('repload').onclick=loadReports;wireOT();wireBoard();
+  <h3 style="font-size:22px;margin-top:28px">Start over</h3><p class="hint">Clears your question-bank answers and flags on every device (the drug quiz keeps its own history).</p><button id="reset">${resetArm?'Click again to confirm reset':'Reset progress'}</button></div></section></div>`;
+  setPT(PTAB,true);xferWire();$('repload').onclick=loadReports;wireOT();wireBoard();
   const pmb=$('pm');if(pmb)pmb.onclick=()=>startSession(shuffle(missed.slice()),'missed');
   $('reset').onclick=()=>{if(!resetArm){resetArm=true;renderProgress();return}resetArm=false;st={h:{},f:[],ptr:0,ses:null,dh:st.dh,dses:st.dses,nt:st.nt,log:st.log,opt:st.opt,pl:st.pl};lsSet(LKEY(AUTH.uid),JSON.stringify(st));clearTimeout(wTimer);wTimer=null;pushRemote();renderProgress()}}
 
