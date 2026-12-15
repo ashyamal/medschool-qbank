@@ -1387,7 +1387,7 @@ $('flag').onclick=()=>{const id=st.ses.ids[st.ses.i];const k=st.f.indexOf(id);k<
 $('d-close').onclick=closeDrawer;$('d-open').onclick=()=>{const c=$('drawer').dataset.c;closeDrawer();view='notes';curNote=c;location.hash='notes';renderNotes()};
 $('nside').addEventListener('change',e=>{if(e.target.id==='nsel'){curNote=e.target.value;renderNotes()}});
 $('nside').addEventListener('input',e=>{if(e.target.id==='nq'){const v=e.target.value;renderNotes();const i=$('nq');i.value=v;i.focus()}});
-document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;
+document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.target.matches('input,select,textarea,[contenteditable]'))return;
   if(!$('drawer').hidden){if(e.key==='Escape')closeDrawer();return}
   if(!$('chal').hidden){if(e.key==='Escape')$('chal').hidden=true;return}
   if(!$('together').hidden){if(e.key==='Escape')closeTogether();return}
