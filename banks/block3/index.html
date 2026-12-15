@@ -224,6 +224,11 @@ select.vsel{min-height:44px;max-width:220px;border:1px solid var(--line);border-
 .goalbar b{font-size:18px}.goalbar .gm{flex:1 1 180px;min-width:160px}.goalbar .gm .tr{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px}.goalbar .gm .tr i{display:block;height:100%;background:var(--ok);transition:width .4s}
 .goalset{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px}.goalset input{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg);color:var(--ink)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+.lmp{cursor:pointer;outline:none}.lmp.on circle:last-child,.lmp:hover circle:last-child,.lmp:focus circle:last-child{fill-opacity:1;stroke:var(--ink);stroke-width:2}
+.lmq{font-size:12px;fill:var(--mute);font-weight:600}#lmap svg text,#cal svg text{font-size:11px;fill:var(--axis)}
+.tip.lmtip,.tip.caltip{transform:none;z-index:5;max-width:260px;white-space:normal}.tip.lmtip{pointer-events:auto}.tip.caltip{white-space:nowrap}
+.lmrest{display:flex;flex-wrap:wrap;gap:6px}.lmrest button{display:inline-flex;gap:6px;align-items:center;min-height:40px;font-size:13px}.lmrest i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.calleg{display:flex;gap:4px;align-items:center;justify-content:flex-end;font-size:12px;color:var(--mute);margin-top:6px}.calleg i{width:12px;height:12px;border-radius:3px;display:inline-block}
 .mm{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:6px 0 4px}
 .mm button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:64px;padding:8px 10px;border-radius:10px;border:1px solid transparent;font-size:12.5px;line-height:1.25}
 .mm button b{font-size:13px}.mm .m0{background:var(--panel);color:var(--mute);border-color:var(--line)}.mm .m1{background:light-dark(#fbe3e1,#3a1c1a)}.mm .m2{background:light-dark(#fdf0cf,#3a2f12)}.mm .m3{background:light-dark(#dff2e6,#16301f)}
@@ -971,7 +976,10 @@ function overTimeHTML(){const L=st.log||[],s=stats(),days=dayList(),dd=daily('al
   <div class="vctl"><select id="otdim" aria-label="Topic to chart">${opts}</select>${rangeSeg(OT.range,"data-otr")}<label style="display:inline-flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="otsm" ${OT.smooth?"checked":""}> 3-day average</label></div>
   ${days.length?`<div class="legend" id="otleg"></div><div class="chart" id="otline"></div><p class="hint" style="margin:10px 0 2px" id="otblab">Questions answered per day</p><div class="chart" id="otbars"></div>`:'<p>Answer some questions and your daily accuracy will show up here.</p>'}</div>
   <div class="card soft"><h3 style="font-size:24px;margin:0 0 4px">What to work on</h3>${todoHTML()}</div></div>
+  <div class="card" style="margin-top:28px"><h3 style="font-size:24px;margin:0 0 4px">Study calendar</h3><p class="hint" style="margin:0 0 8px" id="calsum"></p><div id="cal" style="position:relative;overflow-x:auto"></div></div>
   ${days.length?`<div class="card" style="margin-top:28px"><h3 style="font-size:24px;margin:0 0 4px">By topic, day by day</h3><div class="vctl"><div class="seg"><button data-otheat="tp" aria-pressed="${OT.heat==='tp'}">Subtopics</button><button data-otheat="w" aria-pressed="${OT.heat==='w'}">Weeks</button></div></div><div id="otheat">${heatHTML()}</div></div>`:''}
+  <div class="card" style="margin-top:28px"><h3 style="font-size:24px;margin:0 0 4px">Lecture map: coverage vs accuracy</h3><p class="hint" style="margin:0 0 8px">Each bubble is a lecture: how much of it you've done (left → right) against how well you do (bottom → top). Bigger bubble = more questions. Hover or tap a bubble for details and a Practice button.</p>
+  <div class="legend" id="lmleg"></div><div class="chart" id="lmap" style="position:relative"></div><div id="lmrest"></div></div>
   ${masteryHTML()}
   <h3 style="font-size:28px;margin:36px 0 12px">Details</h3></div>`}
 const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1007,7 +1015,60 @@ function drawOT(){if(!$('otline'))return;$('otdim').value=OT.dim;
   const bb=$('otbars'),bt=bb.querySelector('.tip'),bsvg=bb.querySelector('svg');
   bsvg.querySelectorAll('[data-bi]').forEach(r=>{const show=()=>{const i=+r.dataset.bi,rc=bsvg.getBoundingClientRect(),x=(+r.getAttribute('x')+(+r.getAttribute('width'))/2)*rc.width/W;bt.hidden=false;bt.style.left=x+'px';bt.style.top='10px';bt.innerHTML=`<b>${dayLab(bd[i].d)}</b><br>${bd[i].n} answered${bd[i].n?`, ${bd[i].k} correct`:''}`};r.addEventListener('pointerenter',show);r.addEventListener('pointerdown',show);r.addEventListener('pointerleave',()=>bt.hidden=true)})}
 let otRs=null;addEventListener('resize',()=>{clearTimeout(otRs);otRs=setTimeout(()=>{if(view==='progress'&&$('otline'))drawOT();if(view==='progress'&&$('bchart'))drawBoard()},200)});
-function wireOT(){if($('otdim'))$('otdim').onchange=()=>{OT.dim=$('otdim').value;drawOT()};if($('otsm'))$('otsm').onchange=()=>{OT.smooth=$('otsm').checked;drawOT()};
+/* ---------- lecture map ---------- */
+const LM={hide:new Set()};const ORGC={heart:'var(--s1)',lung:'var(--s2)',kidney:'var(--s3)'};
+function lmRows(){return D.lects.map(l=>{const qs=Q.filter(q=>q&&q.T===l.c);if(!qs.length)return null;const seen=qs.filter(q=>st.h[q.id]),ok=seen.filter(q=>st.h[q.id].c).length;
+  return{l,o:organ(l.c),n:qs.length,seen:seen.length,ok,cov:seen.length/qs.length,acc:seen.length?ok/seen.length:0}}).filter(Boolean)}
+function drawLMap(){const box=$('lmap');if(!box)return;const rows=lmRows(),pts=rows.filter(r=>r.seen>=3&&!LM.hide.has(r.o)),rest=rows.filter(r=>r.seen<3&&!LM.hide.has(r.o)).sort((a,b)=>b.n-a.n);
+  $('lmleg').innerHTML=Object.entries(ORGN).map(([k,l])=>`<button type="button" class="lgb" data-lmo="${k}" aria-pressed="${!LM.hide.has(k)}"><i style="background:${ORGC[k]}"></i>${l}</button>`).join('');
+  const W=Math.max(300,Math.min(820,Math.round(box.clientWidth||600))),H=Math.round(W<520?W*.95:Math.max(300,Math.min(460,W*.6))),L=58,R=16,T=26,B=40,iw=W-L-R,ih=H-T-B;
+  const X=v=>L+(v+.03)/1.06*iw,Y=v=>T+(1-(v+.03)/1.06)*ih,mx=Math.max(...rows.map(r=>r.n),1),rad=n=>5+11*Math.sqrt(n/mx);
+  let g='';for(const v of [0,.25,.5,.75,1]){g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v*100}%</text><text x="${X(v)}" y="${T+ih+16}" text-anchor="middle">${v*100}%</text>`}g=`<rect x="${L}" y="${T}" width="${iw}" height="${ih}" fill="none"/>`+g;
+  g+=`<text x="${L+iw/2}" y="${H-4}" text-anchor="middle">Questions done in the lecture →</text><text transform="translate(12 ${T+ih/2}) rotate(-90)" text-anchor="middle">Accuracy →</text>`;
+  g+=`<line x1="${X(.5)}" x2="${X(.5)}" y1="${T}" y2="${T+ih}" stroke="var(--axis)" stroke-dasharray="4 4" opacity=".6"/><line x1="${L}" x2="${W-R}" y1="${Y(.7)}" y2="${Y(.7)}" stroke="var(--axis)" stroke-dasharray="4 4" opacity=".6"/>`;
+  const ql=(x,y,t,a)=>`<text x="${x}" y="${y}" text-anchor="${a}" class="lmq">${t}</text>`;
+  g+=ql(W-R,T-10,'Solid ✓','end')+ql(W-R-4,T+ih-6,'Weak spots: review','end')+ql(L,T-10,'Going well: do more','start')+ql(L+4,T+ih-6,'Needs work','start');
+  pts.sort((a,b)=>b.n-a.n);for(const r of pts){const cx=X(r.cov),cy=Y(r.acc),rr=rad(r.n);
+    g+=`<g class="lmp" data-lm="${esc(r.l.c)}" tabindex="0" role="button" aria-label="${esc(r.l.c+' '+r.l.t)}: ${Math.round(r.cov*100)}% done, ${Math.round(r.acc*100)}% correct"><circle cx="${cx}" cy="${cy}" r="${rr+7}" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="${rr}" fill="${ORGC[r.o]}" fill-opacity=".78" stroke="var(--bg)" stroke-width="2"/></g>`}
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Lecture coverage versus accuracy">${g}</svg><div class="tip lmtip" hidden></div>`;
+  const tip=box.querySelector('.lmtip');const show=el=>{const r=rows.find(x=>x.l.c===el.dataset.lm);if(!r)return;box.querySelectorAll('.lmp').forEach(x=>x.classList.toggle('on',x===el));
+    tip.innerHTML=`<b>${esc(r.l.c)} · ${esc(r.l.t)}</b><br>${r.seen}/${r.n} done (${Math.round(r.cov*100)}%) · ${Math.round(r.acc*100)}% correct<br><button type="button" class="pri" data-pl="${esc(r.l.c)}" style="margin-top:6px;min-height:36px">Practice this lecture</button>`;
+    tip.hidden=false;const c=el.querySelector('circle'),sx=box.clientWidth/W,cx=+c.getAttribute('cx')*sx,cy=+c.getAttribute('cy')*sx;tip.style.left=Math.max(4,Math.min(box.clientWidth-tip.offsetWidth-4,cx-tip.offsetWidth/2))+'px';tip.style.top=(cy>box.clientHeight/2?cy-tip.offsetHeight-14:cy+14)+'px'};
+  const svg=box.querySelector('svg'),els=[...box.querySelectorAll('.lmp')];let cur=null;
+  const near=e=>{const b=svg.getBoundingClientRect(),k=W/b.width,x=(e.clientX-b.left)*k,y=(e.clientY-b.top)*k;let best=null,bd=1e9;
+    for(const el of els){const c=el.querySelector('circle'),dx=+c.getAttribute('cx')-x,dy=+c.getAttribute('cy')-y,d=Math.hypot(dx,dy)-(+c.getAttribute('r')-7);if(d<bd){bd=d;best=el}}return bd<=12?best:null};
+  svg.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const el=near(e);if(el&&el!==cur){cur=el;show(el)}});
+  svg.addEventListener('click',e=>{const el=near(e);if(el){cur=el;show(el)}else{tip.hidden=true;cur=null;els.forEach(x=>x.classList.remove('on'))}});
+  els.forEach(el=>el.addEventListener('focus',()=>show(el)));
+  box.onpointerleave=e=>{if(e.pointerType==='mouse'&&!(e.relatedTarget&&tip.contains(e.relatedTarget))){tip.hidden=true;box.querySelectorAll('.lmp.on').forEach(x=>x.classList.remove('on'))}};
+  $('lmrest').innerHTML=rest.length?`<p class="hint" style="margin:12px 0 6px"><b style="color:var(--ink)">Not on the map yet (fewer than 3 answered): ${rest.length} lecture${rest.length>1?'s':''}</b>, biggest first. Big ones here are the easiest points left.</p><div class="lmrest">${rest.slice(0,LM.all?999:8).map(r=>`<button type="button" data-pl="${esc(r.l.c)}"><i style="background:${ORGC[r.o]}"></i><b>${esc(r.l.c)}</b> ${esc(r.l.t.length>30?r.l.t.slice(0,29)+'…':r.l.t)} <span class="hint" style="margin:0">${r.n} q</span></button>`).join('')}${rest.length>8&&!LM.all?`<button type="button" class="link" data-lmall="1">Show all ${rest.length}</button>`:''}</div>`:''}
+/* ---------- study calendar ---------- */
+function drawCal(){const box=$('cal');if(!box)return;const m={};for(const [id,c,t] of (st.log||[])){const k=dayKey(t);const z=m[k]||(m[k]={n:0,k:0});z.n++;z.k+=c}
+  const keys=Object.keys(m).sort();const today=new Date();today.setHours(12,0,0,0);
+  let end=new Date(today);const ex=st.opt&&st.opt.exam?new Date(st.opt.exam+'T12:00:00'):null;if(ex&&ex>today&&(ex-today)/864e5<=60)end=new Date(ex);
+  const cw=Math.max(280,box.clientWidth||600),gap=3,maxCols=Math.floor((cw-34)/(11+gap));
+  let start=keys.length?new Date(keys[0]+'T12:00:00'):new Date(today);const lim=new Date(end);lim.setDate(lim.getDate()-7*(maxCols-1));if(start<lim)start=lim;
+  const min8=new Date(end);min8.setDate(min8.getDate()-7*7);if(start>min8)start=min8;
+  start.setDate(start.getDate()-((start.getDay()+6)%7));
+  const cols=Math.ceil(((end-start)/864e5+1)/7),cell=Math.max(11,Math.min(22,Math.floor((cw-34)/cols)-gap)),step=cell+gap,W=34+cols*step,H=18+7*step+4;
+  const shade=n=>!n?'var(--panel)':n<10?'light-dark(#cfe1f7,#1d3557)':n<25?'light-dark(#9cc3f0,#24508a)':n<50?'light-dark(#5d9be6,#2f6fc0)':n<100?'light-dark(#2f74d0,#5d9be6)':'light-dark(#1a4f9c,#9cc3f0)';
+  let g='';['Mon','','Wed','','Fri','',''].forEach((d,i)=>{if(d)g+=`<text x="0" y="${18+i*step+cell-3}" class="cl">${d}</text>`});let lastM=-1;
+  const d=new Date(start);for(let c=0;c<cols;c++){for(let r=0;r<7;r++){const k=dayKey(d.getTime()/6e4),z=m[k],fut=d>today,isT=+d===+today,isE=ex&&+d===+ex;
+      if(r===0&&d.getMonth()!==lastM){lastM=d.getMonth();g+=`<text x="${34+c*step}" y="11" class="cl">${d.toLocaleDateString(undefined,{month:'short'})}</text>`}
+      g+=`<rect x="${34+c*step}" y="${18+r*step}" width="${cell}" height="${cell}" rx="3" fill="${isE?'var(--bad)':fut?'transparent':shade(z&&z.n)}" stroke="${isT?'var(--ink)':fut&&!isE?'var(--line)':'none'}" stroke-width="${isT?1.5:1}" data-cd="${k}"${fut?' data-fut="1"':''}${isE?' data-ex="1"':''}/>`;
+      d.setDate(d.getDate()+1)}}
+  const runs=[];{let cur=0,best=0;const s0=keys.length?new Date(keys[0]+'T12:00:00'):today;for(const x=new Date(s0);x<=today;x.setDate(x.getDate()+1)){if(m[dayKey(x.getTime()/6e4)]){cur++;best=Math.max(best,cur)}else cur=0}runs.push(best)}
+  const busiest=keys.reduce((b,k)=>!b||m[k].n>m[b].n?k:b,null);const fmt=k=>new Date(k+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  $('calsum').innerHTML=keys.length?`<b style="color:var(--ink)">${keys.length}</b> study day${keys.length>1?'s':''} · current streak <b style="color:var(--ink)">🔥 ${streakDays()}</b> · longest <b style="color:var(--ink)">${runs[0]}</b> · busiest: ${fmt(busiest)} (${m[busiest].n} questions)${ex&&ex>today?` · <span style="color:var(--bad)">■</span> exam day`:''}`:'Answer some questions and your study days will fill in here.';
+  box.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Study calendar" style="display:block">${g}</svg>
+  <div class="calleg"><span>Less</span>${[0,5,15,30,60,120].map(n=>`<i style="background:${shade(n)}"></i>`).join('')}<span>More</span></div><div class="tip caltip" hidden></div>`;
+  box.scrollLeft=box.scrollWidth;const tip=box.querySelector('.caltip');
+  const show=el=>{const k=el.dataset.cd,z=m[k];tip.innerHTML=`<b>${fmt(k)}</b><br>${el.dataset.ex?'🎯 Exam day':el.dataset.fut?'Coming up':z?`${z.n} question${z.n>1?'s':''} · ${Math.round(z.k/z.n*100)}% correct`:'No questions'}`;tip.hidden=false;
+    const x=+el.getAttribute('x')-box.scrollLeft,y=+el.getAttribute('y');tip.style.left=Math.max(0,Math.min(box.clientWidth-tip.offsetWidth-2,x-tip.offsetWidth/2+cell/2))+'px';tip.style.top=(y>H/2?y-tip.offsetHeight-6:y+cell+6)+'px'};
+  box.querySelectorAll('rect[data-cd]').forEach(el=>{el.addEventListener('pointerenter',()=>show(el));el.addEventListener('click',()=>show(el))});box.onpointerleave=()=>{tip.hidden=true}}
+function wireOT(){drawLMap();drawCal();if(!$('prog').dataset.lm){$('prog').dataset.lm=1;$('prog').addEventListener('click',e=>{const t=e.target.closest('[data-lmo],[data-lmall]');if(!t)return;
+    if(t.dataset.lmo){const k=t.dataset.lmo;LM.hide.has(k)?LM.hide.delete(k):LM.hide.add(k);drawLMap()}else{LM.all=1;drawLMap()}});
+    let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!$('v-progress').hidden){drawLMap();drawCal()}},200)})}if($('otdim'))$('otdim').onchange=()=>{OT.dim=$('otdim').value;drawOT()};if($('otsm'))$('otsm').onchange=()=>{OT.smooth=$('otsm').checked;drawOT()};
   $('prog').querySelectorAll('[data-otr]').forEach(b=>b.onclick=()=>{OT.range=+b.dataset.otr;$('prog').querySelectorAll('[data-otr]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.otr===OT.range));drawOT()});drawOT();
   $('prog').querySelectorAll('[data-otheat]').forEach(b=>b.onclick=()=>{OT.heat=b.dataset.otheat;$('prog').querySelectorAll('[data-otheat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.otheat===OT.heat));$('otheat').innerHTML=heatHTML()});
   if(!$('prog').dataset.ot){$('prog').dataset.ot=1;$('prog').addEventListener('click',e=>{const r=e.target.closest('[data-otdim]');if(r){OT.dim=r.dataset.otdim;drawOT();$('otline').scrollIntoView({block:'center',behavior:'smooth'})}
