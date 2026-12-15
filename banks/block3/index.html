@@ -877,7 +877,7 @@ const chcol=()=>Cloud.db.collection('challenges');
 async function loadChallenges(){if(!DB||!AUTH)return;const m={};
   try{const [a,b]=await Promise.all([withTimeout(chcol().where('to','array-contains',AUTH.uid).get(),8000),withTimeout(chcol().where('from','==',AUTH.uid).get(),8000)]);
     for(const sn of [a,b])if(sn&&sn.forEach)sn.forEach(d=>{const v=d.data();if(v.bank===BANK)m[d.id]={id:d.id,...v}})}catch(e){}
-  CH=Object.values(m).sort((x,y)=>y.t-x.t);paintChallenges();loadAllChallenges().then(starCheck);if(PTAB==='chal'&&$('chstats'))paintChStats()}
+  CH=Object.values(m).sort((x,y)=>y.t-x.t);paintChallenges();loadAllChallenges();if(PTAB==='chal'&&$('chstats'))paintChStats()}
 function chPlayers(c){return [{uid:c.from,name:c.fromName}].concat((c.to||[]).map(u=>({uid:u,name:(c.toNames||{})[u]||nameOf(u)})))}
 function paintChallenges(){const el=$('chlist');if(!el)return;if(!CH.length||!AUTH){el.innerHTML='';return}
   const act=CH.filter(c=>{const R=c.results||{};return chPlayers(c).some(p=>!R[p.uid])}).sort((a,b)=>(!!(a.results||{})[AUTH.uid])-(!!(b.results||{})[AUTH.uid])||b.t-a.t),old=CH.length-act.length;
@@ -931,8 +931,8 @@ function podiumHTML(){const src=ALLCH||CH;const T={};let n=0;
   const me=AUTH&&AUTH.uid,top=L.slice(0,3),ord=[top[1],top[0],top[2]].filter(Boolean),hgt={1:118,2:84,3:62},mx=['','🥇','🥈','🥉'];
   return `<div class="card"><h3 style="margin:0 0 4px">🏅 Medal table</h3><p class="hint" style="margin:0 0 10px">Every finished challenge across the group (${n}). In each one, highest score gets gold (+3), next silver (+2), then bronze (+1); tied scores share the medal.</p>
   <div class="podium">${ord.map(t=>`<div class="pod${t.uid===me?' me':''}"><span class="pm">${mx[t.rk]||'🎯'}</span><b>${esc(t.name)}${t.uid===me?' (you)':''}</b><span class="podp">${t.pts} pts</span><div class="pb" style="height:${hgt[t.rk]||50}px"><span>${t.rk}</span></div></div>`).join('')}</div>
-  <div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Name</th><th title="Gold">🥇</th><th title="Silver">🥈</th><th title="Bronze">🥉</th><th>Points</th><th>Played</th><th title="Stars">⭐</th></tr></thead><tbody>
-  ${(()=>{const SS=computeStars();return L.map(t=>`<tr${t.uid===me?' class="meRow"':''}><td>${t.rk}</td><td><b>${esc(t.name)}</b>${t.uid===me?' (you)':''}</td><td>${t.g}</td><td>${t.si}</td><td>${t.b}</td><td><b>${t.pts}</b></td><td>${t.n}</td><td>${SS.stars[t.uid]||0}</td></tr>`).join('')})()}</tbody></table></div></div>`}
+  <div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Name</th><th title="Gold">🥇</th><th title="Silver">🥈</th><th title="Bronze">🥉</th><th>Points</th><th>Played</th></tr></thead><tbody>
+  ${L.map(t=>`<tr${t.uid===me?' class="meRow"':''}><td>${t.rk}</td><td><b>${esc(t.name)}</b>${t.uid===me?' (you)':''}</td><td>${t.g}</td><td>${t.si}</td><td>${t.b}</td><td><b>${t.pts}</b></td><td>${t.n}</td></tr>`).join('')}</tbody></table></div></div>`}
 const CHL={hide:new Set()};
 function chLineData(){const src=(ALLCH||CH).filter(c=>Object.keys(c.results||{}).length).sort((a,b)=>a.t-b.t);const P={};
   src.forEach((c,i)=>{for(const [u,r] of Object.entries(c.results||{})){const p=P[u]||(P[u]={uid:u,name:r.name||nameOf(u),pts:[]});if(r.name)p.name=r.name;p.pts.push({i,v:r.score/c.n,s:r.score,n:c.n})}});
@@ -965,39 +965,47 @@ function chBreakHTML(){const {ppl}=chLineData();const src=ALLCH||CH;const A={};
   rows=rows.filter(k=>P.some(p=>A[p.uid][k]&&A[p.uid][k][0]>=3));const lab=k=>CHD.dim==='org'?ORGN[k]:CHD.dim==='w'?(D.weeks[k.slice(5)]||k):k;
   const seg=`<div class="vctl"><div class="seg">${[['tp','Subtopic'],['w','Week'],['org','Heart vs lung vs kidney']].map(([k,l])=>`<button type="button" data-chd="${k}" aria-pressed="${CHD.dim===k}">${l}</button>`).join('')}</div></div>`;
   if(!rows.length)return seg+'<p class="hint">Not enough challenge answers yet (each cell needs at least 3).</p>';
-  const SH=computeStars().hold,kk=k=>CHD.dim==='tp'?'tp:'+k:CHD.dim==='w'?'w:'+k.slice(5):'org:'+k;
   return seg+`<div class="scroll"><table class="heat"><thead><tr><th></th>${P.map(p=>`<th>${esc(p.name)}${p.uid===AUTH.uid?' (you)':''}</th>`).join('')}</tr></thead><tbody>${rows.map(k=>{const vals=P.map(p=>{const z=A[p.uid][k];return z&&z[0]>=3?z[1]/z[0]:null}),ok=vals.filter(v=>v!=null),mx=Math.max(...ok);
-    return `<tr><th class="r" style="cursor:default;max-width:220px">${esc(lab(k))}</th>${vals.map((v,i)=>v==null?'<td style="background:var(--panel)"></td>':`<td style="background:${heatColor(v)};color:${v>=.75?'#fff':'#14110f'}" title="${esc(P[i].name)} · ${esc(lab(k))}: ${A[P[i].uid][k][1]}/${A[P[i].uid][k][0]} in challenges">${Math.round(v*100)}${SH[kk(k)]===P[i].uid?' 👑':v===mx&&ok.length>1?' ★':''}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`}
+    return `<tr><th class="r" style="cursor:default;max-width:220px">${esc(lab(k))}</th>${vals.map((v,i)=>v==null?'<td style="background:var(--panel)"></td>':`<td style="background:${heatColor(v)};color:${v>=.75?'#fff':'#14110f'}" title="${esc(P[i].name)} · ${esc(lab(k))}: ${A[P[i].uid][k][1]}/${A[P[i].uid][k][0]} in challenges">${Math.round(v*100)}${v===mx&&ok.length>1?' ★':''}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`}
 /* ---------- stars & badges (replayed from challenge history, so past challenges count) ---------- */
 const TPE={'Anatomy':'🦴','Radiology':'🩻','Embryology':'🧬','Histology':'🔬','Pathology':'🧫','Images':'🖼️','Pharmacology':'💊','Physiology':'⚙️','Pediatrics':'🧸','Genetics':'🧬','ECG & imaging':'📈','ECG strips':'📈','Labs & tests':'🧪','Management':'🩺'};
 function bKeyLab(k){const [d,v]=k.split(':');return d==='org'?ORGN[v]:d==='w'?'📅 '+(D.weeks[v]||'Week '+v):(TPE[v]||'🏅')+' '+v}
-function computeStars(){const src=ALLCH||CH,ev=[],A={},names={},hold={},stars={},per={},first={};
-  const R=[];for(const c of src)for(const [u,r] of Object.entries(c.results||{}))R.push({u,r,t:r.t||c.t});R.sort((a,b)=>a.t-b.t);
-  for(const {u,r,t} of R){if(r.name)names[u]=r.name;const touched=new Set();
-    for(const [qid,v] of Object.entries(r.ans||{})){const q=Q[+qid];if(!q)continue;const ks=[...(q.tp||[]).map(x=>'tp:'+x),'w:'+q.w,'org:'+organ(q.T)];
-      for(const k of ks){const z=(A[k]||(A[k]={}))[u]||(A[k][u]=[0,0]);z[0]++;z[1]+=v?1:0;touched.add(k)}}
-    for(const k of touched){const el=Object.entries(A[k]).filter(([,z])=>z[0]>=3);if(el.length<2)continue;el.sort((a,b)=>b[1][1]/b[1][0]-a[1][1]/a[1][0]);
+function dayTopic(L){const o={};for(const [id,c,m] of L){const q=Q[id];if(!q)continue;const d=dayKey(m),z=o[d]||(o[d]={});
+  for(const k of [...(q.tp||[]).map(x=>'tp:'+x),'w:'+q.w,'org:'+organ(q.T)]){const y=z[k]||(z[k]=[0,0]);y[0]++;y[1]+=c?1:0}}return o}
+const STMIN=10;let STV={who:null},STB=null;
+/* Titles: replay everyone's practice day by day; whoever takes #1 in a topic (≥10 answers, ahead of ≥1 friend, cumulative % correct) earns a ⭐ */
+function computeStars(){const src=STB||BOARD||[],U={},names={};
+  for(const u of src){if(!u||!u.uid||u.dsj==null||(u.uid===(AUTH&&AUTH.uid)))continue;try{U[u.uid]=JSON.parse(u.dsj);names[u.uid]=u.name}catch(e){}}
+  if(AUTH&&AUTH.uid!=='local'){U[AUTH.uid]=dayTopic(st.log||[]);names[AUTH.uid]=UQ||'You'}
+  const days=[...new Set(Object.values(U).flatMap(o=>Object.keys(o)))].sort(),A={},hold={},stars={},per={},ev=[];
+  for(const d of days){const touched=new Set();for(const [u,o] of Object.entries(U)){const z=o[d];if(!z)continue;for(const [k,[n,c]] of Object.entries(z)){const a=(A[k]||(A[k]={}))[u]||(A[k][u]=[0,0]);a[0]+=n;a[1]+=c;touched.add(k)}}
+    for(const k of touched){const el=Object.entries(A[k]).filter(([,z])=>z[0]>=STMIN);if(el.length<2)continue;el.sort((a,b)=>b[1][1]/b[1][0]-a[1][1]/a[1][0]);
       const top=el[0],sec=el[1];if(top[1][1]/top[1][0]===sec[1][1]/sec[1][0])continue;const w=top[0];if(hold[k]===w)continue;
-      ev.push({t,uid:w,k,from:hold[k]||null,p:top[1][1]/top[1][0]});hold[k]=w;stars[w]=(stars[w]||0)+1;((per[w]||(per[w]={}))[k])=(per[w][k]||0)+1}}
-  return{ev,hold,stars,per,names}}
+      ev.push({t:new Date(d+'T12:00:00').getTime(),uid:w,k,from:hold[k]||null,p:top[1][1]/top[1][0]});hold[k]=w;stars[w]=(stars[w]||0)+1;((per[w]||(per[w]={}))[k])=(per[w][k]||0)+1}}
+  return{ev,hold,stars,per,names,missing:src.filter(u=>u&&u.uid&&u.dsj==null&&u.uid!==(AUTH&&AUTH.uid)).map(u=>u.name)}}
 function starsHTML(){const S=computeStars(),me=AUTH&&AUTH.uid,nm=u=>u===me?'You':(S.names[u]||nameOf(u));
-  const ppl=[...new Set([...Object.keys(S.names)])].map(u=>({u,st:S.stars[u]||0,held:Object.entries(S.hold).filter(([,h])=>h===u).map(([k])=>k)})).sort((a,b)=>b.st-a.st||b.held.length-a.held.length);
-  if(!S.ev.length)return `<div class="card" style="margin-top:20px"><h3 style="margin:0 0 4px">⭐ Stars &amp; badges</h3><p class="hint" style="margin:0">Be the #1 in a subtopic, week or organ system across challenges (at least 3 answers, ahead of at least one friend) and you take its 👑 badge and earn a ⭐. Every time you take a title, that's another star.</p></div>`;
-  const chip=(k,u,on)=>`<span class="bdg${on?'':' off'}" title="${on?'Holds this title now':'Held it before'} · ${S.per[u]&&S.per[u][k]||0}⭐">${on?'👑 ':''}${esc(bKeyLab(k))}${S.per[u]&&S.per[u][k]>1?` <small>×${S.per[u][k]}</small>`:''}</span>`;
-  const mine=me&&S.per[me]?Object.keys(S.per[me]).sort((a,b)=>(S.hold[b]===me)-(S.hold[a]===me)||a.localeCompare(b)):[];
+  const ppl=Object.keys(S.names).map(u=>({u,st:S.stars[u]||0,held:Object.entries(S.hold).filter(([,h])=>h===u).map(([k])=>k)})).sort((a,b)=>b.st-a.st||b.held.length-a.held.length);
+  const intro=`<p class="hint" style="margin:0 0 10px">Take #1 among your friends in a subtopic, week or organ system (by % correct across all your practice, at least ${STMIN} answers, ahead of at least one friend; ties don't take a title) to win its 👑 badge and a ⭐. Every time you take a title, that's another star. Faded badges = titles you held before.</p>`;
+  const miss=S.missing.length?`<p class="hint" style="margin:8px 0 0">${S.missing.map(esc).join(', ')} will be included the next time they open the site.</p>`:'';
+  if(!S.ev.length)return `<h3 style="font-size:22px;margin:26px 0 6px">⭐ Stars &amp; badges</h3>${intro}<p class="hint">No titles yet: they appear once two of you have at least ${STMIN} answers in the same topic.</p>${miss}`;
+  if(!STV.who||!S.names[STV.who])STV.who=me&&S.names[me]?me:ppl[0].u;
+  const chip=(k,u,on)=>`<span class="bdg${on?'':' off'}" title="${on?'Holds this title now':'Held it before'} · ${S.per[u][k]}⭐">${on?'👑 ':''}${esc(bKeyLab(k))}${S.per[u][k]>1?` <small>×${S.per[u][k]}</small>`:''}</span>`;
+  const w=STV.who,ks=Object.keys(S.per[w]||{}).sort((a,b)=>(S.hold[b]===w)-(S.hold[a]===w)||a.localeCompare(b));
   const fd=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
-  return `<div class="card" style="margin-top:20px"><h3 style="margin:0 0 4px">⭐ Stars &amp; badges</h3><p class="hint" style="margin:0 0 10px">Take #1 in a subtopic, week or organ system across all challenges (≥3 answers, ahead of at least one friend; ties don't take the title) to win its 👑 badge and a ⭐. Every time you take a title, that's another star. Faded badges = titles you held before.</p>
+  return `<h3 style="font-size:22px;margin:26px 0 6px">⭐ Stars &amp; badges</h3>${intro}
   <div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Name</th><th>⭐ Stars</th><th>👑 Titles held</th></tr></thead><tbody>${ppl.map((p,i)=>`<tr${p.u===me?' class="meRow"':''}><td>${i+1}</td><td><b>${esc(nm(p.u))}</b></td><td><b>${p.st}</b></td><td>${p.held.length}</td></tr>`).join('')}</tbody></table></div>
-  <h4 style="margin:16px 0 6px">Your badges</h4>${mine.length?`<div class="bdgs">${mine.map(k=>chip(k,me,S.hold[k]===me)).join('')}</div>`:'<p class="hint" style="margin:0">None yet. Win a topic in a challenge to earn your first.</p>'}
-  <details style="margin-top:12px"><summary class="hint" style="cursor:pointer;min-height:36px;display:flex;align-items:center">Everyone's titles</summary>${ppl.map(p=>`<p style="margin:8px 0 4px"><b>${esc(nm(p.u))}</b></p><div class="bdgs">${Object.keys(S.per[p.u]||{}).map(k=>chip(k,p.u,S.hold[k]===p.u)).join('')||'<span class="hint">No titles yet</span>'}</div>`).join('')}</details>
-  <h4 style="margin:16px 0 6px">Latest stars</h4><ul class="sfeed">${S.ev.slice(-8).reverse().map(e=>`<li><span>⭐</span> <b>${esc(nm(e.uid))}</b> took <b>${esc(bKeyLab(e.k))}</b>${e.from?` from ${esc(nm(e.from))}`:''} <span class="hint" style="margin:0">· ${fd(e.t)} · ${Math.round(e.p*100)}%</span></li>`).join('')}</ul></div>`}
-function starCheck(){if(!AUTH||!DB)return;const S=computeStars(),me=AUTH.uid,n=S.stars[me]||0,seen=(st.opt&&st.opt.starsSeen);
-  if(seen==null){st.opt=Object.assign({},st.opt,{starsSeen:n});save();if(n)toast(`⭐ You've earned ${n} star${n>1?'s':''} from challenges so far! See Progress → Challenges.`);return}
-  if(n>seen){const mine=S.ev.filter(e=>e.uid===me).slice(seen);st.opt=Object.assign({},st.opt,{starsSeen:n});save();confetti();toast(`⭐ New star${mine.length>1?'s':''}! You took ${mine.map(e=>bKeyLab(e.k)).join(', ')}`)}
-  else if(n<seen){st.opt=Object.assign({},st.opt,{starsSeen:n});save()}}
+  <div class="vctl" style="margin-top:14px"><span class="hint" style="margin:0">Show badges of:</span><div class="seg">${ppl.map(p=>`<button type="button" data-stw="${esc(p.u)}" aria-pressed="${p.u===w}">${esc(nm(p.u))}</button>`).join('')}</div></div>
+  ${ks.length?`<div class="bdgs">${ks.map(k=>chip(k,w,S.hold[k]===w)).join('')}</div>`:`<p class="hint" style="margin:0">${w===me?'None yet. Pass a friend in any topic to earn your first.':'No titles yet.'}</p>`}
+  <h4 style="margin:16px 0 6px">Latest stars</h4><ul class="sfeed">${S.ev.slice(-8).reverse().map(e=>`<li><span>⭐</span> <b>${esc(nm(e.uid))}</b> took <b>${esc(bKeyLab(e.k))}</b>${e.from?` from ${esc(nm(e.from))}`:''} <span class="hint" style="margin:0">· ${fd(e.t)} · ${Math.round(e.p*100)}%</span></li>`).join('')}</ul>${miss}`}
+function paintStars(){const b=$('starsbox');if(b)b.innerHTML=starsHTML()}
+async function starCheck(){if(!AUTH||!DB||AUTH.uid==='local')return;try{const sn=await withTimeout(Cloud.db.collection('stats').where('bank','==',BANK).get(),10000);const L=[];sn.forEach(d=>L.push(d.data()));STB=L}catch(e){return}
+  const S=computeStars(),me=AUTH.uid,n=S.stars[me]||0,seen=(st.opt&&st.opt.stars2);
+  if(seen==null){st.opt=Object.assign({},st.opt,{stars2:n});save();if(n)toast(`⭐ You've earned ${n} star${n>1?'s':''} so far! See Progress → Friends.`);return}
+  if(n>seen){const mine=S.ev.filter(e=>e.uid===me).slice(seen);st.opt=Object.assign({},st.opt,{stars2:n});save();confetti();toast(`⭐ New star${mine.length>1?'s':''}! You took ${mine.map(e=>bKeyLab(e.k)).join(', ')}`)}
+  else if(n<seen){st.opt=Object.assign({},st.opt,{stars2:n});save()}paintStars()}
 function paintChStats(){const el=$('chstats');if(!el)return;if(!DB||!AUTH){el.innerHTML='<p>Sign in to see your challenge record.</p>';return}
   const me=AUTH.uid,mine=CH.filter(c=>c.from===me||(c.to||[]).includes(me));
-  if(!mine.length){el.innerHTML=podiumHTML()+starsHTML()+'<div class="card soft" style="margin-top:20px"><h3 style="margin-top:0">No challenges yet</h3><p>Challenge a friend from the QBank tab: you both get the same questions, then compare scores side by side.</p><button class="pri" id="chalgo" type="button">⚔️ Challenge a friend</button></div>';return}
+  if(!mine.length){el.innerHTML=podiumHTML()+'<div class="card soft" style="margin-top:20px"><h3 style="margin-top:0">No challenges yet</h3><p>Challenge a friend from the QBank tab: you both get the same questions, then compare scores side by side.</p><button class="pri" id="chalgo" type="button">⚔️ Challenge a friend</button></div>';return}
   const H={},played=[],todo=[],wait=[];let w=0,l=0,t=0,sum=0,best=null;
   for(const c of mine){const R=c.results||{},my=R[me];const P=chPlayers(c);
     if(!my){todo.push(c);continue}played.push(c);const p=my.score/c.n;sum+=p;if(!best||p>best.p)best={p,c};
@@ -1009,7 +1017,7 @@ function paintChStats(){const el=$('chstats');if(!el)return;if(!DB||!AUTH){el.in
     return `<tr><td>${fmt(c.t)}</td><td>${P.map(x=>`${R[x.uid]&&R[x.uid].score===top&&done.length===P.length?'🏆 ':''}${esc(x.uid===me?'You':(R[x.uid]&&R[x.uid].name)||x.name)}${R[x.uid]?` <b>${R[x.uid].score}</b>`:' <span class="hint" style="margin:0">…</span>'}`).join(' · ')}</td><td>${c.n}</td><td>${R[me]?`<button type="button" class="link" data-chs="${c.id}">Scorecard</button>`:`<button type="button" class="pri" data-chp="${c.id}" style="min-height:36px">Play</button>`}</td></tr>`};
   const LINE=`<div class="card" style="margin-top:20px"><h3 style="margin:0 0 4px">Challenge scores over time</h3><p class="hint" style="margin:0 0 8px">Each point is one challenge (in date order) and the % that person got right; each line is a person. Hover or tap for everyone's scores; tap a name to show/hide.</p><div class="legend" id="chlleg"></div><div class="chart" id="chline" style="position:relative"></div></div>`;
   const BRK=`<div class="card" style="margin-top:20px"><h3 style="margin:0 0 4px">Challenge face-off by topic</h3><p class="hint" style="margin:0 0 8px">% correct on challenge questions only, for each person, by subtopic, week or organ system (cells need at least 3 answers). ★ = best in the group. Hover a cell for the count.</p><div id="chbrk">${chBreakHTML()}</div></div>`;
-  el.innerHTML=`${podiumHTML()}${starsHTML()}${LINE}${BRK}<h3 style="font-size:22px;margin:28px 0 10px">Your record</h3><div class="kpis"><div class="kpi"><b>${played.length}</b><span>challenge${played.length===1?'':'s'} played</span></div>
+  el.innerHTML=`${podiumHTML()}${LINE}${BRK}<h3 style="font-size:22px;margin:28px 0 10px">Your record</h3><div class="kpis"><div class="kpi"><b>${played.length}</b><span>challenge${played.length===1?'':'s'} played</span></div>
   <div class="kpi"><b>${w}–${l}${t?'–'+t:''}</b><span>wins–losses${t?'–ties':''} (head-to-head)</span></div>
   <div class="kpi"><b>${dec?Math.round(w/dec*100)+'%':'—'}</b><span>win rate</span></div>
   <div class="kpi"><b>${played.length?Math.round(sum/played.length*100)+'%':'—'}</b><span>your average score</span></div>
@@ -1188,7 +1196,7 @@ function setPT(k,quiet){PTAB=k;try{sessionStorage.setItem('qb:pt',k)}catch(e){}c
   P.querySelectorAll('.ptabs [data-pt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.pt===k));P.querySelectorAll('section.ptab').forEach(x=>x.classList.toggle('on',x.dataset.pt===k));
   if(quiet)return;if(k==='over'){drawCal();paintGoal()}else if(k==='trend'){drawOT()}else if(k==='lect'){drawLMap()}else if(k==='friends'){try{drawBoard()}catch(e){}}else if(k==='chal'){paintChStats();loadChallenges().then(paintChStats);loadAllChallenges()}
   const t=P.querySelector('.ptabs');if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:'start'})}
-document.addEventListener('click',e=>{const b=e.target.closest('.ptabs [data-pt]');if(b)setPT(b.dataset.pt);const d=e.target.closest('[data-chd]');if(d){CHD.dim=d.dataset.chd;const x=$('chbrk');if(x)x.innerHTML=chBreakHTML()}const c=e.target.closest('[data-chlp]');if(c){const u=c.dataset.chlp;CHL.hide.has(u)?CHL.hide.delete(u):CHL.hide.add(u);drawChLine()}});
+document.addEventListener('click',e=>{const b=e.target.closest('.ptabs [data-pt]');if(b)setPT(b.dataset.pt);const sw=e.target.closest('[data-stw]');if(sw){STV.who=sw.dataset.stw;paintStars()}const d=e.target.closest('[data-chd]');if(d){CHD.dim=d.dataset.chd;const x=$('chbrk');if(x)x.innerHTML=chBreakHTML()}const c=e.target.closest('[data-chlp]');if(c){const u=c.dataset.chlp;CHL.hide.has(u)?CHL.hide.delete(u):CHL.hide.add(u);drawChLine()}});
 function wireOT(){drawLMap();drawCal();if(!$('prog').dataset.lm){$('prog').dataset.lm=1;$('prog').addEventListener('click',e=>{const t=e.target.closest('[data-lmo],[data-lmall]');if(!t)return;
     if(t.dataset.lmo){const k=t.dataset.lmo;LM.hide.has(k)?LM.hide.delete(k):LM.hide.add(k);drawLMap()}else{LM.all=1;drawLMap()}});
     let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!$('v-progress').hidden){drawLMap();drawCal()}},200)})}if($('otdim'))$('otdim').onchange=()=>{OT.dim=$('otdim').value;drawOT()};if($('otsm'))$('otsm').onchange=()=>{OT.smooth=$('otsm').checked;drawOT()};
@@ -1210,7 +1218,7 @@ function myStats(){const ids=Object.keys(st.h).filter(k=>Q[+k]),ok=ids.filter(k=
   let streak=0;{const d=new Date();d.setHours(12);if(!days[dayKey(d.getTime()/6e4)])d.setDate(d.getDate()-1);while(days[dayKey(d.getTime()/6e4)]){streak++;d.setDate(d.getDate()-1)}}
   const first={};for(const [id,c] of L)if(!(id in first))first[id]=c;const fv=Object.values(first);
   return{uid:AUTH.uid,name:UQ||'Someone',bank:BANK,org,t:Date.now(),answered:ids.length,correct:ok,total:NQ,logged:L.length,firstAcc:fv.length?fv.reduce((a,b)=>a+b,0)/fv.length:null,
-    days:dd,tp,wk,streak,due:dueCount(),notes:noteCount()}}
+    days:dd,tp,wk,streak,due:dueCount(),notes:noteCount(),dsj:JSON.stringify(dayTopic(L))}}
 async function publishStats(){if(!DB||!AUTH||AUTH.uid==='local')return;const ref=Cloud.db.collection('stats').doc(BANK+'_'+AUTH.uid);
   try{if(shareOn())await ref.set(myStats());else await ref.delete()}catch(e){}}
 async function loadBoard(){if(!DB){BOARD=[];return}try{await publishStats();const sn=await withTimeout(Cloud.db.collection('stats').where('bank','==',BANK).get(),10000);const L=[];sn.forEach(d=>L.push(d.data()));BOARD=L}catch(e){BOARD=[]}}
@@ -1256,8 +1264,8 @@ function renderBoard(){const box=$('boardbody');if(!box)return;const B=(BOARD||[
   <div class="legend" id="bvleg">${B.map(u=>`<button type="button" class="lgb" data-bvp="${esc(u.uid)}" aria-pressed="${!BV.hidden.has(u.uid)}"><i style="background:${col[u.uid]}"></i>${esc(u.name)}</button>`).join('')}<span class="hint" style="margin:0;align-self:center">Tap a name to show/hide; hover the chart for numbers.</span></div>
   <div class="chart" id="bchart"></div>
   ${grid}
-  <h3 style="font-size:22px;margin:26px 0 6px">Strengths radar</h3><p class="hint" style="margin:0 0 6px">% correct per subtopic, or per organ system (use the switch above); bigger shape = stronger. Hover a name (or a shape) to highlight that person; tap a name to hide them.</p><div class="chart" id="bradar"></div>`;
-  window.__B={B,col};drawBoard();
+  <h3 style="font-size:22px;margin:26px 0 6px">Strengths radar</h3><p class="hint" style="margin:0 0 6px">% correct per subtopic, or per organ system (use the switch above); bigger shape = stronger. Hover a name (or a shape) to highlight that person; tap a name to hide them.</p><div class="chart" id="bradar"></div><div id="starsbox"></div>`;
+  window.__B={B,col};STB=BOARD;drawBoard();paintStars();
 }
 function drawBoard(anim=true){const {B,col}=window.__B||{};if(!B||!$('bchart'))return;
   const all=[...new Set(B.flatMap(u=>(u.days||[]).map(d=>d.d)))].sort();if(!all.length){$('bchart').innerHTML='<p class="hint">No daily data yet.</p>';drawGrid();drawRadar(anim);return}
@@ -1274,10 +1282,10 @@ function drawBoard(anim=true){const {B,col}=window.__B||{};if(!B||!$('bchart'))r
   hoverLines($('bchart'),ch,dd,series,(s,i)=>{const r=s.raw[i];return BV.metric==='cum'?`${s.v[i]} total`:BV.metric==='n'?`${r.n} answers`:(r.n?`${Math.round(r.k/r.n*100)}% (${r.k}/${r.n})${BV.smooth&&s.v[i]!=null?` · avg ${Math.round(s.v[i]*100)}%`:''}`:'—')});
   drawGrid();drawRadar(anim)}
 const BDIM=()=>BV.dim==='org'?{keys:Object.keys(ORGN),lab:k=>ORGN[k],get:u=>u.org||{},name:'organ system'}:{keys:TOPS,lab:k=>k,get:u=>u.tp||{},name:'subtopic'};
-function drawGrid(){const {B}=window.__B||{};const el=$('bgrid');if(!el||!B)return;const X=BDIM();const tps=X.keys.filter(t=>B.some(u=>X.get(u)[t]&&X.get(u)[t][0]>=3));
+function drawGrid(){const {B}=window.__B||{};const el=$('bgrid');if(!el||!B)return;const X=BDIM();const SH=computeStars().hold,kk=t=>(BV.dim==='org'?'org:':'tp:')+t;const tps=X.keys.filter(t=>B.some(u=>X.get(u)[t]&&X.get(u)[t][0]>=3));
   const miss=BV.dim==='org'?B.filter(u=>!u.org).map(u=>u.name):[];
   el.innerHTML=(tps.length?`<div class="scroll"><table class="heat"><thead><tr><th></th>${B.map(u=>`<th>${esc(u.name)}</th>`).join('')}</tr></thead><tbody>${tps.map(t=>{const vals=B.map(u=>{const z=X.get(u)[t];return z&&z[0]>=3?z[1]/z[0]:null});const mx=Math.max(...vals.filter(v=>v!=null));
-    return `<tr><th class="r" style="cursor:default">${esc(X.lab(t))}</th>${vals.map((v,i)=>v==null?'<td style="background:var(--panel)"></td>':`<td style="background:${heatColor(v)};color:${v>=.75?'#fff':'#14110f'}" title="${esc(B[i].name)} · ${esc(X.lab(t))}: ${X.get(B[i])[t][1]}/${X.get(B[i])[t][0]}">${Math.round(v*100)}${v===mx&&vals.filter(x=>x!=null).length>1?' ★':''}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`:'<p class="hint">Not enough answers yet.</p>')
+    return `<tr><th class="r" style="cursor:default">${esc(X.lab(t))}</th>${vals.map((v,i)=>v==null?'<td style="background:var(--panel)"></td>':`<td style="background:${heatColor(v)};color:${v>=.75?'#fff':'#14110f'}" title="${esc(B[i].name)} · ${esc(X.lab(t))}: ${X.get(B[i])[t][1]}/${X.get(B[i])[t][0]}">${Math.round(v*100)}${v===mx&&vals.filter(x=>x!=null).length>1?' ★':''}${SH[kk(t)]===B[i].uid?' 👑':''}</td>`).join('')}</tr>`}).join('')}</tbody></table></div><p class="hint" style="margin:6px 0 0">👑 = current title holder (see Stars &amp; badges below).</p>`:'<p class="hint">Not enough answers yet.</p>')
    +(miss.length?`<p class="hint" style="margin:6px 0 0">${miss.map(esc).join(', ')} will appear here the next time they open the site.</p>`:'')}
 function drawRadar(anim=true){const {B,col}=window.__B||{};const box=$('bradar');if(!box)return;
   const X=BDIM();const axes=X.keys.filter(t=>B.filter(u=>X.get(u)[t]&&X.get(u)[t][0]>=3).length>=1);if(axes.length<3){box.innerHTML=`<p class="hint">Answer a few more questions across ${BV.dim==='org'?'heart, lungs and kidney':'subtopics'} to see the radar.</p>`;return}
@@ -1535,7 +1543,7 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);view=VIEWS.inc
   st.h=Object.fromEntries(Object.entries(st.h).filter(([k])=>Q[+k]));st.f=st.f.filter(i=>Q[i]);
   if(st.ses&&(!Array.isArray(st.ses.ids)||st.ses.ids.some(i=>!Q[i])))st.ses=null;
   migrateRv();
-  $('load').hidden=true;renderLecs();listenGroup();registerMe();loadPeople().then(paintTog);setTimeout(publishStats,4000);setTimeout(loadChallenges,1500);
+  $('load').hidden=true;renderLecs();listenGroup();registerMe();loadPeople().then(paintTog);setTimeout(()=>publishStats().then(starCheck,starCheck),4000);setTimeout(loadChallenges,1500);
   window.__refresh=()=>{migrateRv();st.dh=st.dh||{};st.h=Object.fromEntries(Object.entries(st.h).filter(([k])=>Q[+k]));st.f=st.f.filter(i=>Q[i]);
     if(view==='practice')renderSetup();else if(view==='progress')renderProgress();else if(view==='notes')renderNotes()};
   const h=location.hash.slice(1);view=['notes','progress','drugs','flash'].includes(h)?h:'practice';route()})();
