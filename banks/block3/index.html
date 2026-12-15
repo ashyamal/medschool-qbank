@@ -895,7 +895,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   else if(t.dataset.chrev){$('chal').hidden=true;startSession(t.dataset.chrev.split(',').map(Number).filter(i=>Q[i]),'review')}});
 
 /* ---------- progress over time ---------- */
-let OT={dim:'all',heat:'tp',range:14,smooth:false};let BV={metric:'cum',range:14,smooth:false,hidden:new Set(),hi:null};
+let OT={dim:'all',heat:'tp',range:14,smooth:false};let BV={dim:'tp',metric:'cum',range:14,smooth:false,hidden:new Set(),hi:null};
 const dayKey=m=>{const d=new Date(m*6e4);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dayLab=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 function dayList(){const L=st.log||[];if(!L.length)return[];const out=[];const d=new Date(L[0][2]*6e4);d.setHours(12,0,0,0);const end=new Date();end.setHours(12,0,0,0);
@@ -1016,10 +1016,10 @@ addEventListener('pagehide',()=>{if(statT){clearTimeout(statT);statT=null;publis
 function myStats(){const ids=Object.keys(st.h).filter(k=>Q[+k]),ok=ids.filter(k=>st.h[k].c).length;
   const L=st.log||[],days={};for(const [id,c,m] of L){const k=dayKey(m);const z=days[k]||(days[k]={n:0,k:0});z.n++;z.k+=c}
   const dk=Object.keys(days).sort().slice(-30),dd=dk.map(k=>({d:k,n:days[k].n,k:days[k].k}));
-  const tp={},wk={};for(const k of ids){const q=Q[+k],c=st.h[k].c?1:0;for(const t of q.tp){const z=tp[t]||(tp[t]=[0,0]);z[0]++;z[1]+=c}const z=wk[q.w]||(wk[q.w]=[0,0]);z[0]++;z[1]+=c}
+  const tp={},wk={},org={};for(const k of ids){const q=Q[+k],c=st.h[k].c?1:0;{const o=organ(q.T);const z=org[o]||(org[o]=[0,0]);z[0]++;z[1]+=c}for(const t of q.tp){const z=tp[t]||(tp[t]=[0,0]);z[0]++;z[1]+=c}const z=wk[q.w]||(wk[q.w]=[0,0]);z[0]++;z[1]+=c}
   let streak=0;{const d=new Date();d.setHours(12);if(!days[dayKey(d.getTime()/6e4)])d.setDate(d.getDate()-1);while(days[dayKey(d.getTime()/6e4)]){streak++;d.setDate(d.getDate()-1)}}
   const first={};for(const [id,c] of L)if(!(id in first))first[id]=c;const fv=Object.values(first);
-  return{uid:AUTH.uid,name:UQ||'Someone',bank:BANK,t:Date.now(),answered:ids.length,correct:ok,total:NQ,logged:L.length,firstAcc:fv.length?fv.reduce((a,b)=>a+b,0)/fv.length:null,
+  return{uid:AUTH.uid,name:UQ||'Someone',bank:BANK,org,t:Date.now(),answered:ids.length,correct:ok,total:NQ,logged:L.length,firstAcc:fv.length?fv.reduce((a,b)=>a+b,0)/fv.length:null,
     days:dd,tp,wk,streak,due:dueCount(),notes:noteCount()}}
 async function publishStats(){if(!DB||!AUTH||AUTH.uid==='local')return;const ref=Cloud.db.collection('stats').doc(BANK+'_'+AUTH.uid);
   try{if(shareOn())await ref.set(myStats());else await ref.delete()}catch(e){}}
@@ -1057,7 +1057,7 @@ function renderBoard(){const box=$('boardbody');if(!box)return;const B=(BOARD||[
   const table=`<div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Name</th><th>Answered</th><th>Accuracy</th><th>Last 7 days <span style="font-weight:400">(answers · % right)</span></th><th>First-try accuracy</th><th>Streak</th><th>Strongest</th><th>Needs work</th></tr></thead><tbody>${B.map((u,i)=>{const r=recent(u),tb=tpBest(u);
     return `<tr class="${u.uid===AUTH.uid?'me':''}"><td>${i+1}</td><td><span class="sw" style="background:${col[u.uid]}"></span><b>${esc(u.name)}</b>${u.uid===AUTH.uid?' (you)':''}</td><td>${u.answered} <span class="hint" style="margin:0">(${pct(u.answered,u.total||NQ)}%)</span></td><td>${u.answered?Math.round(acc(u)*100)+'%':'—'}</td><td>${r.n?`${r.n} q · ${Math.round(r.a*100)}%`:'—'}</td><td>${u.firstAcc!=null?Math.round(u.firstAcc*100)+'%':'—'}</td><td>${u.streak||0} d</td><td>${tb?esc(tb.hi[0])+' '+Math.round(tb.hi[1]*100)+'%':'—'}</td><td>${tb&&tb.lo[0]!==tb.hi[0]?esc(tb.lo[0])+' '+Math.round(tb.lo[1]*100)+'%':'—'}</td></tr>`}).join('')}</tbody></table></div>`;
   const tps=TOPS.filter(t=>B.some(u=>(u.tp||{})[t]&&u.tp[t][0]>=3));
-  const grid=tps.length?`<h3 style="font-size:22px;margin:26px 0 6px">Subtopic face-off</h3><p class="hint" style="margin:0 0 8px">% correct by subtopic (at least 3 answered); ★ = best in the group.</p><div class="scroll"><table class="heat"><thead><tr><th></th>${B.map(u=>`<th>${esc(u.name)}</th>`).join('')}</tr></thead><tbody>${tps.map(t=>{const vals=B.map(u=>{const z=(u.tp||{})[t];return z&&z[0]>=3?z[1]/z[0]:null});const mx=Math.max(...vals.filter(v=>v!=null));
+  const grid=`<h3 style="font-size:22px;margin:26px 0 6px">Face-off</h3><div class="vctl"><span class="hint" style="margin:0">Compare by:</span><div class="seg">${[['tp','Subtopic'],['org','Heart vs lung vs kidney']].map(([k,l])=>`<button type="button" data-bvd="${k}" aria-pressed="${BV.dim===k}">${l}</button>`).join('')}</div></div><p class="hint" style="margin:0 0 8px">% correct (at least 3 answered); ★ = best in the group. This switch also changes the strengths radar.</p><div id="bgrid"></div>`;const __unused=tps.length?`<div class="scroll"><table class="heat"><thead><tr><th></th>${B.map(u=>`<th>${esc(u.name)}</th>`).join('')}</tr></thead><tbody>${tps.map(t=>{const vals=B.map(u=>{const z=(u.tp||{})[t];return z&&z[0]>=3?z[1]/z[0]:null});const mx=Math.max(...vals.filter(v=>v!=null));
     return `<tr><th class="r" style="cursor:default">${esc(t)}</th>${vals.map((v,i)=>v==null?'<td style="background:var(--panel)"></td>':`<td style="background:${heatColor(v)};color:${v>=.75?'#fff':'#14110f'}" title="${esc(B[i].name)} · ${esc(t)}: ${B[i].tp[t][1]}/${B[i].tp[t][0]}">${Math.round(v*100)}${v===mx&&vals.filter(x=>x!=null).length>1?' ★':''}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`:'';
   box.innerHTML=`${bd.length?`<div class="badges">${bd.map(([e,t,x,f])=>`<div class="badge"><span class="e">${e}</span><span style="display:block">${t}</span><b>${esc(x.u.name)}</b><span>${f(x)}</span></div>`).join('')}</div>`:''}
   ${table}
@@ -1066,11 +1066,11 @@ function renderBoard(){const box=$('boardbody');if(!box)return;const B=(BOARD||[
   <div class="legend" id="bvleg">${B.map(u=>`<button type="button" class="lgb" data-bvp="${esc(u.uid)}" aria-pressed="${!BV.hidden.has(u.uid)}"><i style="background:${col[u.uid]}"></i>${esc(u.name)}</button>`).join('')}<span class="hint" style="margin:0;align-self:center">Tap a name to show/hide; hover the chart for numbers.</span></div>
   <div class="chart" id="bchart"></div>
   ${grid}
-  <h3 style="font-size:22px;margin:26px 0 6px">Strengths radar</h3><p class="hint" style="margin:0 0 6px">% correct per subtopic; bigger shape = stronger. Hover a name (or a shape) to highlight that person; tap a name to hide them.</p><div class="chart" id="bradar"></div>`;
+  <h3 style="font-size:22px;margin:26px 0 6px">Strengths radar</h3><p class="hint" style="margin:0 0 6px">% correct per subtopic, or per organ system (use the switch above); bigger shape = stronger. Hover a name (or a shape) to highlight that person; tap a name to hide them.</p><div class="chart" id="bradar"></div>`;
   window.__B={B,col};drawBoard();
 }
 function drawBoard(anim=true){const {B,col}=window.__B||{};if(!B||!$('bchart'))return;
-  const all=[...new Set(B.flatMap(u=>(u.days||[]).map(d=>d.d)))].sort();if(!all.length){$('bchart').innerHTML='<p class="hint">No daily data yet.</p>';return}
+  const all=[...new Set(B.flatMap(u=>(u.days||[]).map(d=>d.d)))].sort();if(!all.length){$('bchart').innerHTML='<p class="hint">No daily data yet.</p>';drawGrid();drawRadar(anim);return}
   const days=[];{const [y,m,d]=all[0].split('-').map(Number);const c=new Date(y,m-1,d,12);const e=new Date();e.setHours(12);while(c<=e){days.push(dayKey(c.getTime()/6e4));c.setDate(c.getDate()+1)}}
   const dd=BV.range?days.slice(-BV.range):days.slice(-60);const W=Math.max(300,Math.round($('bchart').clientWidth||720));
   const series=B.map(u=>{const m={};(u.days||[]).forEach(d=>m[d.d]=d);const raw=dd.map(d=>m[d]||{n:0,k:0});let v;
@@ -1082,22 +1082,29 @@ function drawBoard(anim=true){const {B,col}=window.__B||{};if(!B||!$('bchart'))r
   const fmt=BV.metric==='acc'?v=>Math.round(v*100)+'%':v=>Math.round(v);
   const ch=chartLines({series,days:dd,W,fmt,max:top,hi:BV.hi,label:'Leaderboard race chart'});$('bchart').innerHTML=ch.svg+'<div class="tip" hidden></div>';if(anim)animate($('bchart'));else $('bchart').querySelectorAll('.pop').forEach(e=>e.classList.remove('pop'));
   hoverLines($('bchart'),ch,dd,series,(s,i)=>{const r=s.raw[i];return BV.metric==='cum'?`${s.v[i]} total`:BV.metric==='n'?`${r.n} answers`:(r.n?`${Math.round(r.k/r.n*100)}% (${r.k}/${r.n})${BV.smooth&&s.v[i]!=null?` · avg ${Math.round(s.v[i]*100)}%`:''}`:'—')});
-  drawRadar(anim)}
+  drawGrid();drawRadar(anim)}
+const BDIM=()=>BV.dim==='org'?{keys:Object.keys(ORGN),lab:k=>ORGN[k],get:u=>u.org||{},name:'organ system'}:{keys:TOPS,lab:k=>k,get:u=>u.tp||{},name:'subtopic'};
+function drawGrid(){const {B}=window.__B||{};const el=$('bgrid');if(!el||!B)return;const X=BDIM();const tps=X.keys.filter(t=>B.some(u=>X.get(u)[t]&&X.get(u)[t][0]>=3));
+  const miss=BV.dim==='org'?B.filter(u=>!u.org).map(u=>u.name):[];
+  el.innerHTML=(tps.length?`<div class="scroll"><table class="heat"><thead><tr><th></th>${B.map(u=>`<th>${esc(u.name)}</th>`).join('')}</tr></thead><tbody>${tps.map(t=>{const vals=B.map(u=>{const z=X.get(u)[t];return z&&z[0]>=3?z[1]/z[0]:null});const mx=Math.max(...vals.filter(v=>v!=null));
+    return `<tr><th class="r" style="cursor:default">${esc(X.lab(t))}</th>${vals.map((v,i)=>v==null?'<td style="background:var(--panel)"></td>':`<td style="background:${heatColor(v)};color:${v>=.75?'#fff':'#14110f'}" title="${esc(B[i].name)} · ${esc(X.lab(t))}: ${X.get(B[i])[t][1]}/${X.get(B[i])[t][0]}">${Math.round(v*100)}${v===mx&&vals.filter(x=>x!=null).length>1?' ★':''}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`:'<p class="hint">Not enough answers yet.</p>')
+   +(miss.length?`<p class="hint" style="margin:6px 0 0">${miss.map(esc).join(', ')} will appear here the next time they open the site.</p>`:'')}
 function drawRadar(anim=true){const {B,col}=window.__B||{};const box=$('bradar');if(!box)return;
-  const axes=TOPS.filter(t=>B.filter(u=>(u.tp||{})[t]&&u.tp[t][0]>=3).length>=1);if(axes.length<3){box.innerHTML='<p class="hint">Answer a few more questions across subtopics to see the radar.</p>';return}
+  const X=BDIM();const axes=X.keys.filter(t=>B.filter(u=>X.get(u)[t]&&X.get(u)[t][0]>=3).length>=1);if(axes.length<3){box.innerHTML=`<p class="hint">Answer a few more questions across ${BV.dim==='org'?'heart, lungs and kidney':'subtopics'} to see the radar.</p>`;return}
   const W=Math.max(300,Math.min(640,Math.round(box.clientWidth||600))),H=W,cx=W/2,cy=H/2,R=W/2-70,n=axes.length;
   const pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[cx+Math.cos(a)*R*v,cy+Math.sin(a)*R*v]};let g='';
   for(const r of [.25,.5,.75,1])g+=`<polygon points="${axes.map((_,i)=>pt(i,r).join(',')).join(' ')}" fill="none" stroke="var(--grid)"/>`;
-  axes.forEach((t,i)=>{const [x,y]=pt(i,1),[lx,ly]=pt(i,1.14);g+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--grid)"/><text x="${lx}" y="${ly+4}" text-anchor="${Math.abs(lx-cx)<8?'middle':lx>cx?'start':'end'}">${esc(t)}</text>`});
+  axes.forEach((t,i)=>{const [x,y]=pt(i,1),[lx,ly]=pt(i,1.14);g+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--grid)"/><text x="${lx}" y="${ly+4}" text-anchor="${Math.abs(lx-cx)<8?'middle':lx>cx?'start':'end'}">${esc(X.lab(t))}</text>`});
   g+=`<text x="${cx+4}" y="${cy-R*.5-2}">50%</text><text x="${cx+4}" y="${cy-R+12}">100%</text>`;
-  for(const u of B){if(BV.hidden.has(u.uid))continue;const vals=axes.map(t=>{const z=(u.tp||{})[t];return z&&z[0]>=3?z[1]/z[0]:0});const pts=vals.map((v,i)=>pt(i,v).join(',')).join(' ');const on=BV.hi===u.uid,dim=BV.hi&&!on;
-    g+=`<polygon class="${anim?'pop':''}" data-rp="${esc(u.uid)}" points="${pts}" fill="${col[u.uid]}" fill-opacity="${on?.3:dim?.04:.12}" stroke="${col[u.uid]}" stroke-width="${on?3:2}" stroke-opacity="${dim?.3:1}" style="cursor:pointer"><title>${esc(u.name)}: ${axes.map((t,i)=>t+' '+Math.round(vals[i]*100)+'%').join(', ')}</title></polygon>`}
-  box.innerHTML=`<svg class="radar" viewBox="0 0 ${W} ${H}" style="max-width:640px;margin:auto" role="img" aria-label="Subtopic radar chart">${g}</svg>`;
+  for(const u of B){if(BV.hidden.has(u.uid))continue;const vals=axes.map(t=>{const z=X.get(u)[t];return z&&z[0]>=3?z[1]/z[0]:0});const pts=vals.map((v,i)=>pt(i,v).join(',')).join(' ');const on=BV.hi===u.uid,dim=BV.hi&&!on;
+    g+=`<polygon class="${anim?'pop':''}" data-rp="${esc(u.uid)}" points="${pts}" fill="${col[u.uid]}" fill-opacity="${on?.3:dim?.04:.12}" stroke="${col[u.uid]}" stroke-width="${on?3:2}" stroke-opacity="${dim?.3:1}" style="cursor:pointer"><title>${esc(u.name)}: ${axes.map((t,i)=>X.lab(t)+' '+Math.round(vals[i]*100)+'%').join(', ')}</title></polygon>`}
+  box.innerHTML=`<svg class="radar" viewBox="0 0 ${W} ${H}" style="max-width:640px;margin:auto" role="img" aria-label="${BV.dim==='org'?'Organ system':'Subtopic'} radar chart">${g}</svg>`;
   box.querySelectorAll('[data-rp]').forEach(p=>{p.addEventListener('pointerenter',()=>{if(BV.hi!==p.dataset.rp){BV.hi=p.dataset.rp;drawBoard(false)}});p.addEventListener('pointerleave',()=>{setTimeout(()=>{if(BV.hi===p.dataset.rp&&!box.matches(':hover')){BV.hi=null;drawBoard(false)}},50)})});
   box.onpointerleave=()=>{if(BV.hi){BV.hi=null;drawBoard(false)}}}
 async function wireBoard(){const sb=$('shareme');if(!sb)return;
   const bb=$('boardbody');if(!bb.dataset.w){bb.dataset.w=1;bb.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
-    if(t.dataset.bvm){BV.metric=t.dataset.bvm;bb.querySelectorAll('[data-bvm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.bvm===BV.metric));$('bvsml').style.display=BV.metric==='acc'?'inline-flex':'none';drawBoard()}
+    if(t.dataset.bvd){BV.dim=t.dataset.bvd;bb.querySelectorAll('[data-bvd]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.bvd===BV.dim));drawGrid();drawRadar(true)}
+    else if(t.dataset.bvm){BV.metric=t.dataset.bvm;bb.querySelectorAll('[data-bvm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.bvm===BV.metric));$('bvsml').style.display=BV.metric==='acc'?'inline-flex':'none';drawBoard()}
     else if(t.dataset.bvr!==undefined){BV.range=+t.dataset.bvr;bb.querySelectorAll('[data-bvr]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.bvr===BV.range));drawBoard()}
     else if(t.dataset.bvp){const u=t.dataset.bvp;BV.hidden.has(u)?BV.hidden.delete(u):BV.hidden.add(u);t.setAttribute('aria-pressed',!BV.hidden.has(u));drawBoard()}});
     bb.addEventListener('change',e=>{if(e.target.id==='bvsm'){BV.smooth=e.target.checked;drawBoard()}});
