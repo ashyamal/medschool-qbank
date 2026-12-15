@@ -619,10 +619,10 @@ function vScore(v){const n=v.name;let sc=0;if(!/^en/i.test(v.lang))return -1e3;i
   if(/\b(ava|zoe|evan|nathan|samantha|allison|susan|tom|aria|jenny|guy|emma|andrew|brian)\b/i.test(n))sc+=12;if(/en[-_]US/i.test(v.lang))sc+=6;else if(/en[-_](GB|AU|CA|IE)/i.test(v.lang))sc+=3;return sc}
 let VOICES=[];function getV(){try{VOICES=speechSynthesis.getVoices().filter(v=>vScore(v)>-100).sort((a,b)=>vScore(b)-vScore(a)||a.name.localeCompare(b.name))}catch(e){VOICES=[]}}
 function loadVoices(){getV();
-  document.querySelectorAll('select.vsel').forEach(el=>{const cur=el.value;el.innerHTML=voiceOpts();if(cur)el.value=cur})}
+  document.querySelectorAll('select.vsel').forEach(el=>{el.innerHTML=voiceOpts()})}
 try{speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',loadVoices);loadVoices()}catch(e){}
 function myVoice(){const n=vPref();if(!VOICES.length)getV();return VOICES.find(v=>v.name===n)||VOICES[0]||null}
-function voiceOpts(){const m=myVoice(),ai=AIX&&Object.keys(AIX).length,vp=vPref();return (ai?`<option value="__ai" ${!vp||vp==='__ai'?'selected':''}>✨ Natural voice (best)</option>`:'')+(VOICES.length?VOICES.map((v,i)=>`<option value="${esc(v.name)}" ${m&&m.name===v.name?'selected':''}>${esc(v.name)}${i===0?' ★':''}</option>`).join(''):'<option value="">Device voice</option>')}
+function voiceOpts(){const m=myVoice(),ai=AIX&&Object.keys(AIX).length,vp=vPref();return (ai?`<option value="__ai" ${!vp||vp==='__ai'?'selected':''}>✨ Natural voice (best)</option>`:'')+(VOICES.length?VOICES.map((v,i)=>`<option value="${esc(v.name)}" ${(ai&&(!vp||vp==='__ai'))?'':(m&&m.name===v.name?'selected':'')}>${esc(v.name)}${i===0?' ★':''}</option>`).join(''):'<option value="">Device voice</option>')}
 const voiceSel=()=>`<select class="vsel" aria-label="Voice" title="Voice (★ = best one found on this device)">${voiceOpts()}</select>`;
 document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('vsel')){try{localStorage.setItem('qb:voice2',e.target.value)}catch(x){}document.querySelectorAll('select.vsel').forEach(el=>el.value=e.target.value);
   if(NA.on&&!NA.paused){stopSpeech();NA.play()}else if(!(FL&&FL.listen&&!FL.paused)){const ids=Object.keys(AIX||{});isAI()&&ids.length?playClip(ids[0],0,+(st.opt&&st.opt.prate||1),null,'This is how this voice sounds.'):speak('This is how this voice sounds.',+(st.opt&&st.opt.prate||1))}}});
