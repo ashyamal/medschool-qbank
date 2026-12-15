@@ -70,5 +70,6 @@ async function counts(u,banks){const out={};if(!u||!Cloud.ok)return out;
     '<div class="soon">More banks will appear here as they are added.</div>';
 })();
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>

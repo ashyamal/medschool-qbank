@@ -222,6 +222,7 @@ b.ui{font-weight:600}
 <li>Tap ✕ to cross out a choice; press and hold on words to select them, then tap <b class="ui">Highlight</b>.</li>
 <li><b>Dark mode</b>: tap <b class="ui">Dark mode</b> (or <b class="ui">Light mode</b>) in the menu to switch; your choice is remembered on that device. Until you choose, the site follows your phone's setting.</li>
 <li>Tip: in your phone browser's share menu, choose <b>Add to Home Screen</b> to open the site like an app.</li>
+<li><b>No signal? Keep going.</b> After you've opened the site once with internet, it also opens without a connection (the app and questions take about 3 MB on your phone; audio and images aren't downloaded ahead of time). Answers, flags and notes save on your phone, the top bar says “offline”, and everything syncs to your account by itself as soon as you're back online. Lecture audio and images you haven't opened before need a connection.</li>
 </ul>
 
 <h2 id="keys">Keyboard shortcuts (computer)</h2>
@@ -241,5 +242,6 @@ b.ui{font-weight:600}
 <h2 id="privacy">Privacy</h2>
 <p>Only you can see your answers, flags and notes. Challenges are visible to signed-in users of the site, and show only names, scores and which questions were right or wrong. Problem reports are visible to everyone signed in to the site. The question banks themselves can be opened by anyone with the link, and the site asks search engines not to list them.</p>
 </main>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>

@@ -386,6 +386,7 @@ async function openUser(u){UQ=u.label;const uid=u.uid;if(unsub){try{unsub()}catc
   fresh=!(local||legacy);
   syncMsg('connecting…');
   DB=Cloud.ok&&uid!=='local'?Cloud.db:null;
+  if(DB&&navigator.onLine===false){syncMsg('offline · saving on this device, syncs when you\'re back online','off');return}
   if(!DB){syncMsg('saved on this device only','off');$('sync').hidden=false;
     $('sync').textContent='Cloud saving is not set up yet, so progress is saved in this browser only.';return}
   $('sync').hidden=true;
@@ -399,7 +400,11 @@ async function openUser(u){UQ=u.label;const uid=u.uid;if(unsub){try{unsub()}catc
     unsub=DOCREF.onSnapshot(sn=>{if(!sn.exists)return;const d=sn.data();if(d.sid===SID||(d.at||0)<=lastAt)return;lastAt=d.at||0;
       const r=parseSt(d.s);if(!r)return;const keep=st.ses,keepD=st.dses;st=merge(st,r);st.ses=keep;st.dses=keepD;lsSet(LKEY(AUTH.uid),JSON.stringify(st));
       if(window.__refresh)window.__refresh()},()=>{});
-  }catch(e){DOCREF=null;syncMsg('saved on this device only','off')}}
+  }catch(e){DOCREF=null;syncMsg('offline · saving on this device, syncs when you\'re back online','off')}}
+let reopening=false;async function resync(){if(reopening||!AUTH||DOCREF||!Cloud.ok||AUTH.uid==='local'||navigator.onLine===false||!D)return;reopening=true;
+  try{if(wTimer){clearTimeout(wTimer);wTimer=null}lsSet(LKEY(AUTH.uid),JSON.stringify(st));const keep=st.ses,keepD=st.dses;await openUser(AUTH);if(keep)st.ses=keep;if(keepD)st.dses=keepD;
+    if(DOCREF){st.h=Object.fromEntries(Object.entries(st.h).filter(([k])=>Q[+k]));lsSet(LKEY(AUTH.uid),JSON.stringify(st));pushRemote();setTimeout(publishStats,3000);if(window.__refresh)window.__refresh()}}finally{reopening=false}}
+addEventListener('online',()=>setTimeout(resync,1500));addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resync()});setInterval(resync,60000);
 async function switchUser(){if(wTimer){clearTimeout(wTimer);wTimer=null;await pushRemote()}try{await Cloud.signOut()}catch(e){}location.hash='';location.reload()}
 function askName(u,edit){return new Promise(res=>{const g=$('namegate'),inp=$('nmin');g.hidden=false;
   inp.value=edit?(UQ||''):((u.label||'').includes('@')?'':(u.label||'').split(' ')[0]);inp.focus();
@@ -1330,7 +1335,7 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);view=VIEWS.inc
 /* ---------- load ---------- */
 (async()=>{const dataP=fetch('data.json');
   const u=await askUser();AUTH=u;
-  if(Cloud.ok&&u.uid!=='local'){const nm=await withTimeout(Cloud.getName(u.uid),6000);if(nm&&nm!=='__timeout'){u.label=nm;window.__named=1}
+  if(Cloud.ok&&u.uid!=='local'&&navigator.onLine!==false){const nm=await withTimeout(Cloud.getName(u.uid),6000);if(nm&&nm!=='__timeout'){u.label=nm;window.__named=1}
     else if(nm!=='__timeout'){const g=(u.label||'').trim();if(g&&!g.includes('@')&&g!=='Signed in'){window.__named=1}else{u.label=await askName(u);window.__named=1}}}
   $('load').hidden=false;await openUser(u);
   try{const r=await dataP;const rd=r.body.getReader();const parts=[];let got=0;
@@ -1351,5 +1356,6 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);view=VIEWS.inc
   const h=location.hash.slice(1);view=['notes','progress','drugs','flash'].includes(h)?h:'practice';route()})();
 }
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../../sw.js').catch(()=>{}))</script>
 </body>
 </html>
