@@ -930,6 +930,30 @@ function podiumHTML(){const src=ALLCH||CH;const T={};let n=0;
   <div class="podium">${ord.map(t=>`<div class="pod${t.uid===me?' me':''}"><span class="pm">${mx[t.rk]||'🎯'}</span><b>${esc(t.name)}${t.uid===me?' (you)':''}</b><span class="podp">${t.pts} pts</span><div class="pb" style="height:${hgt[t.rk]||50}px"><span>${t.rk}</span></div></div>`).join('')}</div>
   <div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Name</th><th title="Gold">🥇</th><th title="Silver">🥈</th><th title="Bronze">🥉</th><th>Points</th><th>Played</th></tr></thead><tbody>
   ${L.map(t=>`<tr${t.uid===me?' class="meRow"':''}><td>${t.rk}</td><td><b>${esc(t.name)}</b>${t.uid===me?' (you)':''}</td><td>${t.g}</td><td>${t.si}</td><td>${t.b}</td><td><b>${t.pts}</b></td><td>${t.n}</td></tr>`).join('')}</tbody></table></div></div>`}
+const CHL={hide:new Set()};
+function chLineData(){const src=(ALLCH||CH).filter(c=>Object.keys(c.results||{}).length).sort((a,b)=>a.t-b.t);const P={};
+  src.forEach((c,i)=>{for(const [u,r] of Object.entries(c.results||{})){const p=P[u]||(P[u]={uid:u,name:r.name||nameOf(u),pts:[]});if(r.name)p.name=r.name;p.pts.push({i,v:r.score/c.n,s:r.score,n:c.n})}});
+  const ppl=Object.values(P).sort((a,b)=>(a.uid===AUTH.uid?-1:b.uid===AUTH.uid?1:a.name.localeCompare(b.name)));const bc=window.__B&&window.__B.col;
+  ppl.forEach((p,i)=>p.col=(bc&&bc[p.uid])||SC[i%SC.length]);return{src,ppl}}
+function drawChLine(){const box=$('chline');if(!box)return;const {src,ppl}=chLineData();
+  if(src.length<2){box.innerHTML='<p class="hint">The chart appears after 2 or more challenges have been played.</p>';$('chlleg').innerHTML='';return}
+  $('chlleg').innerHTML=ppl.map(p=>`<button type="button" class="lgb" data-chlp="${esc(p.uid)}" aria-pressed="${!CHL.hide.has(p.uid)}"><i style="background:${p.col}"></i>${esc(p.name)}${p.uid===AUTH.uid?' (you)':''}</button>`).join('');
+  const W=Math.max(300,Math.min(900,box.clientWidth||600)),H=Math.round(Math.max(220,Math.min(300,W*.42))),L=46,R=18,T=16,B=34,iw=W-L-R,ih=H-T-B,n=src.length;
+  const x=i=>L+(n<=1?iw/2:i*iw/(n-1)),y=v=>T+ih*(1-v);let g='';
+  for(const v of [0,.25,.5,.75,1])g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v*100}%</text>`;
+  const step=Math.max(1,Math.ceil(n/Math.max(3,Math.floor(iw/70))));const fd=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  {let last='';src.forEach((c,i)=>{const lb=fd(c.t);if((i%step===0||i===n-1)&&lb!==last){last=lb;g+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle">${lb}</text>`}})}
+  g+=`<line class="xh" x1="0" x2="0" y1="${T}" y2="${T+ih}" stroke="var(--axis)" stroke-dasharray="3 3" opacity="0"/>`;
+  for(const p of ppl){if(CHL.hide.has(p.uid))continue;const d=p.pts.map((q,k)=>`${k?'L':'M'}${x(q.i).toFixed(1)},${y(q.v).toFixed(1)}`).join('');
+    g+=`<path d="${d}" fill="none" stroke="${p.col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="draw"/>`+p.pts.map(q=>`<circle cx="${x(q.i)}" cy="${y(q.v)}" r="4.5" fill="${p.col}" stroke="var(--bg)" stroke-width="2"/>`).join('')}
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Challenge scores over time">${g}</svg><div class="tip" hidden></div>`;animate(box);
+  const svg=box.querySelector('svg'),tip=box.querySelector('.tip'),xh=svg.querySelector('.xh');
+  const at=e=>{const b=svg.getBoundingClientRect(),k=W/b.width,px=(e.clientX-b.left)*k;return Math.max(0,Math.min(n-1,Math.round((px-L)/(iw/Math.max(1,n-1)))))};
+  const show=e=>{const i=at(e),c=src[i],R=c.results||{};const rows=ppl.filter(p=>!CHL.hide.has(p.uid)&&R[p.uid]).sort((a,b)=>R[b.uid].score-R[a.uid].score);
+    xh.setAttribute('x1',x(i));xh.setAttribute('x2',x(i));xh.setAttribute('opacity','.7');
+    tip.innerHTML=`<b>Challenge ${i+1} · ${fd(c.t)} · ${c.n} q</b>`+rows.map(p=>`<br><span style="color:${p.col}">●</span> ${esc(p.name)}: ${R[p.uid].score}/${c.n} (${Math.round(R[p.uid].score/c.n*100)}%)`).join('')+(rows.length?'':'<br>No one shown played this one');
+    tip.hidden=false;tip.style.transform='none';const sx=box.clientWidth/W,px=x(i)*sx,w=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(box.clientWidth-w,px>box.clientWidth/2?px-w-12:px+12))+'px';tip.style.top='8px'};
+  svg.addEventListener('pointermove',show);svg.addEventListener('click',show);svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){tip.hidden=true;xh.setAttribute('opacity','0')}})}
 function paintChStats(){const el=$('chstats');if(!el)return;if(!DB||!AUTH){el.innerHTML='<p>Sign in to see your challenge record.</p>';return}
   const me=AUTH.uid,mine=CH.filter(c=>c.from===me||(c.to||[]).includes(me));
   if(!mine.length){el.innerHTML=podiumHTML()+'<div class="card soft" style="margin-top:20px"><h3 style="margin-top:0">No challenges yet</h3><p>Challenge a friend from the QBank tab: you both get the same questions, then compare scores side by side.</p><button class="pri" id="chalgo" type="button">⚔️ Challenge a friend</button></div>';return}
@@ -942,7 +966,8 @@ function paintChStats(){const el=$('chstats');if(!el)return;if(!DB||!AUTH){el.in
   const dec=w+l+t,fmt=ts=>new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'});
   const row=c=>{const R=c.results||{},P=chPlayers(c),done=P.filter(x=>R[x.uid]).sort((a,b)=>R[b.uid].score-R[a.uid].score),top=done.length?R[done[0].uid].score:null;
     return `<tr><td>${fmt(c.t)}</td><td>${P.map(x=>`${R[x.uid]&&R[x.uid].score===top&&done.length===P.length?'🏆 ':''}${esc(x.uid===me?'You':(R[x.uid]&&R[x.uid].name)||x.name)}${R[x.uid]?` <b>${R[x.uid].score}</b>`:' <span class="hint" style="margin:0">…</span>'}`).join(' · ')}</td><td>${c.n}</td><td>${R[me]?`<button type="button" class="link" data-chs="${c.id}">Scorecard</button>`:`<button type="button" class="pri" data-chp="${c.id}" style="min-height:36px">Play</button>`}</td></tr>`};
-  el.innerHTML=`${podiumHTML()}<h3 style="font-size:22px;margin:28px 0 10px">Your record</h3><div class="kpis"><div class="kpi"><b>${played.length}</b><span>challenge${played.length===1?'':'s'} played</span></div>
+  const LINE=`<div class="card" style="margin-top:20px"><h3 style="margin:0 0 4px">Challenge scores over time</h3><p class="hint" style="margin:0 0 8px">Each point is one challenge (in date order) and the % that person got right; each line is a person. Hover or tap for everyone's scores; tap a name to show/hide.</p><div class="legend" id="chlleg"></div><div class="chart" id="chline" style="position:relative"></div></div>`;
+  el.innerHTML=`${podiumHTML()}${LINE}<h3 style="font-size:22px;margin:28px 0 10px">Your record</h3><div class="kpis"><div class="kpi"><b>${played.length}</b><span>challenge${played.length===1?'':'s'} played</span></div>
   <div class="kpi"><b>${w}–${l}${t?'–'+t:''}</b><span>wins–losses${t?'–ties':''} (head-to-head)</span></div>
   <div class="kpi"><b>${dec?Math.round(w/dec*100)+'%':'—'}</b><span>win rate</span></div>
   <div class="kpi"><b>${played.length?Math.round(sum/played.length*100)+'%':'—'}</b><span>your average score</span></div>
@@ -951,7 +976,7 @@ function paintChStats(){const el=$('chstats');if(!el)return;if(!DB||!AUTH){el.in
   ${Object.keys(H).length?`<div class="card" style="margin-top:20px"><h3 style="margin:0 0 6px">Head to head</h3><div class="scroll"><table class="lb"><thead><tr><th>Friend</th><th>Won</th><th>Lost</th><th>Tied</th><th>Your avg</th><th>Their avg</th></tr></thead><tbody>
     ${Object.values(H).sort((a,b)=>(b.w-b.l)-(a.w-a.l)).map(h=>`<tr><td><b>${esc(h.name)}</b></td><td>${h.w}</td><td>${h.l}</td><td>${h.t}</td><td>${Math.round(h.me/h.n*100)}%</td><td>${Math.round(h.them/h.n*100)}%</td></tr>`).join('')}</tbody></table></div></div>`:''}
   <div class="card" style="margin-top:20px"><h3 style="margin:0 0 6px">All challenges</h3><p class="hint" style="margin:0 0 8px">Scores are questions right. 🏆 = winner once everyone has played; … = hasn't played yet.</p><div class="scroll"><table class="lb"><thead><tr><th>Date</th><th>Players</th><th>Qs</th><th></th></tr></thead><tbody>${mine.map(row).join('')}</tbody></table></div>
-  <div class="go"><button id="chalgo" type="button">⚔️ New challenge</button></div></div>`}
+  <div class="go"><button id="chalgo" type="button">⚔️ New challenge</button></div></div>`;drawChLine()}
 
 /* ---------- progress over time ---------- */
 let OT={dim:'all',heat:'tp',range:14,smooth:false};let BV={dim:'tp',metric:'cum',range:14,smooth:false,hidden:new Set(),hi:null};
@@ -1121,7 +1146,7 @@ function setPT(k,quiet){PTAB=k;try{sessionStorage.setItem('qb:pt',k)}catch(e){}c
   P.querySelectorAll('.ptabs [data-pt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.pt===k));P.querySelectorAll('section.ptab').forEach(x=>x.classList.toggle('on',x.dataset.pt===k));
   if(quiet)return;if(k==='over'){drawCal();paintGoal()}else if(k==='trend'){drawOT()}else if(k==='lect'){drawLMap()}else if(k==='friends'){try{drawBoard()}catch(e){}}else if(k==='chal'){paintChStats();loadChallenges().then(paintChStats);loadAllChallenges()}
   const t=P.querySelector('.ptabs');if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:'start'})}
-document.addEventListener('click',e=>{const b=e.target.closest('.ptabs [data-pt]');if(b)setPT(b.dataset.pt)});
+document.addEventListener('click',e=>{const b=e.target.closest('.ptabs [data-pt]');if(b)setPT(b.dataset.pt);const c=e.target.closest('[data-chlp]');if(c){const u=c.dataset.chlp;CHL.hide.has(u)?CHL.hide.delete(u):CHL.hide.add(u);drawChLine()}});
 function wireOT(){drawLMap();drawCal();if(!$('prog').dataset.lm){$('prog').dataset.lm=1;$('prog').addEventListener('click',e=>{const t=e.target.closest('[data-lmo],[data-lmall]');if(!t)return;
     if(t.dataset.lmo){const k=t.dataset.lmo;LM.hide.has(k)?LM.hide.delete(k):LM.hide.add(k);drawLMap()}else{LM.all=1;drawLMap()}});
     let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!$('v-progress').hidden){drawLMap();drawCal()}},200)})}if($('otdim'))$('otdim').onchange=()=>{OT.dim=$('otdim').value;drawOT()};if($('otsm'))$('otsm').onchange=()=>{OT.smooth=$('otsm').checked;drawOT()};
