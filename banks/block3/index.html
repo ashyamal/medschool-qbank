@@ -478,7 +478,7 @@ function noteHTML(c,pre){const secs=D.notes[c]||[];const n=Q.filter(q=>q.T===c).
 
 /* ---------- views ---------- */
 const VIEWS=['practice','quiz','results','notes','progress','drugs','flash'];
-function show(v){if(v!=='flash'&&FL&&FL.listen){stopSpeech();FL.paused=true}if(v!=='notes'&&NA.on)NA.stop();for(const x of VIEWS)$('v-'+x).hidden=x!==v;
+let chAt=0;function show(v){if(v==='practice'&&DB&&AUTH&&Date.now()-chAt>15000){chAt=Date.now();setTimeout(loadChallenges,300)}if(v!=='flash'&&FL&&FL.listen){stopSpeech();FL.paused=true}if(v!=='notes'&&NA.on)NA.stop();for(const x of VIEWS)$('v-'+x).hidden=x!==v;
   for(const t of ['practice','flash','drugs','notes','progress'])$('t-'+t).setAttribute('aria-current',(t===v||(t==='practice'&&(v==='quiz'||v==='results')))?'page':'false');
   if(v==='practice')renderSetup();if(v==='notes')renderNotes();if(v==='progress')renderProgress();if(v==='drugs')DRG.render();window.scrollTo(0,0)}
 function route(){const h=location.hash.slice(1);if(h==='flash'){show('flash');FL?renderFlash():flashHome();return}if(h==='notes'||h==='progress'||h==='drugs')show(h);else if(st.ses&&!st.ses.done&&view==='quiz')show('quiz');else show('practice')}
@@ -872,10 +872,13 @@ async function loadChallenges(){if(!DB||!AUTH)return;const m={};
     for(const sn of [a,b])if(sn&&sn.forEach)sn.forEach(d=>{const v=d.data();if(v.bank===BANK)m[d.id]={id:d.id,...v}})}catch(e){}
   CH=Object.values(m).sort((x,y)=>y.t-x.t);paintChallenges();if(PTAB==='chal'&&$('chstats'))paintChStats()}
 function chPlayers(c){return [{uid:c.from,name:c.fromName}].concat((c.to||[]).map(u=>({uid:u,name:(c.toNames||{})[u]||nameOf(u)})))}
-function paintChallenges(){const el=$('chlist');if(!el)return;if(!CH.length){el.innerHTML='';return}
-  el.innerHTML=`<h4 style="margin:18px 0 6px">⚔️ Challenges</h4>`+CH.slice(0,6).map(c=>{const mine=(c.results||{})[AUTH.uid],done=Object.keys(c.results||{}).length,tot=1+(c.to||[]).length;
+function paintChallenges(){const el=$('chlist');if(!el)return;if(!CH.length||!AUTH){el.innerHTML='';return}
+  const act=CH.filter(c=>{const R=c.results||{};return chPlayers(c).some(p=>!R[p.uid])}).sort((a,b)=>(!!(a.results||{})[AUTH.uid])-(!!(b.results||{})[AUTH.uid])||b.t-a.t),old=CH.length-act.length;
+  const more=`<button class="link" type="button" data-chall="1">${old?`See all challenges and your record (${old} finished) →`:'See your challenge record →'}</button>`;
+  if(!act.length){el.innerHTML=`<h4 style="margin:18px 0 6px">⚔️ Challenges</h4><p class="hint" style="margin:0 0 4px">No active challenges.</p>`+more;return}
+  el.innerHTML=`<h4 style="margin:18px 0 6px">⚔️ Active challenges</h4>`+act.map(c=>{const mine=(c.results||{})[AUTH.uid],done=Object.keys(c.results||{}).length,tot=1+(c.to||[]).length;
     const who=chPlayers(c).filter(p=>p.uid!==AUTH.uid).map(p=>p.name).join(', ');
-    return `<div class="todo" style="margin-bottom:6px"><div class="it"><span><b>${c.n} questions</b> with ${esc(who)}</span>${mine?`<button data-chs="${c.id}" type="button">Scorecard</button>`:`<button class="pri" data-chp="${c.id}" type="button">Play</button>`}<small>${c.from===AUTH.uid?'You challenged them':esc(c.fromName)+' challenged you'} · ${done}/${tot} finished${mine?` · you scored ${mine.score}/${c.n}`:''}</small></div></div>`}).join('')}
+    return `<div class="todo" style="margin-bottom:6px"><div class="it"><span><b>${c.n} questions</b> with ${esc(who)}</span>${mine?`<button data-chs="${c.id}" type="button">Scorecard</button>`:`<button class="pri" data-chp="${c.id}" type="button">Play</button>`}<small>${c.from===AUTH.uid?'You challenged them':esc(c.fromName)+' challenged you'} · ${done}/${tot} finished${mine?` · you scored ${mine.score}/${c.n}`:''}</small></div></div>`}).join('')+more}
 async function openChallenge(){const d=$('chal');d.hidden=false;$('chbody').innerHTML='<p class="hint">Loading…</p>';if(!DB){$('chbody').innerHTML='<p>Sign in to challenge friends.</p>';return}
   await loadPeople();const n=Math.min(20,pool().length);
   $('chbody').innerHTML=`<h2 style="margin:0 0 4px">⚔️ Challenge a friend</h2><p class="hint" style="margin-top:0">Everyone gets the exact same questions. When you've all finished, you'll see a side-by-side scorecard, including the questions you all missed. Questions come from your current Practice filters (organ, weeks, lectures, subtopic, search): ${pool().length} available.</p>
@@ -906,6 +909,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   else if(t.dataset.chn){document.querySelectorAll('[data-chn]').forEach(x=>x.setAttribute('aria-pressed',x===t))}
   else if(t.dataset.chp){const c=CH.find(x=>x.id===t.dataset.chp);if(c)playChallenge(c)}
   else if(t.dataset.chs){showScorecard(t.dataset.chs)}
+  else if(t.dataset.chall){try{sessionStorage.setItem('qb:pt','chal')}catch(x){}PTAB='chal';location.hash='progress'}
   else if(t.dataset.chrev){$('chal').hidden=true;startSession(t.dataset.chrev.split(',').map(Number).filter(i=>Q[i]),'review')}});
 
 function paintChStats(){const el=$('chstats');if(!el)return;if(!DB||!AUTH){el.innerHTML='<p>Sign in to see your challenge record.</p>';return}
@@ -1246,7 +1250,7 @@ function renderProgress(){const s=stats();
   </div></div></section><section class="ptab" data-pt="friends">${boardHTML()||'<p>The friends leaderboard needs sign-in.</p>'}</section><section class="ptab" data-pt="chal"><div id="chstats"><p class="hint">Loading challenges…</p></div></section><section class="ptab" data-pt="more"><div class="card">${xferHTML().replace('margin-top:28px','margin-top:0')}
   <h3 style="font-size:22px;margin-top:28px">Problem reports</h3><p class="hint">Reports sent with the "Report a problem" button on any question.</p><button id="repload" type="button">Show reports</button><div id="replist"></div>
   <h3 style="font-size:22px;margin-top:28px">Start over</h3><p class="hint">Clears your question-bank answers and flags on every device (the drug quiz keeps its own history).</p><button id="reset">${resetArm?'Click again to confirm reset':'Reset progress'}</button></div></section></div>`;
-  setPT(PTAB,true);xferWire();$('repload').onclick=loadReports;wireOT();wireBoard();
+  setPT(PTAB,true);if(PTAB==='chal'){paintChStats();loadChallenges()}xferWire();$('repload').onclick=loadReports;wireOT();wireBoard();
   const pmb=$('pm');if(pmb)pmb.onclick=()=>startSession(shuffle(missed.slice()),'missed');
   $('reset').onclick=()=>{if(!resetArm){resetArm=true;renderProgress();return}resetArm=false;st={h:{},f:[],ptr:0,ses:null,dh:st.dh,dses:st.dses,nt:st.nt,log:st.log,opt:st.opt,pl:st.pl};lsSet(LKEY(AUTH.uid),JSON.stringify(st));clearTimeout(wTimer);wTimer=null;pushRemote();renderProgress()}}
 
