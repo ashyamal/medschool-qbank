@@ -232,6 +232,10 @@ select.vsel{min-height:44px;max-width:220px;border:1px solid var(--line);border-
 .ptabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 22px;padding:4px 0;scrollbar-width:none}.ptabs::-webkit-scrollbar{display:none}
 .ptabs button{flex:0 0 auto;border-radius:999px;min-height:40px}.ptabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 section.ptab{display:none}.weakd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--acc);font-weight:600}section.ptab.on{display:block}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:8px 0 18px}.pod{display:flex;flex-direction:column;align-items:center;gap:2px;width:min(30%,150px);text-align:center}
+.pod .pm{font-size:30px;line-height:1}.pod b{font-size:15px;overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}.pod .podp{font-size:12px;color:var(--mute)}
+.pod .pb{width:100%;border-radius:10px 10px 0 0;background:var(--panel);border:1px solid var(--line);border-bottom:0;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;font:700 26px/1 var(--serif,Georgia,serif);color:var(--mute);margin-top:6px}
+.pod.me .pb{background:var(--acc);border-color:var(--acc);color:#fff}tr.meRow td{background:var(--panel)}
 .mm{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:6px 0 4px}
 .mm button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:64px;padding:8px 10px;border-radius:10px;border:1px solid transparent;font-size:12.5px;line-height:1.25}
 .mm button b{font-size:13px}.mm .m0{background:var(--panel);color:var(--mute);border-color:var(--line)}.mm .m1{background:light-dark(#fbe3e1,#3a1c1a)}.mm .m2{background:light-dark(#fdf0cf,#3a2f12)}.mm .m3{background:light-dark(#dff2e6,#16301f)}
@@ -912,9 +916,23 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   else if(t.dataset.chall){try{sessionStorage.setItem('qb:pt','chal')}catch(x){}PTAB='chal';location.hash='progress'}
   else if(t.dataset.chrev){$('chal').hidden=true;startSession(t.dataset.chrev.split(',').map(Number).filter(i=>Q[i]),'review')}});
 
+let ALLCH=null;
+async function loadAllChallenges(){if(!DB)return;try{const sn=await withTimeout(chcol().where('bank','==',BANK).get(),8000);const a=[];sn.forEach(d=>a.push({id:d.id,...d.data()}));ALLCH=a}catch(e){}if(PTAB==='chal')paintChStats()}
+function podiumHTML(){const src=ALLCH||CH;const T={};let n=0;
+  for(const c of src){const R=c.results||{},P=chPlayers(c);if(P.length<2||P.some(p=>!R[p.uid]))continue;n++;
+    const sc=P.map(p=>({uid:p.uid,name:R[p.uid].name||p.name,s:R[p.uid].score})).sort((a,b)=>b.s-a.s);
+    sc.forEach(x=>{const rank=1+sc.filter(y=>y.s>x.s).length;const t=T[x.uid]||(T[x.uid]={uid:x.uid,name:x.name,g:0,si:0,b:0,n:0});t.n++;if(x.name)t.name=x.name;if(rank===1)t.g++;else if(rank===2)t.si++;else if(rank===3)t.b++})}
+  const L=Object.values(T).map(t=>({...t,pts:3*t.g+2*t.si+t.b})).sort((a,b)=>b.pts-a.pts||b.g-a.g||b.si-a.si||a.name.localeCompare(b.name));
+  if(!L.length)return `<div class="card soft"><h3 style="margin:0 0 4px">🏅 Medal table</h3><p class="hint" style="margin:0">Medals appear once a challenge has been finished by everyone in it. Gold = 3 points, silver = 2, bronze = 1.</p></div>`;
+  L.forEach((t,i)=>{t.rk=i&&t.pts===L[i-1].pts&&t.g===L[i-1].g&&t.si===L[i-1].si?L[i-1].rk:i+1});
+  const me=AUTH&&AUTH.uid,top=L.slice(0,3),ord=[top[1],top[0],top[2]].filter(Boolean),hgt={1:118,2:84,3:62},mx=['','🥇','🥈','🥉'];
+  return `<div class="card"><h3 style="margin:0 0 4px">🏅 Medal table</h3><p class="hint" style="margin:0 0 10px">Every finished challenge across the group (${n}). In each one, highest score gets gold (+3), next silver (+2), then bronze (+1); tied scores share the medal.</p>
+  <div class="podium">${ord.map(t=>`<div class="pod${t.uid===me?' me':''}"><span class="pm">${mx[t.rk]||'🎯'}</span><b>${esc(t.name)}${t.uid===me?' (you)':''}</b><span class="podp">${t.pts} pts</span><div class="pb" style="height:${hgt[t.rk]||50}px"><span>${t.rk}</span></div></div>`).join('')}</div>
+  <div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Name</th><th title="Gold">🥇</th><th title="Silver">🥈</th><th title="Bronze">🥉</th><th>Points</th><th>Played</th></tr></thead><tbody>
+  ${L.map(t=>`<tr${t.uid===me?' class="meRow"':''}><td>${t.rk}</td><td><b>${esc(t.name)}</b>${t.uid===me?' (you)':''}</td><td>${t.g}</td><td>${t.si}</td><td>${t.b}</td><td><b>${t.pts}</b></td><td>${t.n}</td></tr>`).join('')}</tbody></table></div></div>`}
 function paintChStats(){const el=$('chstats');if(!el)return;if(!DB||!AUTH){el.innerHTML='<p>Sign in to see your challenge record.</p>';return}
   const me=AUTH.uid,mine=CH.filter(c=>c.from===me||(c.to||[]).includes(me));
-  if(!mine.length){el.innerHTML='<div class="card soft"><h3 style="margin-top:0">No challenges yet</h3><p>Challenge a friend from the QBank tab: you both get the same questions, then compare scores side by side.</p><button class="pri" id="chalgo" type="button">⚔️ Challenge a friend</button></div>';return}
+  if(!mine.length){el.innerHTML=podiumHTML()+'<div class="card soft" style="margin-top:20px"><h3 style="margin-top:0">No challenges yet</h3><p>Challenge a friend from the QBank tab: you both get the same questions, then compare scores side by side.</p><button class="pri" id="chalgo" type="button">⚔️ Challenge a friend</button></div>';return}
   const H={},played=[],todo=[],wait=[];let w=0,l=0,t=0,sum=0,best=null;
   for(const c of mine){const R=c.results||{},my=R[me];const P=chPlayers(c);
     if(!my){todo.push(c);continue}played.push(c);const p=my.score/c.n;sum+=p;if(!best||p>best.p)best={p,c};
@@ -924,7 +942,7 @@ function paintChStats(){const el=$('chstats');if(!el)return;if(!DB||!AUTH){el.in
   const dec=w+l+t,fmt=ts=>new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'});
   const row=c=>{const R=c.results||{},P=chPlayers(c),done=P.filter(x=>R[x.uid]).sort((a,b)=>R[b.uid].score-R[a.uid].score),top=done.length?R[done[0].uid].score:null;
     return `<tr><td>${fmt(c.t)}</td><td>${P.map(x=>`${R[x.uid]&&R[x.uid].score===top&&done.length===P.length?'🏆 ':''}${esc(x.uid===me?'You':(R[x.uid]&&R[x.uid].name)||x.name)}${R[x.uid]?` <b>${R[x.uid].score}</b>`:' <span class="hint" style="margin:0">…</span>'}`).join(' · ')}</td><td>${c.n}</td><td>${R[me]?`<button type="button" class="link" data-chs="${c.id}">Scorecard</button>`:`<button type="button" class="pri" data-chp="${c.id}" style="min-height:36px">Play</button>`}</td></tr>`};
-  el.innerHTML=`<div class="kpis"><div class="kpi"><b>${played.length}</b><span>challenge${played.length===1?'':'s'} played</span></div>
+  el.innerHTML=`${podiumHTML()}<h3 style="font-size:22px;margin:28px 0 10px">Your record</h3><div class="kpis"><div class="kpi"><b>${played.length}</b><span>challenge${played.length===1?'':'s'} played</span></div>
   <div class="kpi"><b>${w}–${l}${t?'–'+t:''}</b><span>wins–losses${t?'–ties':''} (head-to-head)</span></div>
   <div class="kpi"><b>${dec?Math.round(w/dec*100)+'%':'—'}</b><span>win rate</span></div>
   <div class="kpi"><b>${played.length?Math.round(sum/played.length*100)+'%':'—'}</b><span>your average score</span></div>
@@ -1101,7 +1119,7 @@ const PTABS=[['over','Overview'],['trend','Trends'],['lect','Lectures'],['friend
 const ptabsHTML=()=>`<div class="ptabs" role="tablist" aria-label="Progress sections">${PTABS.map(([k,l])=>`<button type="button" role="tab" data-pt="${k}" aria-selected="${PTAB===k}">${l}</button>`).join('')}</div>`;
 function setPT(k,quiet){PTAB=k;try{sessionStorage.setItem('qb:pt',k)}catch(e){}const P=$('prog');if(!P)return;
   P.querySelectorAll('.ptabs [data-pt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.pt===k));P.querySelectorAll('section.ptab').forEach(x=>x.classList.toggle('on',x.dataset.pt===k));
-  if(quiet)return;if(k==='over'){drawCal();paintGoal()}else if(k==='trend'){drawOT()}else if(k==='lect'){drawLMap()}else if(k==='friends'){try{drawBoard()}catch(e){}}else if(k==='chal'){paintChStats();loadChallenges().then(paintChStats)}
+  if(quiet)return;if(k==='over'){drawCal();paintGoal()}else if(k==='trend'){drawOT()}else if(k==='lect'){drawLMap()}else if(k==='friends'){try{drawBoard()}catch(e){}}else if(k==='chal'){paintChStats();loadChallenges().then(paintChStats);loadAllChallenges()}
   const t=P.querySelector('.ptabs');if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:'start'})}
 document.addEventListener('click',e=>{const b=e.target.closest('.ptabs [data-pt]');if(b)setPT(b.dataset.pt)});
 function wireOT(){drawLMap();drawCal();if(!$('prog').dataset.lm){$('prog').dataset.lm=1;$('prog').addEventListener('click',e=>{const t=e.target.closest('[data-lmo],[data-lmall]');if(!t)return;
@@ -1250,7 +1268,7 @@ function renderProgress(){const s=stats();
   </div></div></section><section class="ptab" data-pt="friends">${boardHTML()||'<p>The friends leaderboard needs sign-in.</p>'}</section><section class="ptab" data-pt="chal"><div id="chstats"><p class="hint">Loading challenges…</p></div></section><section class="ptab" data-pt="more"><div class="card">${xferHTML().replace('margin-top:28px','margin-top:0')}
   <h3 style="font-size:22px;margin-top:28px">Problem reports</h3><p class="hint">Reports sent with the "Report a problem" button on any question.</p><button id="repload" type="button">Show reports</button><div id="replist"></div>
   <h3 style="font-size:22px;margin-top:28px">Start over</h3><p class="hint">Clears your question-bank answers and flags on every device (the drug quiz keeps its own history).</p><button id="reset">${resetArm?'Click again to confirm reset':'Reset progress'}</button></div></section></div>`;
-  setPT(PTAB,true);if(PTAB==='chal'){paintChStats();loadChallenges()}xferWire();$('repload').onclick=loadReports;wireOT();wireBoard();
+  setPT(PTAB,true);if(PTAB==='chal'){paintChStats();loadChallenges();loadAllChallenges()}xferWire();$('repload').onclick=loadReports;wireOT();wireBoard();
   const pmb=$('pm');if(pmb)pmb.onclick=()=>startSession(shuffle(missed.slice()),'missed');
   $('reset').onclick=()=>{if(!resetArm){resetArm=true;renderProgress();return}resetArm=false;st={h:{},f:[],ptr:0,ses:null,dh:st.dh,dses:st.dses,nt:st.nt,log:st.log,opt:st.opt,pl:st.pl};lsSet(LKEY(AUTH.uid),JSON.stringify(st));clearTimeout(wTimer);wTimer=null;pushRemote();renderProgress()}}
 
