@@ -978,7 +978,7 @@ function dayTopic(L){const o={};for(const [id,c,m] of L){const q=Q[id];if(!q)con
 const STMIN=10;let STV={who:null},STB=null;
 /* Titles: replay everyone's practice day by day; whoever takes #1 in a topic (≥10 answers, ahead of ≥1 friend, cumulative % correct) earns a ⭐ */
 function computeStars(){const src=STB||BOARD||[],U={},names={};
-  const est=[];for(const u of src){if(!u||!u.uid||(u.uid===(AUTH&&AUTH.uid)))continue;
+  const est=[];for(const u of src){if(!u||!u.uid||(u.uid===(AUTH&&AUTH.uid)))continue;names[u.uid]=u.name||nameOf(u.uid);
     if(u.dsj!=null){try{U[u.uid]=JSON.parse(u.dsj);names[u.uid]=u.name}catch(e){}continue}
     /* older stats without day-by-day history: use their latest totals, dated when they were last on the site */
     const z={};for(const [t,v] of Object.entries(u.tp||{}))z['tp:'+t]=v;for(const [w,v] of Object.entries(u.wk||{}))z['w:'+w]=v;for(const [o,v] of Object.entries(u.org||{}))z['org:'+o]=v;
