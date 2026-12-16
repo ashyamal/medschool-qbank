@@ -978,18 +978,22 @@ function dayTopic(L){const o={};for(const [id,c,m] of L){const q=Q[id];if(!q)con
 const STMIN=10;let STV={who:null},STB=null;
 /* Titles: replay everyone's practice day by day; whoever takes #1 in a topic (≥10 answers, ahead of ≥1 friend, cumulative % correct) earns a ⭐ */
 function computeStars(){const src=STB||BOARD||[],U={},names={};
-  for(const u of src){if(!u||!u.uid||u.dsj==null||(u.uid===(AUTH&&AUTH.uid)))continue;try{U[u.uid]=JSON.parse(u.dsj);names[u.uid]=u.name}catch(e){}}
+  const est=[];for(const u of src){if(!u||!u.uid||(u.uid===(AUTH&&AUTH.uid)))continue;
+    if(u.dsj!=null){try{U[u.uid]=JSON.parse(u.dsj);names[u.uid]=u.name}catch(e){}continue}
+    /* older stats without day-by-day history: use their latest totals, dated when they were last on the site */
+    const z={};for(const [t,v] of Object.entries(u.tp||{}))z['tp:'+t]=v;for(const [w,v] of Object.entries(u.wk||{}))z['w:'+w]=v;for(const [o,v] of Object.entries(u.org||{}))z['org:'+o]=v;
+    if(Object.keys(z).length){U[u.uid]={[dayKey((u.t||Date.now())/6e4)]:z};names[u.uid]=u.name;est.push(u.name)}}
   if(AUTH&&AUTH.uid!=='local'){U[AUTH.uid]=dayTopic(st.log||[]);names[AUTH.uid]=UQ||'You'}
   const days=[...new Set(Object.values(U).flatMap(o=>Object.keys(o)))].sort(),A={},hold={},stars={},per={},ev=[];
   for(const d of days){const touched=new Set();for(const [u,o] of Object.entries(U)){const z=o[d];if(!z)continue;for(const [k,[n,c]] of Object.entries(z)){const a=(A[k]||(A[k]={}))[u]||(A[k][u]=[0,0]);a[0]+=n;a[1]+=c;touched.add(k)}}
     for(const k of touched){const el=Object.entries(A[k]).filter(([,z])=>z[0]>=STMIN);if(el.length<2)continue;el.sort((a,b)=>b[1][1]/b[1][0]-a[1][1]/a[1][0]);
       const top=el[0],sec=el[1];if(top[1][1]/top[1][0]===sec[1][1]/sec[1][0])continue;const w=top[0];if(hold[k]===w)continue;
       ev.push({t:new Date(d+'T12:00:00').getTime(),uid:w,k,from:hold[k]||null,p:top[1][1]/top[1][0]});hold[k]=w;stars[w]=(stars[w]||0)+1;((per[w]||(per[w]={}))[k])=(per[w][k]||0)+1}}
-  return{ev,hold,stars,per,names,missing:src.filter(u=>u&&u.uid&&u.dsj==null&&u.uid!==(AUTH&&AUTH.uid)).map(u=>u.name)}}
+  return{ev,hold,stars,per,names,missing:est}}
 function starsHTML(){const S=computeStars(),me=AUTH&&AUTH.uid,nm=u=>u===me?'You':(S.names[u]||nameOf(u));
   const ppl=Object.keys(S.names).map(u=>({u,st:S.stars[u]||0,held:Object.entries(S.hold).filter(([,h])=>h===u).map(([k])=>k)})).sort((a,b)=>b.st-a.st||b.held.length-a.held.length);
   const how=`<details class="sthow"><summary>How it works</summary><p>Take #1 among your friends in a subtopic, week or organ system, by % correct across all your practice (at least ${STMIN} answers there, ahead of at least one friend), and you win that topic's 👑 badge plus a ⭐. Every time you take a title, a new one or one from a friend, that's another star. Ties don't take a title. Faded badges are titles someone held before.</p></details>`;
-  const miss=S.missing.length?`<p class="hint" style="margin:8px 0 0">${S.missing.map(esc).join(', ')} will show up here the next time they open the site.</p>`:'';
+  const miss=S.missing.length?`<p class="hint" style="margin:8px 0 0">For ${S.missing.map(esc).join(', ')}, stars are based on their latest totals for now; their full day-by-day history is added automatically the next time they open the site.</p>`:'';
   if(!S.ev.length)return `<h3 style="font-size:24px;margin:0 0 4px">⭐ Stars &amp; badges</h3><p class="hint" style="margin:0 0 6px">No titles yet: they appear once two of you have at least ${STMIN} answers in the same topic.</p>${how}${miss}`;
   const chip=(k,u,on)=>`<span class="bdg${on?'':' off'}" title="${on?'Holds this title now':'Held it before'} · ${S.per[u][k]}⭐">${on?'👑 ':''}${esc(bKeyLab(k))}${S.per[u][k]>1?` <small>×${S.per[u][k]}</small>`:''}</span>`;
   const fd=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'}),medal=['🥇','🥈','🥉'];
