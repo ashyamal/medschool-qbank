@@ -116,6 +116,9 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 <div class="chips" id="orgs" role="group" aria-labelledby="org-l"></div>
 <span class="lab" id="wk-l">Weeks <span class="hint" style="font-weight:400">· tap one to study just that week, then tap others to add them</span> <button class="link" type="button" id="wkall">All</button><button class="link" type="button" id="wknone">None</button></span>
 <div class="chips" id="weeks" role="group" aria-labelledby="wk-l"></div>
+<label class="lab" for="lecin">Lecture numbers <span class="hint" style="font-weight:400">· optional, e.g. <b>B303, 354, 3106</b> or a range <b>B370-B377</b></span></label>
+<div class="lecrow"><input id="lecin" type="text" class="kwin" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="B303, B354, B3106"><button type="button" id="lecgo">Use these lectures</button><button type="button" class="link" id="lecx">Clear</button></div>
+<p class="hint" id="lecmsg" style="margin:4px 0 10px" aria-live="polite"></p>
 <details class="lec"><summary>Choose specific lectures (optional)</summary><div class="lecgrid" id="lecs"></div><button class="link" id="lec-clear">Clear lecture choices</button></details>
 </div>
 <span class="lab">Number of questions</span>
@@ -171,6 +174,7 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .labs td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
 .labs td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .labs h3{font-size:20px;margin:18px 0 4px}
+.lecrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lecrow .kwin{flex:1 1 220px}
 .kwin{width:100%;max-width:420px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
 .opt.picked{border-color:var(--acc);background:var(--accbg)}.opt.picked .L{background:var(--acc);color:#fff;border-color:var(--acc)}
 .timer{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}.timer.low{color:var(--bad)}
@@ -1468,9 +1472,26 @@ $('themeb').onclick=e=>{e.preventDefault();const nx=curTheme()==='dark'?'light':
 
 $('resume').onclick=()=>{view='quiz';show('quiz');renderQ()};
 $('cnt').oninput=()=>renderSetup();
-$('lecs').addEventListener('change',e=>{const c=e.target.dataset.l;if(!c)return;e.target.checked?cfg.lects.add(c):cfg.lects.delete(c);renderSetup()});
+$('lecs').addEventListener('change',e=>{const c=e.target.dataset.l;if(!c)return;e.target.checked?cfg.lects.add(c):cfg.lects.delete(c);renderSetup();lecMsg()});
 $('wkall').onclick=()=>{WEEKS.forEach(w=>cfg.weeks.add(w));renderSetup()};$('wknone').onclick=()=>{cfg.weeks.clear();renderSetup()};
-$('lec-clear').onclick=()=>{cfg.lects.clear();renderLecs();renderSetup()};
+$('lec-clear').onclick=()=>{cfg.lects.clear();renderLecs();renderSetup();lecMsg()};
+/* typed lecture numbers: "B303, 354, 3106", ranges "B370-B377" */
+const LCODES=()=>D.lects.filter(l=>Q.some(q=>q&&q.T===l.c)).map(l=>l.c);
+function normLec(x){x=x.trim().toUpperCase().replace(/\s+/g,'');if(!x)return null;const m=x.match(/^B?(\d+)$/);if(!m)return x;const d=m[1];return d.length>=3&&d[0]==='3'?'B'+d:'B3'+d}
+function parseLecs(str){const have=LCODES(),num=c=>+c.replace(/^B3/,''),out=new Set(),bad=[];
+  for(const part of str.split(/[,;\n]+/)){const t=part.trim();if(!t)continue;const r=t.split(/\s*[-–]\s*/);
+    if(r.length===2){const a=normLec(r[0]),b=normLec(r[1]);if(!a||!b||!/^B3\d+$/.test(a)||!/^B3\d+$/.test(b)){bad.push(t);continue}const lo=Math.min(num(a),num(b)),hi=Math.max(num(a),num(b));const hit=have.filter(c=>/^B3\d+$/.test(c)&&num(c)>=lo&&num(c)<=hi);hit.length?hit.forEach(c=>out.add(c)):bad.push(t)}
+    else{const c=normLec(t);const m=have.find(h=>h===c)||have.find(h=>h.toUpperCase()===t.toUpperCase());m?out.add(m):bad.push(t)}}
+  return{codes:[...out],bad}}
+function lecMsg(extra){const el=$('lecmsg');if(!el)return;if(!cfg.lects.size){el.innerHTML=extra||'';return}
+  el.innerHTML=(extra?extra+' ':'')+`Using <b>${cfg.lects.size}</b> lecture${cfg.lects.size>1?'s':''}: ${[...cfg.lects].join(', ')} · <b>${pool().length}</b> questions with your other filters.`}
+function applyLecInput(){const v=$('lecin').value;if(!v.trim()){cfg.lects.clear();renderLecs();renderSetup();lecMsg();return}
+  const {codes,bad}=parseLecs(v);
+  if(!codes.length){lecMsg(`<span style="color:var(--bad)">No questions found for ${esc(bad.join(', '))}.</span>`);return}
+  cfg.lects=new Set(codes);for(const c of codes){const l=D.lects.find(x=>x.c===c);if(l)cfg.weeks.add(l.w)}
+  renderLecs();renderSetup();lecMsg(bad.length?`<span style="color:var(--bad)">Not found: ${esc(bad.join(', '))}.</span>`:'')}
+$('lecgo').onclick=applyLecInput;$('lecin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyLecInput()}});
+$('lecx').onclick=()=>{$('lecin').value='';cfg.lects.clear();renderLecs();renderSetup();lecMsg()};
 $('prev').onclick=()=>move(-1);
 $('opts').addEventListener('contextmenu',e=>{const b=e.target.closest('.opt');if(!b||b.disabled)return;e.preventDefault();toggleStrike(+b.dataset.k)});
 function toggleStrike(k){const S=st.ses,id=S.ids[S.i];S.sk=S.sk||{};const a=S.sk[id]||[];const i=a.indexOf(k);i<0?a.push(k):a.splice(i,1);S.sk[id]=a;save();renderQ()}
