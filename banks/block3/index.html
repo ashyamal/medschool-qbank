@@ -536,9 +536,11 @@ function renderLecs(){const by={};for(const l of D.lects)if(Q.some(q=>q.T===l.c)
 function stats(){const ids=Object.keys(st.h);const ok=ids.filter(i=>st.h[i].c).length;return{seen:ids.length,ok}}
 function weekRows(){return WEEKS.map(w=>{const qs=Q.filter(q=>q.w===w);const seen=qs.filter(q=>st.h[q.id]);const ok=seen.filter(q=>st.h[q.id].c).length;
   return `<div class="bar"><span>${esc(D.weeks[w])}</span><span class="n">${seen.length}/${qs.length}</span><span class="tr" title="${pct(ok,seen.length)}% correct"><i style="width:${pct(ok,qs.length)}%;background:var(--ok)"></i><i style="width:${pct(seen.length-ok,qs.length)}%;background:var(--bad)"></i></span></div>`}).join('')}
+/* same measure as the leaderboard's "Sharpest first try": first logged attempt at each question */
+function firstAccOf(L){const first={};for(const [id,c] of L)if(!(id in first))first[id]=c;const fv=Object.values(first);return fv.length?fv.reduce((a,b)=>a+b,0)/fv.length:null}
 function renderSide(){const s=stats();
   $('side').innerHTML=`<h3 style="font-size:24px;margin:0 0 4px">Your progress</h3><p class="hint" style="margin:0 0 10px">${DOCREF?`Saved to your account, so it follows you to any device where you sign in.`:`Saved in this browser only.`}</p>
-  <div class="stat"><div><b>${s.seen}</b><span>of ${NQ} answered</span></div><div><b>${s.seen?pct(s.ok,s.seen)+'%':'—'}</b><span>correct on latest try</span></div><div><b>${st.f.length}</b><span>flagged</span></div><div><b>${dueCount()}</b><span>due for review</span></div></div>
+  <div class="stat"><div><b>${s.seen}</b><span>of ${NQ} answered</span></div><div><b>${(()=>{const fa=firstAccOf(st.log||[]);return fa==null?'—':Math.round(fa*100)+'%'})()}</b><span>right the first time</span></div><div><b>${st.f.length}</b><span>flagged</span></div><div><b>${dueCount()}</b><span>due for review</span></div></div>
   <div class="bars">${weekRows()}</div><p class="hint">Green = right, red = wrong on your latest attempt.</p><button class="link" data-go="progress">See topics to review →</button><div id="chlist"></div>`;paintTog();paintGoal();paintChallenges()}
 
 /* ---------- spaced review ---------- */
