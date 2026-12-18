@@ -131,6 +131,7 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 <label class="hint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:18px;color:var(--ink)"><input type="checkbox" id="timed"> <span>Timed exam mode: no explanations until the end,</span> <input id="secs" type="number" min="30" max="300" value="90" inputmode="numeric" style="width:70px;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg)" aria-label="Seconds per question"> <span>seconds per question</span></label>
 <label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--ink)"><input type="checkbox" id="hidech"> <span>Hide the answer choices until I tap “Show choices” (recall the answer first)</span></label>
 <div class="go"><button class="pri" id="start">Start</button><button class="togbtn" type="button" aria-pressed="false">Study together</button><button id="chalgo" type="button">⚔️ Challenge a friend</button><button id="resume" hidden>Resume unfinished session</button></div>
+<div id="svlist"></div>
 <p class="hint">Pearls flash review: quick-fire flashcards of the one-line pearls for the weeks, lectures, subtopics or search you've chosen.</p>
 </div>
 <div class="card soft" id="side"></div>
@@ -176,6 +177,7 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .labs h3{font-size:20px;margin:18px 0 4px}
 .uc{display:block;font-size:11px;font-weight:400;opacity:.75;line-height:1.1}.lecgrid .uc{display:block;margin-top:1px;color:var(--mute);opacity:1}
 .poolsum{display:block;font-size:15px;color:var(--ink);margin:2px 0 4px}.poolparts{display:flex;flex-wrap:wrap;gap:6px}.poolparts span{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px}
+.svrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:0 0 8px;background:var(--bg)}.svrow small{display:block;color:var(--mute);font-size:12px;margin-top:2px}.svb{display:flex;gap:6px}
 .lecrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lecrow .kwin{flex:1 1 220px}
 .kwin{width:100%;max-width:420px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
 .opt.picked{border-color:var(--acc);background:var(--accbg)}.opt.picked .L{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -279,7 +281,7 @@ section.ptab{display:none}.weakd summary{cursor:pointer;min-height:44px;display:
 }
 </style>
 <section id="v-quiz" hidden><div class="qwrap">
-<div class="qtop"><span class="meta" id="qmeta"></span><button class="togbtn" type="button" aria-pressed="false">Study together</button><button id="noteb" type="button" aria-pressed="false">Note</button><button id="labsb" type="button">Lab values</button><button class="flag" id="flag" aria-pressed="false">Flag</button><button id="end">Finish</button></div>
+<div class="qtop"><span class="meta" id="qmeta"></span><button class="togbtn" type="button" aria-pressed="false">Study together</button><button id="noteb" type="button" aria-pressed="false">Note</button><button id="labsb" type="button">Lab values</button><button class="flag" id="flag" aria-pressed="false">Flag</button><button id="savex" type="button" title="Save this quiz and come back to it later">💾 Save &amp; exit</button><button id="end">Finish</button></div>
 <div class="prog"><i id="qbar"></i></div>
 <p class="stem" id="stem"></p>
 <figure class="qimg" id="qfig" hidden><a id="qimga" target="_blank" rel="noopener"><img id="qimg" alt="" decoding="async"></a><figcaption>Tap the image to enlarge</figcaption></figure>
@@ -393,6 +395,7 @@ function merge(a,b){const o=Object.assign(blank(),a);o.h=Object.assign({},a.h||{
   {const seen=new Set(),L=[];for(const e of [...(a.log||[]),...(b.log||[])]){const k=e[0]+'|'+e[2];if(!seen.has(k)){seen.add(k);L.push(e)}}L.sort((x,y)=>x[2]-y[2]);o.log=L}
   o.pl=Object.assign({},a.pl||{});for(const [k,v] of Object.entries(b.pl||{}))if(!o.pl[k]||(v.t||0)>(o.pl[k].t||0))o.pl[k]=v;
   o.opt=Object.assign({},b.opt||{},a.opt||{});o.nt=Object.assign({},a.nt||{});for(const [k,v] of Object.entries(b.nt||{}))if(!o.nt[k]||(v.t||0)>(o.nt[k].t||0))o.nt[k]=v;
+  o.sv=Object.assign({},a.sv||{});for(const [k,v] of Object.entries(b.sv||{}))if(!o.sv[k]||(v.t||0)>(o.sv[k].t||0))o.sv[k]=v;
   o.f=[...new Set([...(a.f||[]),...(b.f||[])])];o.ptr=Math.max(a.ptr||0,b.ptr||0);return o}
 async function pushRemote(){if(!DOCREF)return;if(writing){pending=true;return}writing=true;
   try{lastAt=Date.now();await DOCREF.set({u:UQ,s:JSON.stringify(st),at:lastAt,sid:SID});syncMsg('saved to your account','on')}
@@ -529,7 +532,7 @@ function renderSetup(){if(view==='flash'&&!FL&&$('v-flash')&&!$('v-flash').hidde
   const brk=KWG.length>1?' By search term: '+KWG.map(g=>`${gtxt(g)} ${avl.filter(q=>g.every(w=>qtext(q).replace(/\s+/g,' ').includes(w))).length}`).join(' · ')+' (a question matching more than one term is counted once in the total).':'';
   const tl=(cfg.orgs.size?` in ${[...cfg.orgs].map(k=>ORGN[k].split(' ')[1]).join(' + ')}`:'')+(cfg.lects.size?` from ${cfg.plus.size?`week${cfg.plus.size>1?'s':''} ${[...cfg.plus].sort((a,b)=>a-b).join(', ')} + `:''}${cfg.lects.size} lecture${cfg.lects.size>1?'s':''}`:cfg.weeks.size<WEEKS.length?` from week${cfg.weeks.size>1?'s':''} ${[...cfg.weeks].sort((a,b)=>a-b).join(', ')}`:'')+(cfg.tops.size?` in ${[...cfg.tops].join(' + ')}`:'')+(KW?` matching “${KW}”`:'');
   const TU=unseenOf(inScope);$('avail').textContent=cfg.mode==='order'?(av?`${av} unanswered question${av===1?'':'s'} left in study order${tl}.`:`You have answered every question in study order${tl}. Try Missed or Random mix.`):`📚 Pulling from ${av} question${av===1?'':'s'}${tl} (${TU.u} unseen).`;$('avail').textContent+=brk;
-  $('start').disabled=!av;$('resume').hidden=!(st.ses&&!st.ses.done);if($('lecs').closest('details').open)renderLecs();lecMsg();
+  $('start').disabled=!av;$('resume').hidden=!(st.ses&&!st.ses.done&&!answeredN(st.ses));paintSaved();if($('lecs').closest('details').open)renderLecs();lecMsg();
   renderSide()}
 function renderLecs(){const by={};for(const l of D.lects)if(Q.some(q=>q.T===l.c))(by[l.w]=by[l.w]||[]).push(l);
   $('lecs').innerHTML=Object.keys(by).map(w=>`<h4>${esc(D.weeks[w])}</h4>`+by[w].map(l=>{const c=unseenOf(q=>q.T===l.c);return `<label><input type="checkbox" data-l="${esc(l.c)}" ${cfg.lects.has(l.c)?'checked':''}> ${esc(l.c+' · '+l.t)} <small class="uc">${c.u} unseen / ${c.n}</small></label>`}).join('')).join('')}
@@ -711,7 +714,7 @@ function renderFlash(){const F=FL,box=$('flash');if(!F){flashHome();return}
   F.key=k=>{if(k==='f'){$('fcflag').click();return true}if(!F.shown&&(k===' '||k==='enter')){$('fcshow').click();return true}if(F.shown&&(k==='arrowright'||k==='y'))return nx(true),true;if(F.shown&&(k==='arrowleft'||k==='n'))return nx(false),true;return false}}
 
 /* ---------- quiz ---------- */
-function startSession(ids,mode){if(!ids.length)return;
+function startSession(ids,mode){if(!ids.length)return;if(stashCurrent())toast('Your unfinished quiz was saved under 💾 Saved quizzes.');
   const perm={};for(const id of ids)perm[id]=shuffle(Q[id].o.map((_,i)=>i));
   st.ses={ids,i:0,ans:{},perm,mode,t0:Date.now(),done:false};save();view='quiz';history.replaceState(null,'',location.pathname+location.search);show('quiz');renderQ()}
 function renderQ(){const S=st.ses,id=S.ids[S.i],q=Q[id],pm=S.perm[id],a=S.ans[id];
@@ -901,7 +904,7 @@ function paintChallenges(){const el=$('chlist');if(!el)return;if(!CH.length||!AU
   if(!act.length){el.innerHTML=`<h4 style="margin:18px 0 6px">⚔️ Challenges</h4><p class="hint" style="margin:0 0 4px">No active challenges.</p>`+more;return}
   el.innerHTML=`<h4 style="margin:18px 0 6px">⚔️ Active challenges</h4>`+act.map(c=>{const mine=(c.results||{})[AUTH.uid],done=Object.keys(c.results||{}).length,tot=1+(c.to||[]).length;
     const who=chPlayers(c).filter(p=>p.uid!==AUTH.uid).map(p=>p.name).join(', ');
-    return `<div class="todo" style="margin-bottom:6px"><div class="it"><span><b>${c.n} questions</b> with ${esc(who)}</span>${mine?`<button data-chs="${c.id}" type="button">Scorecard</button>`:`<button class="pri" data-chp="${c.id}" type="button">Play</button>`}<small>${c.from===AUTH.uid?'You challenged them':esc(c.fromName)+' challenged you'} · ${done}/${tot} finished${mine?` · you scored ${mine.score}/${c.n}`:''}</small></div></div>`}).join('')+more}
+    return `<div class="todo" style="margin-bottom:6px"><div class="it"><span><b>${c.n} questions</b> with ${esc(who)}</span>${mine?`<button data-chs="${c.id}" type="button">Scorecard</button>`:`<button class="pri" data-chp="${c.id}" type="button">${(()=>{const sv=Object.values(st.sv||{}).find(v=>!v.gone&&v.chal===c.id)||(st.ses&&!st.ses.done&&st.ses.chal===c.id?st.ses:null);return sv?`Continue (${answeredN(sv)}/${sv.ids.length})`:'Play'})()}</button>`}<small>${c.from===AUTH.uid?'You challenged them':esc(c.fromName)+' challenged you'} · ${done}/${tot} finished${mine?` · you scored ${mine.score}/${c.n}`:''}</small></div></div>`}).join('')+more}
 async function openChallenge(){const d=$('chal');d.hidden=false;$('chbody').innerHTML='<p class="hint">Loading…</p>';if(!DB){$('chbody').innerHTML='<p>Sign in to challenge friends.</p>';return}
   await loadPeople();const n=Math.min(20,pool().length);
   $('chbody').innerHTML=`<h2 style="margin:0 0 4px">⚔️ Challenge a friend</h2><p class="hint" style="margin-top:0">Everyone gets the exact same questions. When you've all finished, you'll see a side-by-side scorecard, including the questions you all missed. Questions come from your current Practice filters (organ, weeks, lectures, subtopic, search): ${pool().length} available.</p>
@@ -912,8 +915,8 @@ async function createChallenge(){const to=[...document.querySelectorAll('[data-c
   const n=+(document.querySelector('[data-chn][aria-pressed=true]')||{dataset:{chn:10}}).dataset.chn;const qids=balanced(pool(),n);if(!qids.length)return;
   const toNames={};to.forEach(u=>toNames[u]=nameOf(u));
   try{const ref=await withTimeout(chcol().add({bank:BANK,from:AUTH.uid,fromName:UQ||'',to,toNames,qids,n:qids.length,t:Date.now(),results:{}}),8000);
-    $('chal').hidden=true;toast('Challenge sent to '+to.map(nameOf).join(', ')+'. Your turn!');playChallenge({id:ref.id,qids})}catch(e){$('chmsg').textContent="Couldn't create the challenge. Check the Firestore rules (see Help)."}}
-function playChallenge(c){startSession(c.qids.filter(i=>Q[i]),'challenge');st.ses.chal=c.id;save()}
+    chAt=0;setTimeout(loadChallenges,500);$('chal').hidden=true;toast('Challenge sent to '+to.map(nameOf).join(', ')+'. Your turn!');playChallenge({id:ref.id,qids})}catch(e){$('chmsg').textContent="Couldn't create the challenge. Check the Firestore rules (see Help)."}}
+function playChallenge(c){const sv=Object.entries(st.sv||{}).find(([,v])=>!v.gone&&v.chal===c.id);if(sv)return resumeSaved(sv[0]);if(st.ses&&!st.ses.done&&st.ses.chal===c.id){goQuiz();return}startSession(c.qids.filter(i=>Q[i]),'challenge');st.ses.chal=c.id;save()}
 async function sendChallengeResult(S){if(!S.chal||S.chalSent||!DB)return;const ans={};let sc=0;for(const id of S.ids){if(S.ans[id]===undefined)continue;const c=S.ans[id]===Q[id].a?1:0;ans[id]=c;sc+=c}
   try{await chcol().doc(S.chal).update({['results.'+AUTH.uid]:{name:UQ||'',score:sc,ans,t:Date.now()}});S.chalSent=1;save();loadChallenges()}catch(e){toast("Couldn't save your challenge score. Check the Firestore rules (see Help).")}}
 async function showScorecard(id){const d=$('chal');d.hidden=false;$('chbody').innerHTML='<p class="hint">Loading…</p>';let c=null;try{const sn=await chcol().doc(id).get();c=sn.exists?{id,...sn.data()}:null}catch(e){}
@@ -1480,7 +1483,31 @@ const curTheme=()=>document.documentElement.dataset.theme||(matchMedia('(prefers
 const themeLabel=()=>{$('themeb').textContent=curTheme()==='dark'?'Light mode':'Dark mode'};themeLabel();
 $('themeb').onclick=e=>{e.preventDefault();const nx=curTheme()==='dark'?'light':'dark';document.documentElement.dataset.theme=nx;try{localStorage.setItem('qb:theme',nx)}catch(e){}themeLabel()};
 
-$('resume').onclick=()=>{view='quiz';show('quiz');renderQ()};
+$('resume').onclick=()=>goQuiz();
+/* ---------- save & exit / saved quizzes ---------- */
+function answeredN(S){return Object.keys(S.ans||{}).length}
+function stashCurrent(){const S=st.ses;if(!S||S.done||!answeredN(S))return false;const id=S.sid||(S.sid='s'+Date.now().toString(36));
+  const c=JSON.parse(JSON.stringify(S));if(c.timed&&c.tend)c.tleft=Math.max(0,c.tend-Date.now());c.t=Date.now();const keep={};for(const [k,v] of Object.entries(st.sv||{}))if(!(v.gone&&Date.now()-v.t>30*864e5))keep[k]=v;st.sv=Object.assign(keep,{[id]:c});st.ses=null;return true}
+function saveExit(){const S=st.ses;if(!S||S.done)return;if(!answeredN(S)){st.ses=null;save();toast('Nothing answered yet, so there was nothing to save.');location.hash='practice';return}
+  stashCurrent();save();chAt=0;toast('💾 Saved. Resume it anytime from Saved quizzes on the QBank tab.');view='practice';location.hash='practice';show('practice');renderSetup()}
+function resumeSaved(id){const v=(st.sv||{})[id];if(!v||v.gone)return;stashCurrent();const S=JSON.parse(JSON.stringify(v));delete S.t;
+  if(S.timed&&S.tleft!=null){S.tend=Date.now()+S.tleft;delete S.tleft}st.sv=Object.assign({},st.sv,{[id]:{gone:true,t:Date.now()}});st.ses=S;save();goQuiz()}
+function goQuiz(){view='quiz';history.replaceState(null,'',location.pathname+location.search);show('quiz');renderQ()}
+let svArm=null;
+const MODEN={order:'Study order',random:'Random mix',missed:'Missed questions',review:'Review due',flagged:'Flagged',retry:'Retry missed',challenge:'⚔️ Challenge',timed:'Timed exam'};
+function svRow(id,S,cur){const n=S.ids.length,a=answeredN(S),k=Object.entries(S.ans||{}).filter(([q,o])=>Q[+q]&&o===Q[+q].a).length;
+  const ch=S.chal&&CH.find(c=>c.id===S.chal),who=ch?chPlayers(ch).filter(p=>p.uid!==AUTH.uid).map(p=>p.name).join(', '):'';
+  const when=new Date(cur?Date.now():S.t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  return `<div class="svrow"><div><b>${S.chal?'⚔️ Challenge'+(who?' with '+esc(who):''):(S.timed?'⏱ Timed exam':MODEN[S.mode]||'Quiz')}</b> · ${a}/${n} answered${a?` · ${pct(k,a)}% so far`:''}<small>${cur?'In progress now':'Saved '+when}</small></div>
+  <div class="svb"><button class="pri" type="button" ${cur?'data-svcur="1"':`data-svr="${id}"`}>Resume</button>${cur?'':`<button type="button" data-svd="${id}">${svArm===id?'Tap again to delete':'Delete'}</button>`}</div></div>`}
+function paintSaved(){const el=$('svlist');if(!el)return;const L=Object.entries(st.sv||{}).filter(([,v])=>v&&!v.gone&&v.ids).sort((a,b)=>b[1].t-a[1].t);const cur=st.ses&&!st.ses.done&&answeredN(st.ses)?st.ses:null;
+  if(!L.length&&!cur){el.innerHTML='';return}
+  el.innerHTML=`<h4 style="margin:18px 0 6px">💾 Saved quizzes${L.length?` (${L.length})`:''}</h4>${cur?svRow('cur',cur,true):''}${L.map(([id,v])=>svRow(id,v,false)).join('')}`}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id==='savex')saveExit();
+  else if(t.dataset.svr)resumeSaved(t.dataset.svr);
+  else if(t.dataset.svcur)goQuiz()
+  else if(t.dataset.svd){const id=t.dataset.svd;if(svArm===id){svArm=null;st.sv=Object.assign({},st.sv,{[id]:{gone:true,t:Date.now()}});save();toast('Saved quiz deleted.')}else{svArm=id;setTimeout(()=>{if(svArm===id){svArm=null;paintSaved()}},4000)}paintSaved()}});
 $('cnt').oninput=()=>renderSetup();
 $('lecs').addEventListener('change',e=>{const c=e.target.dataset.l;if(!c)return;if(!cfg.lects.size&&e.target.checked)carryWeeks();e.target.checked?cfg.lects.add(c):cfg.lects.delete(c);if(!cfg.lects.size)cfg.plus.clear();renderSetup();lecMsg()});
 $('wkall').onclick=()=>{WEEKS.forEach(w=>(cfg.lects.size?cfg.plus:cfg.weeks).add(w));renderSetup();lecMsg()};$('wknone').onclick=()=>{(cfg.lects.size?cfg.plus:cfg.weeks).clear();renderSetup();lecMsg()};
