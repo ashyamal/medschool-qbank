@@ -638,7 +638,7 @@ function myNotesHTML(){const fl=(($('nq')||{}).value||'').toLowerCase();
 let FL=null;
 /* curated pearl deck (D.pd): {id, f front prompt, p pearl, T lecture, s section, w week, img, imf image on front, qids} */
 let PC=null;function pcMap(){if(!PC){PC={};for(const c of (D.pd||[]))PC[c.id]=c}return PC}
-function PQ(id){const c=pcMap()[id];if(c)return{id:c.id,K:c.f,p:c.p,y:c.y,T:c.T,s:c.s||0,w:c.w,img:c.img,imf:c.imf};const q=Q[id];return q?{id:q.id,K:q.K,p:q.p,T:q.T,s:q.s,w:q.w,img:q.img}:null}
+function PQ(id){const c=pcMap()[id];if(c)return{id:c.id,K:c.f,p:c.p,y:c.y,yn:c.yn,T:c.T,s:c.s||0,w:c.w,img:c.img,imf:c.imf};const q=Q[id];return q?{id:q.id,K:q.K,p:q.p,T:q.T,s:q.s,w:q.w,img:q.img}:null}
 function pearlCards(){const lo={};D.lects.forEach((l,i)=>lo[l.c]=i);const byY=st.opt&&st.opt.plord==='yield';
   const cs=(D.pd||[]).filter(c=>{const q=Q[c.id];return q&&inScope(q)&&tok(q)});
   const ypos=c=>Math.min(...c.qids.map(x=>POS[x]??1e9));
@@ -855,7 +855,7 @@ function hlNote(pre,s,pid){const q=PQ(pid),h=$(pre+'-'+s);if(!q||!h)return null;
   const pick=sc.map((v,i)=>[v,i]).filter(([v])=>v>=mx*.62).sort((a,b)=>b[0]-a[0]).slice(0,3).map(([,i])=>i).sort((a,b)=>a-b);
   pick.forEach((i,k)=>{blocks[i].classList.add('plhl');if(k===0)blocks[i].setAttribute('data-hlab','💡 Behind this pearl')});
   return blocks[pick[0]]}
-const whyHTML=q=>q.y?`<p class="why"><b>Why:</b> ${esc(q.y)}</p>`:'';
+const whyHTML=q=>q.y?`<p class="why"><b>${q.yn?'From the notes:':'Why:'}</b> ${esc(q.y)}</p>`:'';
 const closeDrawer=()=>{$('drawer').hidden=true};
 
 /* ---------- listen to notes ---------- */
