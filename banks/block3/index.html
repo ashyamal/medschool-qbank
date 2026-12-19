@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Block 3 · AnanKi</title>
 <meta name="apple-mobile-web-app-title" content="AnanKi"><meta name="application-name" content="AnanKi">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex,nofollow,noarchive">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <style>
@@ -181,6 +181,11 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .plimg{display:block;max-width:100%;max-height:340px;margin:12px auto 4px;border-radius:10px;border:1px solid var(--line);cursor:zoom-in}
 .fcbtns .sr{display:flex;flex-direction:column;align-items:center;gap:1px;flex:1 1 0;min-width:0;padding:6px 4px}.sr small{font-size:12px;opacity:.75;font-weight:500}
 .sr-no{border-color:#d9534f!important;color:#c0392b}.sr-hd{border-color:#e0a800!important}.sr-ok{border-color:#2e9d5b!important;color:#1f7a45}.sr-ez{border-color:#2b6cd6!important;color:#2456b3}
+.plfc{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;height:150px;align-items:end}.plfc .c{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mute)}.plfc .c i{display:block;width:100%;max-width:26px;background:var(--acc);border-radius:4px 4px 0 0;min-height:1px}.plfc .v{font-size:11px;color:var(--ink);margin-bottom:2px}.plfc .d{margin-top:4px;white-space:nowrap}.plfc .d.ex{color:var(--bad);font-weight:700}
+.plrows .bar{padding:8px 0;border-bottom:1px solid var(--line)}.plmeta{grid-column:1/-1;color:var(--mute);font-size:13px}.plhard{margin:0;padding-left:18px;font-size:14.5px;line-height:1.5}.plhard li{margin:3px 0}
+.why{font-size:15.5px;line-height:1.55;color:var(--ink);border-left:3px solid var(--acc);padding:4px 0 4px 12px;margin:12px 0 6px}.why b{color:var(--acc)}
+.note .plhl{background:light-dark(#fff3b0,#3a3210);box-shadow:0 0 0 4px light-dark(#fff3b0,#3a3210);border-radius:4px;scroll-margin:120px}.note tr.plhl td{background:light-dark(#fff3b0,#3a3210)}
+.note .plhl[data-hlab]::before{content:attr(data-hlab);display:block;font:600 12px/1.4 system-ui,sans-serif;color:light-dark(#7a5d00,#e8c95a);margin-bottom:2px}.note tr.plhl[data-hlab]::before{display:none}
 .plnote{background:light-dark(#fff8e1,#2a2410);border:1px solid light-dark(#f0dc9c,#5a4a1c);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:14px;white-space:pre-wrap}
 .plnote-e{display:block;margin-top:12px;font-size:14px}.plnote-e textarea,.fln{width:100%;box-sizing:border-box;margin-top:4px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:14px/1.4 inherit;background:var(--bg);color:var(--ink)}
 .flh{font-size:18px;margin:22px 0 8px;color:var(--acc)}.flc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px;background:var(--bg)}.flt{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
@@ -633,7 +638,7 @@ function myNotesHTML(){const fl=(($('nq')||{}).value||'').toLowerCase();
 let FL=null;
 /* curated pearl deck (D.pd): {id, f front prompt, p pearl, T lecture, s section, w week, img, imf image on front, qids} */
 let PC=null;function pcMap(){if(!PC){PC={};for(const c of (D.pd||[]))PC[c.id]=c}return PC}
-function PQ(id){const c=pcMap()[id];if(c)return{id:c.id,K:c.f,p:c.p,T:c.T,s:c.s||0,w:c.w,img:c.img,imf:c.imf};const q=Q[id];return q?{id:q.id,K:q.K,p:q.p,T:q.T,s:q.s,w:q.w,img:q.img}:null}
+function PQ(id){const c=pcMap()[id];if(c)return{id:c.id,K:c.f,p:c.p,y:c.y,T:c.T,s:c.s||0,w:c.w,img:c.img,imf:c.imf};const q=Q[id];return q?{id:q.id,K:q.K,p:q.p,T:q.T,s:q.s,w:q.w,img:q.img}:null}
 function pearlCards(){const lo={};D.lects.forEach((l,i)=>lo[l.c]=i);const byY=st.opt&&st.opt.plord==='yield';
   const cs=(D.pd||[]).filter(c=>{const q=Q[c.id];return q&&inScope(q)&&tok(q)});
   const ypos=c=>Math.min(...c.qids.map(x=>POS[x]??1e9));
@@ -657,8 +662,8 @@ function flagList(){const box=$('flash');FL=null;plMigrate();const ids=plFlagged
   <div class="go" style="margin-top:0">${ids.length?`<button class="pri" id="flstudy" type="button">Study these ${ids.length} as cards</button>`:''}<button id="flback" type="button">Back to pearls</button></div>
   ${ids.length?'':'<p>No flagged pearls yet. Tap ⚑ Flag on any pearl card to add it here.</p>'}
   ${(()=>{let last='';return ids.map(id=>{const q=PQ(id),pl=PL(id),h=q.T!==last?`<h3 class="flh">${esc(lt(q.T))}</h3>`:'';last=q.T;
-    return h+`<div class="flc" data-fid="${id}"><div class="flt"><b>${esc(q.K)}</b><button type="button" class="link" data-unflag="${id}">Unflag</button></div><p class="pl" style="margin:4px 0 8px">${esc(q.p)}</p>${q.img?`<img class="plimg" src="img/${q.img}.jpg" alt="" loading="lazy">`:''}
-    <textarea class="fln" data-fn="${id}" rows="2" placeholder="📝 Add a note…">${esc(pl.n||'')}</textarea><p style="margin:4px 0 0"><button class="link" data-note="${esc(q.T)}|${q.s}">Read the notes</button> <button class="link" data-pq="${q.id}">Try the question</button></p></div>`}).join('')})()}`;
+    return h+`<div class="flc" data-fid="${id}"><div class="flt"><b>${esc(q.K)}</b><button type="button" class="link" data-unflag="${id}">Unflag</button></div><p class="pl" style="margin:4px 0 8px">${esc(q.p)}</p>${whyHTML(q)}${q.img?`<img class="plimg" src="img/${q.img}.jpg" alt="" loading="lazy">`:''}
+    <textarea class="fln" data-fn="${id}" rows="2" placeholder="📝 Add a note…">${esc(pl.n||'')}</textarea><p style="margin:4px 0 0"><button class="link" data-note="${esc(q.T)}|${q.s}|${q.id}">📖 Read it in the notes (highlighted)</button> <button class="link" data-pq="${q.id}">Try the question</button></p></div>`}).join('')})()}`;
   $('flback').onclick=()=>flashHome();if($('flstudy'))$('flstudy').onclick=()=>startDeck(ids,'flag');
   box.querySelectorAll('[data-unflag]').forEach(b=>b.onclick=()=>{const id=+b.dataset.unflag;if(b.dataset.arm){setPL(id,{m:0});flagList()}else{b.dataset.arm=1;b.textContent='Tap again to unflag'}});
   box.querySelectorAll('[data-fn]').forEach(t=>{let tm;t.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>setPL(+t.dataset.fn,{n:t.value.trim()}),400)}});window.scrollTo(0,0)}
@@ -676,11 +681,11 @@ function flashHome(){const box=$('flash'),cards=pearlCards();
   <div class="vctl"><span class="hint" style="margin:0">Order:</span><div class="seg"><button type="button" data-plo="lec" aria-pressed="${!(st.opt&&st.opt.plord==='yield')}">Lecture by lecture</button><button type="button" data-plo="yield" aria-pressed="${!!(st.opt&&st.opt.plord==='yield')}">Highest yield first</button></div></div>
   ${'speechSynthesis' in window?`<label class="hint" style="display:flex;gap:8px;align-items:center;color:var(--ink);margin:0 0 10px"><input type="checkbox" id="plisten" ${st.opt&&st.opt.plisten?'checked':''}> <span>🎧 <b>Listen hands-free</b>: reads each topic and pearl aloud and moves on automatically (good for walks or the gym)</span></label><div class="vrow"><span class="hint" style="margin:0">Voice:</span>${voiceSel()}</div>${VTIP}`:''}
   <div class="go" style="margin-top:0"><button class="pri" data-fk="new" ${unseen.length?'':'disabled'}>${seenN?'Continue':'Start'}: ${unseen.length} new pearl${unseen.length===1?'':'s'}</button>
-  <button data-fk="flag" ${flag.length?'':'disabled'}>⚑ Study ${flag.length} flagged</button><button data-fk="again" ${again.length?'':'disabled'} ${again.length?'class="pri"':''}>⏰ Review ${again.length} due</button><button id="plflist" type="button">⚑ Flagged pearls list (${allFlag.length})</button><button data-fk="all" ${cards.length?'':'disabled'}>All ${cards.length}</button><button data-go="practice">Back</button></div>
+  <button data-fk="flag" ${flag.length?'':'disabled'}>⚑ Study ${flag.length} flagged</button><button data-fk="again" ${again.length?'':'disabled'} ${again.length?'class="pri"':''}>⏰ Review ${again.length} due</button><button id="plflist" type="button">⚑ Flagged pearls list (${allFlag.length})</button><button data-fk="all" ${cards.length?'':'disabled'}>All ${cards.length}</button><button id="plstatsgo" type="button">📊 Pearl stats</button><button data-go="practice">Back</button></div>
   <p class="hint">⚑ <b>Flag</b> keeps a pearl in your flagged list until you unflag it; “Got it” never removes a flag. After revealing a pearl, rate it like Anki: <b>Again</b> (back in 10 min, and again later this sitting), <b>Hard</b>, <b>Good</b> or <b>Easy</b>; each button shows when you'll see it next, and the gaps grow (1 day → 3 → 7 → 2 weeks…) each time you know it. ⏰ <b>Review due</b> shows the pearls whose time has come. 📝 on a card adds your own note.${seenN?' <button class="link" id="plreset" type="button">Reset pearl progress</button>':''}</p>`;
   if($('plisten'))$('plisten').onchange=()=>{st.opt=Object.assign({},st.opt,{plisten:$('plisten').checked});save()};
   box.querySelectorAll('[data-plo]').forEach(b=>b.onclick=()=>{st.opt=Object.assign({},st.opt,{plord:b.dataset.plo});save();flashHome()});
-  $('plflist').onclick=()=>flagList();
+  $('plflist').onclick=()=>flagList();$('plstatsgo').onclick=()=>{PTAB='pearl';try{sessionStorage.setItem('qb:pt','pearl')}catch(e){}location.hash='progress'};
   box.querySelectorAll('[data-fk]').forEach(b=>b.onclick=()=>{const k=b.dataset.fk;startDeck(k==='new'?unseen:k==='flag'?flag:k==='again'?again:cards,k)});
   const r=$('plreset');if(r)r.onclick=()=>{if(r.dataset.arm){for(const id of cards)if(st.pl)delete st.pl[id];save();flashHome()}else{r.dataset.arm=1;r.textContent='Tap again to reset seen/flagged for these pearls'}}}
 const MIN=6e4,HR=36e5,DY=864e5;
@@ -737,7 +742,7 @@ function renderFlash(){const F=FL,box=$('flash');if(!F){flashHome();return}
   const IMG=q.img?`<img class="plimg" src="img/${q.img}.jpg" alt="" loading="lazy">`:'';
   box.innerHTML=`<div class="qtop"><span class="meta">Pearl ${F.i+1} of ${F.deck.length} · ${esc(lt(q.T))}${pl.m?' · <b style="color:#b07d00">⚑ flagged</b>':''}${pl.n?' · 📝':''}</span><button id="fcnoteb" type="button" aria-pressed="${!!F.noteOpen}">📝 Note</button><button id="fcflag" type="button" aria-pressed="${!!pl.m}" class="flag">${pl.m?'⚑ Flagged':'⚑ Flag'}</button><button id="fcshuf" type="button">${F.shuffled?'Shuffled':'Shuffle'}</button><button id="fcend" type="button">End</button></div>
   <div class="prog"><i style="width:${pct(F.i,F.deck.length)}%"></i></div>
-  <div class="fc"><p class="hint" style="margin:0">${/[?_]\s*\.?$|Name it\.$/.test(q.K)?'Question':'Topic'}</p><p class="k">${esc(q.K)}</p>${q.imf?IMG:''}${F.shown?`<p class="pl">${esc(q.p)}</p>${q.imf?'':IMG}<p style="margin:0"><button class="link" data-note="${esc(q.T)}|${q.s}">Read the notes</button> <button class="link" data-pq="${q.id}">Try the question</button></p>${pl.n&&!F.noteOpen?`<div class="plnote"><b>📝 Your note:</b> ${esc(pl.n)}</div>`:''}`:'<p class="hint" style="margin:0">Recall the key point, then reveal it.</p>'}${F.noteOpen?`<label class="plnote-e"><b>📝 Your note on this pearl</b> <span class="hint" style="margin:0">(saves as you type)</span><textarea id="fcnote" rows="3" placeholder="e.g. mnemonic, how it links to another lecture…">${esc(pl.n||'')}</textarea></label>`:''}</div>
+  <div class="fc"><p class="hint" style="margin:0">${/[?_]\s*\.?$|Name it\.$/.test(q.K)?'Question':'Topic'}</p><p class="k">${esc(q.K)}</p>${q.imf?IMG:''}${F.shown?`<p class="pl">${esc(q.p)}</p>${whyHTML(q)}${q.imf?'':IMG}<p style="margin:0"><button class="link" data-note="${esc(q.T)}|${q.s}|${q.id}">📖 Read it in the notes (highlighted)</button> <button class="link" data-pq="${q.id}">Try the question</button></p>${pl.n&&!F.noteOpen?`<div class="plnote"><b>📝 Your note:</b> ${esc(pl.n)}</div>`:''}`:'<p class="hint" style="margin:0">Recall the key point, then reveal it.</p>'}${F.noteOpen?`<label class="plnote-e"><b>📝 Your note on this pearl</b> <span class="hint" style="margin:0">(saves as you type)</span><textarea id="fcnote" rows="3" placeholder="e.g. mnemonic, how it links to another lecture…">${esc(pl.n||'')}</textarea></label>`:''}</div>
   ${F.listen?`<div class="fcbtns"><button id="fcpause" type="button">${F.paused?'▶ Resume':'⏸ Pause'}</button><button id="fcnext" type="button">⏭ Next</button><select id="fcrate" aria-label="Speed" style="min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 8px">${[.8,.9,1,1.15,1.3,1.5].map(r=>`<option value="${r}" ${(st.opt&&st.opt.prate||1)==r?'selected':''}>${r}×</option>`).join('')}</select>${voiceSel()}<button id="fcmanual" type="button">Stop listening</button></div><p class="hint">Hands-free: each pearl is marked as seen. Tap ⚑ Flag to save one for later.</p>`
   :`<div class="fcbtns">${F.shown?[[1,'Again','no'],[2,'Hard','hd'],[3,'Good','ok'],[4,'Easy','ez']].map(([g,l,c])=>`<button type="button" class="sr sr-${c}" data-sr="${g}"><b>${l}</b><small>${fmtIv(srNext(pl,g).due-Date.now())}</small></button>`).join(''):'<button class="pri" id="fcshow" type="button">Show pearl</button>'}${'speechSynthesis' in window?'<button id="fcsay" type="button" title="Read aloud" style="flex:0 0 auto;min-width:56px">🔊</button>':''}</div>`}
   <p class="kbd">Keys: Space to reveal, then 1 Again · 2 Hard · 3 Good (or Space/→) · 4 Easy; F to flag.</p>`;
@@ -828,10 +833,26 @@ function renderNotes(){if(!curNote)curNote=noteCount()?'__mine':D.lects.find(l=>
   $('nsel').innerHTML=`<option value="__mine" ${curNote==='__mine'?'selected':''}>My notes (${noteCount()})</option>`+Object.keys(by).map(w=>`<optgroup label="${esc(D.weeks[w])}">`+by[w].map(l=>`<option value="${esc(l.c)}" ${l.c===curNote?'selected':''}>${esc(l.c+' · '+l.t)}</option>`).join('')+'</optgroup>').join('');
   $('nlist').innerHTML=`<button class="mine" data-nl="__mine" aria-current="${curNote==='__mine'}">My notes (${noteCount()})</button>`+Object.keys(by).map(w=>`<h4>${esc(D.weeks[w])}</h4>`+by[w].map(l=>`<button data-nl="${esc(l.c)}" aria-current="${l.c===curNote}">${esc(l.c+' · '+l.t)}</button>`).join('')).join('')||'<p class="hint">No lectures match.</p>';
   $('note').innerHTML=curNote==='__mine'?myNotesHTML():noteHTML(curNote,'n');if(NA.on)NA.mark()}
-function openNote(c,s,inDrawer){if(!D.notes[c])return;
-  if(inDrawer){$('dnote').innerHTML=noteHTML(c,'d');$('drawer').hidden=false;$('drawer').dataset.c=c;const h=$('d-'+s);$('drawer').scrollTop=0;if(h&&s>0){h.classList.add('hl');h.scrollIntoView({block:'start'})}else if(h)h.classList.add('hl');$('d-close').focus();return}
+function openNote(c,s,inDrawer,pid){if(!D.notes[c])return;
+  if(inDrawer){$('dnote').innerHTML=noteHTML(c,'d');$('drawer').hidden=false;$('drawer').dataset.c=c;const h=$('d-'+s);$('drawer').scrollTop=0;if(h&&s>0){h.classList.add('hl');h.scrollIntoView({block:'start'})}else if(h)h.classList.add('hl');$('d-close').focus();
+    if(pid!==undefined&&pid!==''){const m=hlNote('d',s,+pid);if(m)m.scrollIntoView({block:'center'})}return}
   curNote=c;if(location.hash!=='#notes')location.hash='notes';else renderNotes();
-  requestAnimationFrame(()=>{const h=$('n-'+s);if(h){h.classList.add('hl');if(s>0)h.scrollIntoView({block:'start'});else window.scrollTo(0,0)}})}
+  requestAnimationFrame(()=>{const h=$('n-'+s);if(h){h.classList.add('hl');if(s>0)h.scrollIntoView({block:'start'});else window.scrollTo(0,0)}
+    if(pid!==undefined&&pid!==''){const m=hlNote('n',s,+pid);if(m)m.scrollIntoView({block:'center'})}})}
+/* highlight the passage(s) of a note section that a pearl comes from */
+const HSTOP=new Set('the a an of and or to in on for with is are was be by as at from that this it its into than then their which who when where what how why not no but if so also only most more less very can may will each both other such these those there here has have had do does did one two per via about over under after before between within without name which'.split(' '));
+const htok=t=>(t.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>w.length>2&&!HSTOP.has(w)).map(w=>w.slice(0,6));
+function hlNote(pre,s,pid){const q=PQ(pid),h=$(pre+'-'+s);if(!q||!h)return null;
+  const W={};for(const w of htok(q.K+' '+q.p))W[w]=1;for(const w of htok(q.y||''))W[w]=W[w]||.45;
+  const blocks=[];for(let el=h.nextElementSibling;el&&el.tagName!=='H3';el=el.nextElementSibling){
+    if(el.matches('p,h4'))blocks.push(el);else el.querySelectorAll('li,tbody tr').forEach(x=>{if(x.tagName==='LI'&&x.querySelector('li'))return;blocks.push(x)})}
+  if(!blocks.length)return null;const df={},bt=blocks.map(b=>{const t=new Set(htok(b.textContent));for(const w of t)df[w]=(df[w]||0)+1;return t});
+  const sc=bt.map(t=>{let x=0,hit=0;for(const w of t)if(W[w]){x+=W[w]*Math.log(1+blocks.length/df[w]);hit++}return hit>=2?x/Math.pow(t.size+4,.35):0});
+  const mx=Math.max(...sc);if(!(mx>0))return null;
+  const pick=sc.map((v,i)=>[v,i]).filter(([v])=>v>=mx*.62).sort((a,b)=>b[0]-a[0]).slice(0,3).map(([,i])=>i).sort((a,b)=>a-b);
+  pick.forEach((i,k)=>{blocks[i].classList.add('plhl');if(k===0)blocks[i].setAttribute('data-hlab','💡 Behind this pearl')});
+  return blocks[pick[0]]}
+const whyHTML=q=>q.y?`<p class="why"><b>Why:</b> ${esc(q.y)}</p>`:'';
 const closeDrawer=()=>{$('drawer').hidden=true};
 
 /* ---------- listen to notes ---------- */
@@ -1142,16 +1163,16 @@ function allPearls(){return (D.pd||[]).map(c=>c.id)}
 function sidePracticeHTML(){const DRx=D.drugs||[],dh=st.dh||{};const qz=DRx.filter(d=>dh[d.name]),ok=qz.filter(d=>dh[d.name].c).length,miss=qz.length-ok;
   const g={};for(const d of qz){const z=g[d.group]||(g[d.group]={n:0,k:0});z.n++;if(dh[d.name].c)z.k++}
   const weak=Object.entries(g).filter(([k,z])=>z.n>=3).sort((a,b)=>a[1].k/a[1].n-b[1].k/b[1].n)[0];
-  const P=allPearls(),pl=st.pl||{},seen=P.filter(id=>pl[id]&&pl[id].s).length,got=P.filter(id=>pl[id]&&pl[id].g&&!pl[id].r).length,fl=P.filter(id=>pl[id]&&pl[id].m).length;
+  const P=allPearls(),pl=st.pl||{},seen=P.filter(id=>pl[id]&&pl[id].s).length,got=P.filter(id=>{const z=plState(id);return z==='kn'||z==='mat'}).length,fl=P.filter(id=>pl[id]&&pl[id].m).length;
   const bar=(a,b,c)=>`<div class="bar" style="margin-top:8px"><span>${c}</span><span class="n">${pct(a,b)}%</span><span class="tr"><i style="width:${pct(a,b)}%;background:var(--s1)"></i></span></div>`;
   return `<div class="grid2" style="margin-bottom:28px"><div class="card"><h3 style="font-size:22px;margin:0 0 6px">💊 Drug quiz</h3>
   <div class="stat" style="margin:4px 0 6px"><div><b>${qz.length}<span style="font-size:16px;color:var(--mute)">/${DRx.length}</span></b><span>drugs quizzed</span></div><div><b>${qz.length?pct(ok,qz.length)+'%':'—'}</b><span>correct on latest try</span></div><div><b>${miss}</b><span>missed</span></div></div>
   ${bar(qz.length,DRx.length,'Coverage')}${weak?`<p class="hint">Weakest group: <b>${esc(weak[0])}</b> (${weak[1].k}/${weak[1].n} right).</p>`:'<p class="hint">Quiz at least 3 drugs in a group to see your weakest group.</p>'}
   <div class="go" style="margin-top:10px"><button data-go="drugs">Open drug quiz</button></div></div>
   <div class="card"><h3 style="font-size:22px;margin:0 0 6px">💡 Pearls review</h3>
-  <div class="stat" style="margin:4px 0 6px"><div><b>${seen}<span style="font-size:16px;color:var(--mute)">/${P.length}</span></b><span>pearls seen</span></div><div><b>${got}</b><span>marked “Got it”</span></div><div><b>${fl}</b><span>flagged</span></div></div>
+  <div class="stat" style="margin:4px 0 6px"><div><b>${seen}<span style="font-size:16px;color:var(--mute)">/${P.length}</span></b><span>pearls seen</span></div><div><b>${got}</b><span>known</span></div><div><b>${fl}</b><span>flagged</span></div></div>
   ${bar(seen,P.length,'Coverage')}<p class="hint">${seen<P.length?`${P.length-seen} pearls left to see at least once.`:'You have seen every pearl.'}</p>
-  <div class="go" style="margin-top:10px"><button id="gopearls" type="button">Open pearls review</button></div></div></div>`}
+  <div class="go" style="margin-top:10px"><button id="gopearls" type="button">Open pearls review</button><button type="button" data-pt="pearl" class="plgo">📊 Pearl stats</button></div></div></div>`}
 function overTimeHTML(){const L=st.log||[],s=stats(),days=dayList(),dd=daily('all');
   const studied=dd.filter(d=>d.n).length;const recent=dd.slice(-3).filter(d=>d.n),earlier=dd.slice(0,-3).filter(d=>d.n);
   const acc=a=>{const n=a.reduce((x,d)=>x+d.n,0),k=a.reduce((x,d)=>x+d.k,0);return n?k/n:null};const ra=acc(recent),ea=acc(earlier);
@@ -1257,14 +1278,52 @@ function drawCal(){const box=$('cal');if(!box)return;const m={};for(const [id,c,
   const show=el=>{const k=el.dataset.cd,z=m[k];tip.innerHTML=`<b>${fmt(k)}</b><br>${el.dataset.ex?'🎯 Exam day':el.dataset.fut?'Coming up':z?`${z.n} question${z.n>1?'s':''} · ${Math.round(z.k/z.n*100)}% correct`:'No questions'}`;tip.hidden=false;
     const x=+el.getAttribute('x')-box.scrollLeft,y=+el.getAttribute('y');tip.style.left=Math.max(0,Math.min(box.clientWidth-tip.offsetWidth-2,x-tip.offsetWidth/2+cell/2))+'px';tip.style.top=(y>H/2?y-tip.offsetHeight-6:y+cell+6)+'px'};
   box.querySelectorAll('rect[data-cd]').forEach(el=>{el.addEventListener('pointerenter',()=>show(el));el.addEventListener('click',()=>show(el))});box.onpointerleave=()=>{tip.hidden=true}}
+
+/* ---------- pearl stats (Progress → Pearls) ---------- */
+const PSV={dim:'w',wk:''};
+const PSTATE=[['mat','Mature (21+ days)','var(--acc)'],['kn','Known','color-mix(in srgb,var(--acc) 55%,var(--bg))'],['lr','Still learning','color-mix(in srgb,var(--acc) 24%,var(--bg))'],['un','Not seen','var(--line)']];
+function plState(id){const v=PL(id);if(!v.s)return 'un';if((v.iv||0)>=21)return 'mat';if((v.iv||0)>=1||(v.g&&!v.r))return 'kn';return 'lr'}
+function plTally(ids){const z={n:ids.length,un:0,lr:0,kn:0,mat:0,fl:0,due:0,nt:0,ids};for(const id of ids){z[plState(id)]++;const v=PL(id);if(v.m)z.fl++;if(plDue(id))z.due++;if(v.n)z.nt++}return z}
+function plBar(z){return `<span class="tr" style="height:12px;gap:2px;background:none">${PSTATE.map(([k,l,c])=>z[k]?`<i style="width:${z[k]/z.n*100}%;background:${c};border-radius:3px" title="${l}: ${z[k]}"></i>`:'').join('')}</span>`}
+function plGroups(){const cs=D.pd||[],g=new Map(),add=(k,lab,id)=>{if(!g.has(k))g.set(k,{lab,ids:[]});g.get(k).ids.push(id)};
+  if(PSV.dim==='w')for(const c of cs)add(c.w,D.weeks[c.w]||'Week '+c.w,c.id);
+  else if(PSV.dim==='org')for(const c of cs)add(organ(c.T),ORGN[organ(c.T)]||organ(c.T),c.id);
+  else if(PSV.dim==='tp'){for(const c of cs){const q=Q[c.id];for(const t of (q&&q.tp)||['Other'])add(t,t,c.id)}}
+  else for(const c of cs)if(!PSV.wk||String(c.w)===PSV.wk)add(c.T,lt(c.T),c.id);
+  let rows=[...g.entries()].map(([k,v])=>Object.assign({k,lab:v.lab},plTally(v.ids)));
+  if(PSV.dim==='w')rows.sort((a,b)=>a.k-b.k);else if(PSV.dim==='l'){const lo={};D.lects.forEach((l,i)=>lo[l.c]=i);rows.sort((a,b)=>(lo[a.k]??999)-(lo[b.k]??999))}else if(PSV.dim==='tp')rows.sort((a,b)=>TOPS.indexOf(a.k)-TOPS.indexOf(b.k));
+  return rows}
+function plForecast(){const ids=allPearls(),t0=new Date();t0.setHours(0,0,0,0);const N=14,b=Array(N).fill(0),now=Date.now();
+  for(const id of ids){const v=PL(id);if(!v.s)continue;let due=v.due;if(!due){if(v.r)due=now;else continue}const d=Math.max(0,Math.floor((due-t0)/DY));if(d<N)b[d]++}
+  const mx=Math.max(1,...b),ex=st.opt&&st.opt.exam?new Date(st.opt.exam+'T00:00:00'):null;
+  return `<div class="plfc" role="img" aria-label="Pearls coming due over the next two weeks">${b.map((n,i)=>{const d=new Date(t0.getTime()+i*DY),isE=ex&&+d===+ex;
+    return `<div class="c" title="${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: ${n} pearl${n===1?'':'s'} due${i===0?' (incl. overdue)':''}${isE?' · exam day':''}"><span class="v">${n||''}</span><i style="height:${n/mx*100}%"></i><span class="d${isE?' ex':''}">${i===0?'Today':isE?'Exam':d.toLocaleDateString(undefined,{weekday:'narrow'})+d.getDate()}</span></div>`}).join('')}</div>`}
+function paintPlStats(){const box=$('plstats');if(!box)return;plMigrate();
+  const all=plTally(allPearls()),rows=plGroups();
+  const hard=allPearls().map(id=>[id,PL(id)]).filter(([id,v])=>v.s&&((v.lp||0)>0||(v.ef&&v.ef<2.3)||(v.r&&plState(id)==='lr'))).sort((a,b)=>((b[1].lp||0)-(a[1].lp||0))||((a[1].ef||2.5)-(b[1].ef||2.5))).slice(0,12).map(([id])=>id);
+  const study=(ids,lab)=>{const pick=ids.filter(id=>plState(id)!=='mat'&&(plState(id)!=='kn'||plDue(id)));return pick.length?`<button type="button" class="link" data-pss="${pick.join(',')}">Study ${pick.length}</button>`:'<span class="hint" style="margin:0">✓ all known</span>'};
+  const wsel=PSV.dim==='l'?`<select id="pswk" aria-label="Week" style="min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 8px"><option value="">All weeks</option>${WEEKS.map(w=>`<option value="${w}" ${String(w)===PSV.wk?'selected':''}>${esc(D.weeks[w])}</option>`).join('')}</select>`:'';
+  box.innerHTML=`<div class="card"><h3 style="font-size:24px;margin:0 0 4px">💡 Pearls</h3><p class="hint" style="margin:0 0 14px">Where you stand on all ${all.n} pearls. “Known” means you rated it Good or Easy (or marked it Got it); it turns “Mature” once its review gap reaches 3 weeks.</p>
+  <div class="kpis"><div class="kpi"><b>${all.n-all.un}<span style="font-size:16px;color:var(--mute)">/${all.n}</span></b><span>seen at least once</span></div><div class="kpi"><b>${all.kn+all.mat}</b><span>known (${all.mat} mature)</span></div><div class="kpi"><b>${all.lr}</b><span>still learning</span></div><div class="kpi"><b>${all.fl}</b><span>⚑ flagged</span></div><div class="kpi"><b>${all.due}</b><span>⏰ due now</span></div><div class="kpi"><b>${all.nt}</b><span>📝 with your notes</span></div></div>
+  <div class="bar" style="margin-bottom:6px"><span><b>Whole deck</b></span><span class="n">${pct(all.kn+all.mat,all.n)}% known</span>${plBar(all)}</div>
+  <div class="calleg" style="margin:8px 0 0;flex-wrap:wrap;gap:6px 14px">${PSTATE.map(([k,l,c])=>`<span style="display:inline-flex;align-items:center;gap:6px"><i style="background:${c};width:12px;height:12px;border-radius:3px;display:inline-block"></i>${l}</span>`).join('')}</div>
+  <div class="go" style="margin-top:12px">${all.due?`<button class="pri" type="button" data-pss="${all.ids.filter(plDue).join(',')}">⏰ Review ${all.due} due</button>`:''}${all.un?`<button type="button" data-pss="${all.ids.filter(id=>!PL(id).s).join(',')}">${all.un} not seen yet</button>`:''}${all.fl?`<button type="button" data-pss="${all.ids.filter(id=>PL(id).m).join(',')}">⚑ ${all.fl} flagged</button>`:''}</div></div>
+  <div class="card" style="margin-top:22px"><h3 style="font-size:22px;margin:0 0 6px">Breakdown</h3><div class="vctl"><span class="hint" style="margin:0">Group by:</span><div class="seg">${[['w','Week'],['tp','Subtopic'],['org','Heart · lung · kidney'],['l','Lecture']].map(([k,l])=>`<button type="button" data-psd="${k}" aria-pressed="${PSV.dim===k}">${l}</button>`).join('')}</div>${wsel}</div>
+  <div class="bars plrows">${rows.map(z=>`<div class="bar"><span><b>${esc(z.lab)}</b> <span class="hint" style="margin:0">· ${z.n} pearls</span></span><span class="n">${pct(z.kn+z.mat,z.n)}%</span>${plBar(z)}<small class="plmeta">${z.n-z.un}/${z.n} seen · ${z.kn+z.mat} known${z.fl?` · ⚑ ${z.fl} flagged`:''}${z.due?` · ⏰ ${z.due} due`:''}${z.nt?` · 📝 ${z.nt}`:''} · ${study(z.ids)}${z.fl?` · <button type="button" class="link" data-pss="${z.ids.filter(id=>PL(id).m).join(',')}">flagged only</button>`:''}</small></div>`).join('')}</div>
+  ${PSV.dim==='tp'?'<p class="hint">A pearl can count under more than one subtopic.</p>':''}</div>
+  <div class="grid2" style="margin-top:22px"><div class="card"><h3 style="font-size:22px;margin:0 0 4px">Coming due</h3><p class="hint" style="margin:0 0 10px">Pearls scheduled for review each day over the next two weeks (today includes anything overdue).</p>${plForecast()}</div>
+  <div class="card"><h3 style="font-size:22px;margin:0 0 4px">Pearls you keep missing</h3><p class="hint" style="margin:0 0 10px">Rated “Again” most often or still shaky.</p>${hard.length?`<ul class="plhard">${hard.map(id=>{const q=PQ(id),v=PL(id);return `<li><b>${esc(q.K)}</b><span class="hint" style="margin:0"> · ${esc(q.T)}${v.lp?` · missed ${v.lp}×`:''}${v.m?' · ⚑':''}</span></li>`}).join('')}</ul><div class="go" style="margin-top:8px"><button type="button" data-pss="${hard.join(',')}">Study these ${hard.length}</button></div>`:'<p class="hint">Nothing yet. Pearls you rate “Again” will show up here.</p>'}</div></div>`;
+  box.querySelectorAll('[data-psd]').forEach(b=>b.onclick=()=>{PSV.dim=b.dataset.psd;paintPlStats()});
+  if($('pswk'))$('pswk').onchange=e=>{PSV.wk=e.target.value;paintPlStats()};
+  box.querySelectorAll('[data-pss]').forEach(b=>b.onclick=()=>{const ids=b.dataset.pss.split(',').filter(Boolean).map(Number);if(!ids.length)return;view='flash';startDeck(ids,'stats');location.hash='flash'})}
 let PTAB=(()=>{try{return sessionStorage.getItem('qb:pt')||'over'}catch(e){return 'over'}})();
-const PTABS=[['over','Overview'],['trend','Trends'],['lect','Lectures'],['friends','Friends'],['chal','Challenges'],['more','Backup & settings']];
+const PTABS=[['over','Overview'],['trend','Trends'],['lect','Lectures'],['pearl','💡 Pearls'],['friends','Friends'],['chal','Challenges'],['more','Backup & settings']];
 const ptabsHTML=()=>`<div class="ptabs" role="tablist" aria-label="Progress sections">${PTABS.map(([k,l])=>`<button type="button" role="tab" data-pt="${k}" aria-selected="${PTAB===k}">${l}</button>`).join('')}</div>`;
 function setPT(k,quiet){PTAB=k;try{sessionStorage.setItem('qb:pt',k)}catch(e){}const P=$('prog');if(!P)return;
   P.querySelectorAll('.ptabs [data-pt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.pt===k));P.querySelectorAll('section.ptab').forEach(x=>x.classList.toggle('on',x.dataset.pt===k));
   if(quiet)return;if(k==='over'){drawCal();paintGoal()}else if(k==='trend'){drawOT()}else if(k==='lect'){drawLMap()}else if(k==='friends'){try{drawBoard()}catch(e){}}else if(k==='chal'){paintChStats();loadChallenges().then(paintChStats);loadAllChallenges()}
   const t=P.querySelector('.ptabs');if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:'start'})}
-document.addEventListener('click',e=>{const b=e.target.closest('.ptabs [data-pt]');if(b)setPT(b.dataset.pt);const sw=e.target.closest('[data-stw]');if(sw){STV.who=sw.dataset.stw;paintStars()}const d=e.target.closest('[data-chd]');if(d){CHD.dim=d.dataset.chd;const x=$('chbrk');if(x)x.innerHTML=chBreakHTML()}const c=e.target.closest('[data-chlp]');if(c){const u=c.dataset.chlp;CHL.hide.has(u)?CHL.hide.delete(u):CHL.hide.add(u);drawChLine()}});
+document.addEventListener('click',e=>{const b=e.target.closest('.ptabs [data-pt],.plgo');if(b){if(b.classList.contains('plgo')&&location.hash!=='#progress'){PTAB='pearl';location.hash='progress'}else setPT(b.dataset.pt)}const sw=e.target.closest('[data-stw]');if(sw){STV.who=sw.dataset.stw;paintStars()}const d=e.target.closest('[data-chd]');if(d){CHD.dim=d.dataset.chd;const x=$('chbrk');if(x)x.innerHTML=chBreakHTML()}const c=e.target.closest('[data-chlp]');if(c){const u=c.dataset.chlp;CHL.hide.has(u)?CHL.hide.delete(u):CHL.hide.add(u);drawChLine()}});
 function wireOT(){drawLMap();drawCal();if(!$('prog').dataset.lm){$('prog').dataset.lm=1;$('prog').addEventListener('click',e=>{const t=e.target.closest('[data-lmo],[data-lmall]');if(!t)return;
     if(t.dataset.lmo){const k=t.dataset.lmo;LM.hide.has(k)?LM.hide.delete(k):LM.hide.add(k);drawLMap()}else{LM.all=1;drawLMap()}});
     let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!$('v-progress').hidden){drawLMap();drawCal()}},200)})}if($('otdim'))$('otdim').onchange=()=>{OT.dim=$('otdim').value;drawOT()};if($('otsm'))$('otsm').onchange=()=>{OT.smooth=$('otsm').checked;drawOT()};
@@ -1408,10 +1467,10 @@ function renderProgress(){const s=stats();
   <div class="card soft"><h3 style="font-size:22px;margin-top:0">Study order</h3><p><b>${ORDER.length-ORDER.filter(id=>!st.h[id]).length}</b> of ${ORDER.length} answered. Study order always serves the next unanswered questions, highest-yield first, with every week mixed in evenly.</p>
   ${topBars(Object.keys(st.h).map(Number))}
   <h3 style="font-size:22px;margin-top:28px">Topics to review</h3>${missed.length?`<p class="hint">Everything you most recently got wrong, by lecture.</p><details class="weakd"><summary>Show all ${missed.length} missed question${missed.length>1?'s':''} by lecture</summary><div class="weak">${weakBlocks(missed)}</div></details>`:'<p class="hint">Nothing outstanding yet.</p>'}
-  </div></div></section><section class="ptab" data-pt="friends">${boardHTML()||'<p>The friends leaderboard needs sign-in.</p>'}</section><section class="ptab" data-pt="chal"><div id="chstats"><p class="hint">Loading challenges…</p></div></section><section class="ptab" data-pt="more"><div class="card">${xferHTML().replace('margin-top:28px','margin-top:0')}
+  </div></div></section><section class="ptab" data-pt="pearl"><div id="plstats"></div></section><section class="ptab" data-pt="friends">${boardHTML()||'<p>The friends leaderboard needs sign-in.</p>'}</section><section class="ptab" data-pt="chal"><div id="chstats"><p class="hint">Loading challenges…</p></div></section><section class="ptab" data-pt="more"><div class="card">${xferHTML().replace('margin-top:28px','margin-top:0')}
   <h3 style="font-size:22px;margin-top:28px">Problem reports</h3><p class="hint">Reports sent with the "Report a problem" button on any question.</p><button id="repload" type="button">Show reports</button><div id="replist"></div>
   <h3 style="font-size:22px;margin-top:28px">Start over</h3><p class="hint">Clears your question-bank answers and flags on every device (the drug quiz keeps its own history).</p><button id="reset">${resetArm?'Click again to confirm reset':'Reset progress'}</button></div></section></div>`;
-  setPT(PTAB,true);if(PTAB==='chal'){paintChStats();loadChallenges();loadAllChallenges()}xferWire();$('repload').onclick=loadReports;wireOT();wireBoard();
+  setPT(PTAB,true);paintPlStats();if(PTAB==='chal'){paintChStats();loadChallenges();loadAllChallenges()}xferWire();$('repload').onclick=loadReports;wireOT();wireBoard();
   const pmb=$('pm');if(pmb)pmb.onclick=()=>startSession(shuffle(missed.slice()),'missed');
   $('reset').onclick=()=>{if(!resetArm){resetArm=true;renderProgress();return}resetArm=false;st={h:{},f:[],ptr:0,ses:null,dh:st.dh,dses:st.dses,nt:st.nt,log:st.log,opt:st.opt,pl:st.pl};lsSet(LKEY(AUTH.uid),JSON.stringify(st));clearTimeout(wTimer);wTimer=null;pushRemote();renderProgress()}}
 
@@ -1514,7 +1573,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-go]
   else if(d.w){const w=+d.w;if(cfg.weeks.size===WEEKS.length)cfg.weeks=new Set([w]);else{cfg.weeks.has(w)?cfg.weeks.delete(w):cfg.weeks.add(w);if(!cfg.weeks.size)WEEKS.forEach(x=>cfg.weeks.add(x))}renderSetup()}
   else if(d.org!==undefined){if(!d.org)cfg.orgs.clear();else cfg.orgs.has(d.org)?cfg.orgs.delete(d.org):cfg.orgs.add(d.org);renderSetup()}
   else if(d.k!==undefined&&b.classList.contains('opt'))answer(+d.k)
-  else if(d.note){const [c,s]=d.note.split('|');openNote(c,+s,view==='quiz'||view==='results'||view==='flash')}
+  else if(d.note){const [c,s,pid]=d.note.split('|');openNote(c,+s,view==='quiz'||view==='results'||view==='flash',pid)}
   else if(d.nl){curNote=d.nl;renderNotes();window.scrollTo(0,0)}
   else if(d.jump){const h=$(d.jump);if(h)h.scrollIntoView({block:'start'})}
   else if(d.pl){closeDrawer();startSession(shuffle(Q.filter(q=>q.T===d.pl).map(q=>q.id)),'lecture')}
