@@ -358,11 +358,20 @@ section.ptab{display:none}.weakd summary{cursor:pointer;min-height:44px;display:
 .secbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:-2px}
 .secbar span{color:var(--mute);font-size:13px}
 .drawer{position:fixed;inset:0 0 0 auto;width:min(720px,100vw);background:var(--bg);border-left:1px solid var(--line);z-index:20;overflow:auto;padding:16px clamp(16px,3vw,32px) 60px;box-shadow:-20px 0 60px rgb(0 0 0/.18)}
+body.split .drawer{box-shadow:none}
+body.split nav{flex-wrap:wrap}body.split nav a{white-space:nowrap;padding:0 10px}
+.dgrip{position:fixed;z-index:21;touch-action:none}
+@media(min-width:900px){body.split{padding-right:var(--dw)}body.split .drawer{width:var(--dw)}
+  .dgrip{top:0;bottom:0;right:calc(var(--dw) - 6px);width:12px;cursor:col-resize}.dgrip::after{content:'';position:absolute;top:50%;left:4px;width:4px;height:48px;margin-top:-24px;border-radius:4px;background:var(--line)}
+  .dgrip:hover::after,.dgrip:focus-visible::after,body.dragging .dgrip::after{background:var(--acc)}}
+@media(max-width:899px){body.split{padding-bottom:var(--dh)}body.split .drawer{inset:auto 0 0 0;width:100%;height:var(--dh);border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgb(0 0 0/.15);padding-top:6px}
+  .dgrip{left:0;right:0;bottom:calc(var(--dh) - 14px);height:28px;cursor:row-resize}.dgrip::after{content:'';position:absolute;left:50%;top:8px;width:44px;height:5px;margin-left:-22px;border-radius:4px;background:var(--mute);opacity:.5}}
+body.dragging{user-select:none;-webkit-user-select:none}body.dragging .drawer{pointer-events:none}
 .dtop{position:sticky;top:-16px;background:var(--bg);display:flex;gap:8px;justify-content:flex-end;padding:10px 0;z-index:1}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <section id="v-notes" hidden><div class="nlay"><aside class="nside" id="nside" aria-label="Lecture list"></aside><article class="note" id="note"></article></div></section>
-<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Lecture notes" hidden><div class="dtop"><button id="d-open">Open in Notes</button><button id="d-close">Close</button></div><div class="note" id="dnote"></div></div>
+<div class="dgrip" id="dgrip" hidden role="separator" aria-label="Drag to resize the notes panel" tabindex="0"></div><div class="drawer" id="drawer" role="complementary" aria-label="Lecture notes" hidden><div class="dtop"><button id="d-open">Open in Notes</button><button id="d-close">Close</button></div><div class="note" id="dnote"></div></div>
 
 <style>
 .dv{width:100%;max-width:820px;height:auto;font:13px Inter,system-ui,sans-serif;fill:currentColor;color:var(--ink)}
@@ -525,7 +534,7 @@ function noteHTML(c,pre){const secs=D.notes[c]||[];const n=Q.filter(q=>q.T===c).
 
 /* ---------- views ---------- */
 const VIEWS=['practice','quiz','results','notes','progress','drugs','flash'];
-let chAt=0;function show(v){if(v==='practice'&&DB&&AUTH&&Date.now()-chAt>15000){chAt=Date.now();setTimeout(loadChallenges,300)}if(v!=='flash'&&FL&&FL.listen){stopSpeech();FL.paused=true}if(v!=='notes'&&NA.on)NA.stop();for(const x of VIEWS)$('v-'+x).hidden=x!==v;
+let chAt=0;function show(v){if(v==='practice'&&DB&&AUTH&&Date.now()-chAt>15000){chAt=Date.now();setTimeout(loadChallenges,300)}if(v!=='flash'&&FL&&FL.listen){stopSpeech();FL.paused=true}if(v!=='notes'&&NA.on)NA.stop();if(!['quiz','results','flash'].includes(v)&&$('drawer')&&!$('drawer').hidden)closeDrawer();for(const x of VIEWS)$('v-'+x).hidden=x!==v;
   for(const t of ['practice','flash','drugs','notes','progress'])$('t-'+t).setAttribute('aria-current',(t===v||(t==='practice'&&(v==='quiz'||v==='results')))?'page':'false');
   if(v==='practice')renderSetup();if(v==='notes')renderNotes();if(v==='progress')renderProgress();if(v==='drugs')DRG.render();window.scrollTo(0,0)}
 function route(){const h=location.hash.slice(1);if(h==='flash'){show('flash');FL?renderFlash():flashHome();return}if(h==='notes'||h==='progress'||h==='drugs')show(h);else if(st.ses&&!st.ses.done&&view==='quiz')show('quiz');else show('practice')}
@@ -933,7 +942,7 @@ function renderNotes(){if(!curNote)curNote=noteCount()?'__mine':D.lects.find(l=>
   $('nlist').innerHTML=`<button class="mine" data-nl="__mine" aria-current="${curNote==='__mine'}">My notes (${noteCount()})</button><button class="mine" data-nl="__read" aria-current="${curNote==='__read'}">📚 Reading progress (${nrd}/${ntot})</button>`+Object.keys(by).map(w=>`<h4>${esc(D.weeks[w])} <span style="font-weight:400">· ${by[w].filter(l=>isRead(l.c)).length}/${by[w].length} read</span></h4>`+by[w].map(l=>`<button data-nl="${esc(l.c)}" aria-current="${l.c===curNote}">${isRead(l.c)?'<span class="rdk" aria-label="read">✓</span> ':''}${esc(l.c+' · '+l.t)}</button>`).join('')).join('')||'<p class="hint">No lectures match.</p>';
   $('note').innerHTML=curNote==='__mine'?myNotesHTML():curNote==='__read'?readHTML():noteHTML(curNote,'n');if(curNote[0]!=='_')applyHL($('note'),curNote,'n');if(NA.on)NA.mark()}
 function openNote(c,s,inDrawer,pid){if(!D.notes[c])return;
-  if(inDrawer){$('dnote').innerHTML=noteHTML(c,'d');$('drawer').hidden=false;$('drawer').dataset.c=c;applyHL($('dnote'),c,'d');const h=$('d-'+s);$('drawer').scrollTop=0;if(h&&s>0){h.classList.add('hl');h.scrollIntoView({block:'start'})}else if(h)h.classList.add('hl');$('d-close').focus();
+  if(inDrawer){$('dnote').innerHTML=noteHTML(c,'d');$('drawer').hidden=false;$('drawer').dataset.c=c;applyHL($('dnote'),c,'d');const h=$('d-'+s);$('drawer').scrollTop=0;if(h&&s>0){h.classList.add('hl');h.scrollIntoView({block:'start'})}else if(h)h.classList.add('hl');splitOn();
     if(pid!==undefined&&pid!==''){const m=hlNote('d',s,+pid);if(m)m.scrollIntoView({block:'center'})}return}
   curNote=c;if(location.hash!=='#notes')location.hash='notes';else renderNotes();
   requestAnimationFrame(()=>{const h=$('n-'+s);if(h){h.classList.add('hl');if(s>0)h.scrollIntoView({block:'start'});else window.scrollTo(0,0)}
@@ -952,7 +961,7 @@ function hlNote(pre,s,pid){const q=PQ(pid),h=$(pre+'-'+s);if(!q||!h)return null;
   pick.forEach((i,k)=>{blocks[i].classList.add('plhl');if(k===0)blocks[i].setAttribute('data-hlab','💡 Behind this pearl')});
   return blocks[pick[0]]}
 const whyHTML=q=>q.y?`<p class="why"><b>${q.yn?'From the notes:':'Why:'}</b> ${esc(q.y)}</p>`:'';
-const closeDrawer=()=>{$('drawer').hidden=true;const p=$('hlpop');if(p)p.hidden=true;const b=$('hlbar');if(b)b.hidden=true};
+const closeDrawer=()=>{$('drawer').hidden=true;splitOff();const p=$('hlpop');if(p)p.hidden=true;const b=$('hlbar');if(b)b.hidden=true};
 
 /* ---------- listen to notes ---------- */
 function mdSpeech(md){const out=[];const L=md.split('\n');let hdr=null;
@@ -1778,12 +1787,27 @@ $('lbimg').onclick=e=>{e.stopPropagation();$('lb').classList.toggle('z')};
 document.addEventListener('click',e=>{const im=e.target.closest('img[data-zoom]');if(!im)return;$('lbimg').src=im.src;$('lb').hidden=false;$('lbx').hidden=false;$('lb').classList.remove('z')});
 const closeLb=()=>{$('lb').hidden=true;$('lbx').hidden=true};$('lb').onclick=closeLb;$('lbx').onclick=closeLb;$('next').onclick=()=>move(1);$('end').onclick=finish;
 $('flag').onclick=()=>{const id=st.ses.ids[st.ses.i];const k=st.f.indexOf(id);k<0?st.f.push(id):st.f.splice(k,1);save();renderQ()};
+
+/* ---------- split screen for notes opened from a question or pearl ---------- */
+const wide=()=>matchMedia('(min-width:900px)').matches;
+function splitSize(){const r=document.documentElement.style;let w=+(localStorage.getItem('qb:dw')||0),h=+(localStorage.getItem('qb:dh')||0);
+  w=Math.round(Math.min(Math.max(w||innerWidth*.46,380),innerWidth-420));h=Math.round(Math.min(Math.max(h||innerHeight*.55,200),innerHeight-160));r.setProperty('--dw',w+'px');r.setProperty('--dh',h+'px')}
+function splitOn(){splitSize();document.body.classList.add('split');$('dgrip').hidden=false}
+function splitOff(){document.body.classList.remove('split');$('dgrip').hidden=true}
+addEventListener('resize',()=>{if(document.body.classList.contains('split'))splitSize()});
+(()=>{const g=$('dgrip');let drag=false;
+  const mv=e=>{if(!drag)return;e.preventDefault();if(wide()){localStorage.setItem('qb:dw',innerWidth-e.clientX)}else{localStorage.setItem('qb:dh',innerHeight-e.clientY)}splitSize()};
+  g.addEventListener('pointerdown',e=>{drag=true;g.setPointerCapture(e.pointerId);document.body.classList.add('dragging')});
+  g.addEventListener('pointermove',mv);const up=()=>{drag=false;document.body.classList.remove('dragging')};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);
+  g.addEventListener('keydown',e=>{const st=40;if(wide()&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){localStorage.setItem('qb:dw',$('drawer').offsetWidth+(e.key==='ArrowLeft'?st:-st));splitSize();e.preventDefault()}
+    if(!wide()&&(e.key==='ArrowUp'||e.key==='ArrowDown')){localStorage.setItem('qb:dh',$('drawer').offsetHeight+(e.key==='ArrowUp'?st:-st));splitSize();e.preventDefault()}});
+  g.addEventListener('dblclick',()=>{localStorage.removeItem('qb:dw');localStorage.removeItem('qb:dh');splitSize()})})();
 $('d-close').onclick=closeDrawer;$('d-open').onclick=()=>{const c=$('drawer').dataset.c;closeDrawer();view='notes';curNote=c;location.hash='notes';renderNotes()};
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.rdu){RDV.un=e.target.checked;renderNotes()}});
 $('nside').addEventListener('change',e=>{if(e.target.id==='nsel'){curNote=e.target.value;renderNotes()}});
 $('nside').addEventListener('input',e=>{if(e.target.id==='nq'){const v=e.target.value;renderNotes();const i=$('nq');i.value=v;i.focus()}});
 document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.target.matches('input,select,textarea,[contenteditable]'))return;
-  if(!$('drawer').hidden){if(e.key==='Escape')closeDrawer();return}
+  if(!$('drawer').hidden){if(e.key==='Escape'){closeDrawer();return}if($('drawer').contains(document.activeElement))return}
   if(!$('chal').hidden){if(e.key==='Escape')$('chal').hidden=true;return}
   if(!$('together').hidden){if(e.key==='Escape')closeTogether();return}
   if(!$('labs').hidden){if(e.key==='Escape'||e.key.toLowerCase()==='l')closeLabs();return}
