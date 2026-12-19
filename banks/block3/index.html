@@ -185,6 +185,13 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .plrows .bar{padding:8px 0;border-bottom:1px solid var(--line)}.plmeta{grid-column:1/-1;color:var(--mute);font-size:13px}.plhard{margin:0;padding-left:18px;font-size:14.5px;line-height:1.5}.plhard li{margin:3px 0}
 .rdl{list-style:none;margin:6px 0 18px;padding:0;columns:2 280px;column-gap:24px}.rdl li{break-inside:avoid;padding:3px 0;font-size:14.5px}.rdl li.rd button{color:var(--mute)}.rdl button{text-align:left}.rdg{margin-top:10px}
 .rdend{margin:34px 0 10px;padding:18px 0 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}.rdon{color:var(--ok);border-color:var(--ok)}.rdk{color:var(--ok);font-weight:700}
+mark.uh{border-radius:3px;padding:0 1px;cursor:pointer;color:inherit;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.uh-y{background:light-dark(#fff1a8,#5a4d0c)}.uh-g{background:light-dark(#c9f2cf,#1d4a27)}.uh-b{background:light-dark(#cfe3ff,#1c3a66)}.uh-p{background:light-dark(#ffd6e7,#5c2240)}
+mark.uh.has-c{border-bottom:2px solid light-dark(#b08a00,#e8c95a)}.hlcm{cursor:pointer;font-size:.8em;vertical-align:super;margin-left:1px}
+#hlbar,#hlpop{position:fixed;z-index:60;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:6px;display:flex;gap:6px;align-items:center}
+#hlbar[hidden],#hlpop[hidden]{display:none}#hlbar button{min-height:40px}.hlsw{width:32px;min-width:32px;height:32px;min-height:32px!important;border-radius:50%;border:2px solid var(--line);padding:0}.hlsw[aria-pressed=true]{border-color:var(--ink)}
+#hlpop{flex-direction:column;align-items:stretch;padding:10px}#hlpop .hlpt{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#hlpop [data-hlx]{margin-left:auto;min-width:32px}#hlpop .hint{flex-basis:100%}#hlpop textarea{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:14px;background:var(--bg);color:var(--ink);box-sizing:border-box}
+.hli{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px;line-height:1.55}.hlic{margin:6px 0 4px;font-size:14px}
 .why{font-size:15.5px;line-height:1.55;color:var(--ink);border-left:3px solid var(--acc);padding:4px 0 4px 12px;margin:12px 0 6px}.why b{color:var(--acc)}
 .note .plhl{background:light-dark(#fff3b0,#3a3210);box-shadow:0 0 0 4px light-dark(#fff3b0,#3a3210);border-radius:4px;scroll-margin:120px}.note tr.plhl td{background:light-dark(#fff3b0,#3a3210)}
 .note .plhl[data-hlab]::before{content:attr(data-hlab);display:block;font:600 12px/1.4 system-ui,sans-serif;color:light-dark(#7a5d00,#e8c95a);margin-bottom:2px}.note tr.plhl[data-hlab]::before{display:none}
@@ -408,6 +415,7 @@ function merge(a,b){const o=Object.assign(blank(),a);o.h=Object.assign({},a.h||{
   {const seen=new Set(),L=[];for(const e of [...(a.log||[]),...(b.log||[])]){const k=e[0]+'|'+e[2];if(!seen.has(k)){seen.add(k);L.push(e)}}L.sort((x,y)=>x[2]-y[2]);o.log=L}
   o.pl=Object.assign({},a.pl||{});for(const [k,v] of Object.entries(b.pl||{}))if(!o.pl[k]||(v.t||0)>(o.pl[k].t||0))o.pl[k]=v;
   o.opt=Object.assign({},b.opt||{},a.opt||{});o.nt=Object.assign({},a.nt||{});for(const [k,v] of Object.entries(b.nt||{}))if(!o.nt[k]||(v.t||0)>(o.nt[k].t||0))o.nt[k]=v;
+  o.hl=Object.assign({},a.hl||{});for(const [k,v] of Object.entries(b.hl||{}))if(!o.hl[k]||(v.t||0)>(o.hl[k].t||0))o.hl[k]=v;
   o.nr=Object.assign({},a.nr||{});for(const [k,v] of Object.entries(b.nr||{}))if(!o.nr[k]||(v.t||0)>(o.nr[k].t||0))o.nr[k]=v;
   o.sv=Object.assign({},a.sv||{});for(const [k,v] of Object.entries(b.sv||{}))if(!o.sv[k]||(v.t||0)>(o.sv[k].t||0))o.sv[k]=v;
   o.f=[...new Set([...(a.f||[]),...(b.f||[])])];o.ptr=Math.max(a.ptr||0,b.ptr||0);return o}
@@ -507,7 +515,8 @@ function md(src){
 function secQs(c,s){return Q.filter(q=>q.T===c&&q.s===s).map(q=>q.id)}
 function noteHTML(c,pre){const secs=D.notes[c]||[];const n=Q.filter(q=>q.T===c).length;
   const RB=(pre==='n'||pre==='d')?(isRead(c)?`<button type="button" data-nread="${esc(c)}|0" class="rdon">✓ Read · mark unread</button>`:`<button type="button" data-nread="${esc(c)}|1">Mark as read</button>`):'';
-  return `<p class="hint">Week ${LEC[c].w} · ${esc(c)}${(pre==='n'||pre==='d')&&isRead(c)?' · <b style="color:var(--ok)">✓ read</b>':''}</p><h2>${esc(LEC[c].nt)}</h2>${RB?`<div style="margin:0 0 10px">${RB}</div>`:''}
+  const HLN=hlLive().filter(([k,v])=>v.c===c).length;
+  return `<p class="hint">Week ${LEC[c].w} · ${esc(c)}${HLN?` · 🖍 ${HLN} highlight${HLN>1?'s':''}`:''}${(pre==='n'||pre==='d')&&isRead(c)?' · <b style="color:var(--ok)">✓ read</b>':''}</p><h2>${esc(LEC[c].nt)}</h2>${RB?`<div style="margin:0 0 10px">${RB}</div>`:''}
   ${pre==='n'&&'speechSynthesis' in window?`<div class="secbar" style="margin-bottom:8px"><button data-nlis="${esc(c)}|0" type="button">🎧 Listen to these notes</button>${voiceSel()}${st.opt&&st.opt.npos&&st.opt.npos.c===c&&st.opt.npos.k>0?`<button data-nres="${esc(c)}" type="button">▶ Resume where I stopped</button>`:''}</div>${VTIP}`:''}
   <div class="secbar"><button class="pri" data-pl="${esc(c)}">Practice all ${n} questions</button>${secs.length>1?`<span>Jump to:</span>${secs.map((s,i)=>`<button class="link" data-jump="${pre}-${i}">${esc(s.h)}</button>`).join('')}`:''}</div>
   ${(()=>{const ids=Object.keys(st.nt||{}).map(Number).filter(id=>Q[id]&&Q[id].T===c&&myNote(id));return ids.length?`<h3>Your notes for this lecture (${ids.length})</h3>${noteCards(ids)}`:''})()}
@@ -637,7 +646,7 @@ function myNotesHTML(){const fl=(($('nq')||{}).value||'').toLowerCase();
   const order=D.lects.map(l=>l.c).filter(c=>by[c]);
   const all=order.map(c=>`## ${lt(c)}\n`+by[c].map(id=>`- ${Q[id].K}: ${myNote(id).replace(/\n+/g,' ')}`).join('\n')).join('\n\n');
   return `<p class="hint">Your notes</p><h2>My notes</h2><p class="hint">Notes you've written while doing questions, grouped by lecture. Edit them here; changes save automatically and sync to your other devices.</p>
-  ${ids.length?`<div class="secbar"><button id="ncopy" type="button">Copy all notes</button><span id="ncopym"></span></div><textarea id="ncopyt" hidden readonly rows="8" style="width:100%;margin-top:8px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink)">${esc(all)}</textarea>`+order.map(c=>`<h3>${esc(lt(c))}</h3>${noteCards(by[c])}`).join(''):`<p>${fl?'No notes match your search.':'No notes yet. While doing questions, tap <b>Note</b> at the top of a question to write one.'}</p>`}${pearlNotesHTML(fl)}`}
+  ${ids.length?`<div class="secbar"><button id="ncopy" type="button">Copy all notes</button><span id="ncopym"></span></div><textarea id="ncopyt" hidden readonly rows="8" style="width:100%;margin-top:8px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink)">${esc(all)}</textarea>`+order.map(c=>`<h3>${esc(lt(c))}</h3>${noteCards(by[c])}`).join(''):`<p>${fl?'No notes match your search.':'No notes yet. While doing questions, tap <b>Note</b> at the top of a question to write one.'}</p>`}${pearlNotesHTML(fl)}${hlListHTML(fl)}`}
 
 /* ---------- pearls flash review (progress saved in st.pl: {qid:{s:1 seen, g:1 got it, f:1 flagged, t}}) ---------- */
 let FL=null;
@@ -833,6 +842,69 @@ function renderResults(){const S=st.ses,ans=S.ids.filter(id=>S.ans[id]!==undefin
 
 /* ---------- notes ---------- */
 let curNote=null;
+
+/* ---------- your highlights & comments on the notes: st.hl = {id:{c lecture, s section, q quote, p text just before, col, cm comment, t, del}} ---------- */
+const HLC={y:'Yellow',g:'Green',b:'Blue',p:'Pink'};
+const hlLive=()=>Object.entries(st.hl||{}).filter(([k,v])=>!v.del&&v.q);
+function hlSet(id,o){st.hl=Object.assign({},st.hl);st.hl[id]=Object.assign({},st.hl[id],o,{t:Date.now()});save()}
+/* text nodes of one note section (skips buttons and figures) */
+function secNodes(root,pre,i){const h=root.querySelector('#'+pre+'-'+i);if(!h)return null;const els=[];for(let el=h.nextElementSibling;el&&el.tagName!=='H3'&&!el.classList.contains('rdend');el=el.nextElementSibling)if(!el.matches('button,figure'))els.push(el);
+  const nodes=[];let txt='';for(const el of els){const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('button,figure,.hlcm')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while(n=w.nextNode()){nodes.push([n,txt.length]);txt+=n.data}}return{nodes,txt}}
+function applyHL(root,c,pre){if(!root)return;const by={};for(const [id,v] of hlLive())if(v.c===c)(by[v.s]=by[v.s]||[]).push([id,v]);
+  for(const [si,list] of Object.entries(by)){for(const [id,v] of list){const S=secNodes(root,pre,+si);if(!S)continue;
+    let at=-1;if(v.p){const k=S.txt.indexOf(v.p+v.q);if(k>=0)at=k+v.p.length}if(at<0)at=S.txt.indexOf(v.q);if(at<0)continue;const end=at+v.q.length;let last=null;
+    for(const [n,o] of S.nodes){const a=Math.max(at,o),b=Math.min(end,o+n.data.length);if(a>=b)continue;let t=n;if(a>o)t=t.splitText(a-o);if(b<o+n.data.length)t.splitText(b-a);
+      const m=document.createElement('mark');m.className='uh uh-'+(v.col||'y')+(v.cm?' has-c':'');m.dataset.hid=id;if(v.cm)m.title=v.cm;t.parentNode.insertBefore(m,t);m.appendChild(t);last=m}
+    if(last&&v.cm){const b=document.createElement('span');b.className='hlcm';b.dataset.hid=id;b.textContent='💬';b.title=v.cm;last.after(b)}}}}
+function reHL(){if(view==='notes'&&curNote&&curNote[0]!=='_'&&$('note'))applyHL($('note'),curNote,'n');const dr=$('drawer');if(dr&&!dr.hidden&&dr.dataset.c)applyHL($('dnote'),dr.dataset.c,'d')}
+function refreshHL(){/* re-render whichever note views are open, keeping scroll */const dr=$('drawer');if(dr&&!dr.hidden&&dr.dataset.c){const y=dr.scrollTop;$('dnote').innerHTML=noteHTML(dr.dataset.c,'d');applyHL($('dnote'),dr.dataset.c,'d');dr.scrollTop=y}
+  if(view==='notes'&&$('note')){const y=window.scrollY;renderNotes();window.scrollTo(0,y)}}
+/* selection -> toolbar */
+let HSEL=null;
+function selInfo(){const sel=getSelection();if(!sel||sel.isCollapsed||!sel.rangeCount)return null;const r=sel.getRangeAt(0);const root=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentElement;
+  const box=root.closest('#note,#dnote');if(!box)return null;const pre=box.id==='note'?'n':'d',c=pre==='n'?curNote:$('drawer').dataset.c;if(!c||c[0]==='_'||!D.notes[c])return null;
+  const st0=r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement;let h=null;
+  for(const x of box.querySelectorAll('h3[id^="'+pre+'-"]')){if(x.compareDocumentPosition(st0)&Node.DOCUMENT_POSITION_FOLLOWING||x.contains(st0))h=x;else break}
+  if(!h)return null;const si=+h.id.split('-')[1],S=secNodes(box,pre,si);if(!S)return null;
+  const pos=(node,off)=>{for(const [n,o] of S.nodes){if(n===node)return o+off}if(node.nodeType===1){const sub=node.childNodes[off];for(const [n,o] of S.nodes){if(sub?(sub===n||sub.contains(n)||sub.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING):node.contains(n))return o;}}return -1};
+  let a=pos(r.startContainer,r.startOffset),b=pos(r.endContainer,r.endOffset);if(b<0)b=S.txt.length;if(a<0||b<=a)return null;
+  const q=S.txt.slice(a,b);if(q.trim().length<2)return null;const lead=q.length-q.trimStart().length,trail=q.length-q.trimEnd().length;a+=lead;b-=trail;
+  return{c,s:si,q:S.txt.slice(a,b),p:S.txt.slice(Math.max(0,a-32),a),rect:r.getBoundingClientRect()}}
+function hlBar(){let bar=$('hlbar');if(!bar){bar=document.createElement('div');bar.id='hlbar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Highlight');document.body.appendChild(bar)}return bar}
+function showBar(){const I=selInfo(),bar=hlBar();HSEL=I;if(!I){bar.hidden=true;return}
+  bar.innerHTML=Object.entries(HLC).map(([k,l])=>`<button type="button" class="hlsw uh-${k}" data-hladd="${k}" title="Highlight ${l.toLowerCase()}" aria-label="Highlight ${l.toLowerCase()}"></button>`).join('')+`<button type="button" data-hladd="cm">💬 Comment</button>`;
+  bar.hidden=false;const r=I.rect,w=bar.offsetWidth,touch=matchMedia('(pointer:coarse)').matches;let top=touch?r.bottom+10:r.top-bar.offsetHeight-8;if(top<8)top=r.bottom+10;if(top+bar.offsetHeight>innerHeight-8)top=Math.max(8,r.top-bar.offsetHeight-8);
+  bar.style.top=top+'px';bar.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}
+let hlT=0;document.addEventListener('selectionchange',()=>{clearTimeout(hlT);hlT=setTimeout(showBar,250)});
+addEventListener('scroll',()=>{const b=$('hlbar');if(b&&!b.hidden){clearTimeout(hlT);hlT=setTimeout(showBar,120)}},true);
+document.addEventListener('mousedown',e=>{const bar=$('hlbar');if(bar&&!bar.hidden&&!bar.contains(e.target))setTimeout(()=>{if(getSelection().isCollapsed)bar.hidden=true},0)});
+/* popover for an existing highlight */
+function hlPop(id,anchor){let pop=$('hlpop');if(!pop){pop=document.createElement('div');pop.id='hlpop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Your highlight');document.body.appendChild(pop)}
+  const v=(st.hl||{})[id];if(!v||v.del){pop.hidden=true;return}
+  pop.innerHTML=`<div class="hlpt"><span class="hint" style="margin:0">Your highlight</span>${Object.entries(HLC).map(([k,l])=>`<button type="button" class="hlsw uh-${k}" data-hlcol="${k}" aria-pressed="${(v.col||'y')===k}" aria-label="${l}"></button>`).join('')}<button type="button" class="link" data-hldel="1">Remove</button><button type="button" class="link" data-hlx="1" aria-label="Close">✕</button></div>
+  <textarea id="hlcm" rows="3" placeholder="💬 Add a comment (saves as you type)">${esc(v.cm||'')}</textarea>`;
+  pop.dataset.hid=id;pop.hidden=false;const r=anchor.getBoundingClientRect(),w=Math.min(340,innerWidth-16);pop.style.width=w+'px';
+  let top=r.bottom+8;if(top+pop.offsetHeight>innerHeight-8)top=Math.max(8,r.top-pop.offsetHeight-8);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px';
+  let tm;$('hlcm').oninput=e=>{clearTimeout(tm);const t=e.target.value;tm=setTimeout(()=>{hlSet(id,{cm:t.trim()});document.querySelectorAll(`mark[data-hid="${id}"]`).forEach(m=>{m.classList.toggle('has-c',!!t.trim());m.title=t.trim()})},400)}}
+function closePop(){const p=$('hlpop');if(p&&!p.hidden){const id=p.dataset.hid,ta=$('hlcm');if(ta&&st.hl&&st.hl[id]&&(st.hl[id].cm||'')!==ta.value.trim())hlSet(id,{cm:ta.value.trim()});p.hidden=true;refreshHL()}}
+document.addEventListener('click',e=>{const t=e.target;
+  const add=t.closest('[data-hladd]');if(add){const I=HSEL;if(!I)return;const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    hlSet(id,{c:I.c,s:I.s,q:I.q,p:I.p,col:add.dataset.hladd==='cm'?'y':add.dataset.hladd,cm:''});getSelection().removeAllRanges();hlBar().hidden=true;refreshHL();
+    if(add.dataset.hladd==='cm'){const m=document.querySelector(`mark[data-hid="${id}"]`);if(m){hlPop(id,m);$('hlcm').focus()}}return}
+  const pop=$('hlpop');
+  if(pop&&!pop.hidden&&pop.contains(t)){const id=pop.dataset.hid;
+    if(t.closest('[data-hlcol]')){hlSet(id,{col:t.closest('[data-hlcol]').dataset.hlcol});const ta=$('hlcm');if(ta)hlSet(id,{cm:ta.value.trim()});refreshHL();const m=document.querySelector(`mark[data-hid="${id}"]`);if(m)hlPop(id,m)}
+    else if(t.closest('[data-hldel]')){const b=t.closest('[data-hldel]');if(b.dataset.arm||!(st.hl[id].cm)){hlSet(id,{del:1});pop.hidden=true;refreshHL()}else{b.dataset.arm=1;b.textContent='Remove highlight and comment?'}}
+    else if(t.closest('[data-hlx]'))closePop();return}
+  const mk=t.closest('mark.uh,.hlcm');if(mk&&getSelection().isCollapsed){e.preventDefault();hlPop(mk.dataset.hid,mk);return}
+  if(pop&&!pop.hidden)closePop()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const p=$('hlpop');if(p&&!p.hidden){closePop();e.stopPropagation()}const b=$('hlbar');if(b)b.hidden=true}},true);
+/* list of all highlights in "My notes" */
+function hlListHTML(fl){const lo={};D.lects.forEach((l,i)=>lo[l.c]=i);
+  const L=hlLive().filter(([id,v])=>LEC[v.c]&&(!fl||(v.q+' '+(v.cm||'')+' '+lt(v.c)).toLowerCase().includes(fl))).sort((a,b)=>(lo[a[1].c]-lo[b[1].c])||(a[1].s-b[1].s)||(a[1].t-b[1].t));
+  const by={};for(const x of L)(by[x[1].c]=by[x[1].c]||[]).push(x);
+  return `<h2 style="margin-top:40px">🖍 Highlights &amp; comments</h2><p class="hint">Select any text in a lecture's notes (on the Notes tab or in the side panel from a pearl or question) to highlight it or add a comment. Tap a highlight to change its color, edit the comment or remove it.</p>
+  ${L.length?Object.entries(by).map(([c,xs])=>`<h3>${esc(lt(c))} <span class="hint" style="font-weight:400">· ${xs.length}</span></h3>${xs.map(([id,v])=>`<div class="hli"><mark class="uh uh-${v.col||'y'}">${esc(v.q.length>320?v.q.slice(0,320)+'…':v.q)}</mark>${v.cm?`<p class="hlic">💬 ${esc(v.cm)}</p>`:''}<button type="button" class="link" data-note="${esc(c)}|${v.s}">Open in notes${D.notes[c][v.s]?' → '+esc(D.notes[c][v.s].h):''}</button></div>`).join('')}`).join(''):`<p>${fl?'No highlights match your search.':'No highlights yet.'}</p>`}`}
 /* ---------- notes read tracking: st.nr = {lecture:{r:1|0,t}} ---------- */
 const isRead=c=>!!(st.nr&&st.nr[c]&&st.nr[c].r);
 function setRead(c,v){st.nr=Object.assign({},st.nr);st.nr[c]={r:v?1:0,t:Date.now()};save()}
@@ -859,9 +931,9 @@ function renderNotes(){if(!curNote)curNote=noteCount()?'__mine':D.lects.find(l=>
   $('nsel').innerHTML=`<option value="__mine" ${curNote==='__mine'?'selected':''}>My notes (${noteCount()})</option><option value="__read" ${curNote==='__read'?'selected':''}>📚 Reading progress</option>`+Object.keys(by).map(w=>`<optgroup label="${esc(D.weeks[w])}">`+by[w].map(l=>`<option value="${esc(l.c)}" ${l.c===curNote?'selected':''}>${isRead(l.c)?'✓ ':''}${esc(l.c+' · '+l.t)}</option>`).join('')+'</optgroup>').join('');
   const nrd=D.lects.filter(l=>D.notes[l.c]&&isRead(l.c)).length,ntot=D.lects.filter(l=>D.notes[l.c]).length;
   $('nlist').innerHTML=`<button class="mine" data-nl="__mine" aria-current="${curNote==='__mine'}">My notes (${noteCount()})</button><button class="mine" data-nl="__read" aria-current="${curNote==='__read'}">📚 Reading progress (${nrd}/${ntot})</button>`+Object.keys(by).map(w=>`<h4>${esc(D.weeks[w])} <span style="font-weight:400">· ${by[w].filter(l=>isRead(l.c)).length}/${by[w].length} read</span></h4>`+by[w].map(l=>`<button data-nl="${esc(l.c)}" aria-current="${l.c===curNote}">${isRead(l.c)?'<span class="rdk" aria-label="read">✓</span> ':''}${esc(l.c+' · '+l.t)}</button>`).join('')).join('')||'<p class="hint">No lectures match.</p>';
-  $('note').innerHTML=curNote==='__mine'?myNotesHTML():curNote==='__read'?readHTML():noteHTML(curNote,'n');if(NA.on)NA.mark()}
+  $('note').innerHTML=curNote==='__mine'?myNotesHTML():curNote==='__read'?readHTML():noteHTML(curNote,'n');if(curNote[0]!=='_')applyHL($('note'),curNote,'n');if(NA.on)NA.mark()}
 function openNote(c,s,inDrawer,pid){if(!D.notes[c])return;
-  if(inDrawer){$('dnote').innerHTML=noteHTML(c,'d');$('drawer').hidden=false;$('drawer').dataset.c=c;const h=$('d-'+s);$('drawer').scrollTop=0;if(h&&s>0){h.classList.add('hl');h.scrollIntoView({block:'start'})}else if(h)h.classList.add('hl');$('d-close').focus();
+  if(inDrawer){$('dnote').innerHTML=noteHTML(c,'d');$('drawer').hidden=false;$('drawer').dataset.c=c;applyHL($('dnote'),c,'d');const h=$('d-'+s);$('drawer').scrollTop=0;if(h&&s>0){h.classList.add('hl');h.scrollIntoView({block:'start'})}else if(h)h.classList.add('hl');$('d-close').focus();
     if(pid!==undefined&&pid!==''){const m=hlNote('d',s,+pid);if(m)m.scrollIntoView({block:'center'})}return}
   curNote=c;if(location.hash!=='#notes')location.hash='notes';else renderNotes();
   requestAnimationFrame(()=>{const h=$('n-'+s);if(h){h.classList.add('hl');if(s>0)h.scrollIntoView({block:'start'});else window.scrollTo(0,0)}
@@ -880,7 +952,7 @@ function hlNote(pre,s,pid){const q=PQ(pid),h=$(pre+'-'+s);if(!q||!h)return null;
   pick.forEach((i,k)=>{blocks[i].classList.add('plhl');if(k===0)blocks[i].setAttribute('data-hlab','💡 Behind this pearl')});
   return blocks[pick[0]]}
 const whyHTML=q=>q.y?`<p class="why"><b>${q.yn?'From the notes:':'Why:'}</b> ${esc(q.y)}</p>`:'';
-const closeDrawer=()=>{$('drawer').hidden=true};
+const closeDrawer=()=>{$('drawer').hidden=true;const p=$('hlpop');if(p)p.hidden=true;const b=$('hlbar');if(b)b.hidden=true};
 
 /* ---------- listen to notes ---------- */
 function mdSpeech(md){const out=[];const L=md.split('\n');let hdr=null;
@@ -1499,7 +1571,7 @@ function renderProgress(){const s=stats();
   <h3 style="font-size:22px;margin-top:28px">Start over</h3><p class="hint">Clears your question-bank answers and flags on every device (the drug quiz keeps its own history).</p><button id="reset">${resetArm?'Click again to confirm reset':'Reset progress'}</button></div></section></div>`;
   setPT(PTAB,true);paintPlStats();if(PTAB==='chal'){paintChStats();loadChallenges();loadAllChallenges()}xferWire();$('repload').onclick=loadReports;wireOT();wireBoard();
   const pmb=$('pm');if(pmb)pmb.onclick=()=>startSession(shuffle(missed.slice()),'missed');
-  $('reset').onclick=()=>{if(!resetArm){resetArm=true;renderProgress();return}resetArm=false;st={h:{},f:[],ptr:0,ses:null,dh:st.dh,dses:st.dses,nt:st.nt,log:st.log,opt:st.opt,pl:st.pl,nr:st.nr};lsSet(LKEY(AUTH.uid),JSON.stringify(st));clearTimeout(wTimer);wTimer=null;pushRemote();renderProgress()}}
+  $('reset').onclick=()=>{if(!resetArm){resetArm=true;renderProgress();return}resetArm=false;st={h:{},f:[],ptr:0,ses:null,dh:st.dh,dses:st.dses,nt:st.nt,log:st.log,opt:st.opt,pl:st.pl,nr:st.nr,hl:st.hl};lsSet(LKEY(AUTH.uid),JSON.stringify(st));clearTimeout(wTimer);wTimer=null;pushRemote();renderProgress()}}
 
 
 /* ---------- drug quiz ---------- */
@@ -1601,7 +1673,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-go]
   else if(d.org!==undefined){if(!d.org)cfg.orgs.clear();else cfg.orgs.has(d.org)?cfg.orgs.delete(d.org):cfg.orgs.add(d.org);renderSetup()}
   else if(d.k!==undefined&&b.classList.contains('opt'))answer(+d.k)
   else if(d.note){const [c,s,pid]=d.note.split('|');openNote(c,+s,view==='quiz'||view==='results'||view==='flash',pid)}
-  else if(d.nread&&b.closest('#drawer')){const [c,v]=d.nread.split('|');setRead(c,v==='1');const dr=$('drawer'),y=dr.scrollTop;$('dnote').innerHTML=noteHTML(c,'d');dr.scrollTop=y}
+  else if(d.nread&&b.closest('#drawer')){const [c,v]=d.nread.split('|');setRead(c,v==='1');const dr=$('drawer'),y=dr.scrollTop;$('dnote').innerHTML=noteHTML(c,'d');applyHL($('dnote'),c,'d');dr.scrollTop=y}
   else if(d.nread){const [c,v,end]=d.nread.split('|');setRead(c,v==='1');const y=window.scrollY;renderNotes();if(!end)window.scrollTo(0,y);else{const x=document.querySelector('.rdend');if(x)x.scrollIntoView({block:'center'})}}
   else if(d.rdv){RDV.dim=d.rdv;renderNotes()}
   else if(d.nl){curNote=d.nl;renderNotes();window.scrollTo(0,0)}
