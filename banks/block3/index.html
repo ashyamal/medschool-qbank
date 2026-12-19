@@ -875,8 +875,12 @@ function selInfo(){const sel=getSelection();if(!sel||sel.isCollapsed||!sel.range
   const st0=r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement;let h=null;
   for(const x of box.querySelectorAll('h3[id^="'+pre+'-"]')){if(x.compareDocumentPosition(st0)&Node.DOCUMENT_POSITION_FOLLOWING||x.contains(st0))h=x;else break}
   if(!h)return null;const si=+h.id.split('-')[1],S=secNodes(box,pre,si);if(!S)return null;
-  const pos=(node,off)=>{for(const [n,o] of S.nodes){if(n===node)return o+off}if(node.nodeType===1){const sub=node.childNodes[off];for(const [n,o] of S.nodes){if(sub?(sub===n||sub.contains(n)||sub.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING):node.contains(n))return o;}}return -1};
-  let a=pos(r.startContainer,r.startOffset),b=pos(r.endContainer,r.endOffset);if(b<0)b=S.txt.length;if(a<0||b<=a)return null;
+  const pos=(node,off)=>{for(const [n,o] of S.nodes)if(n===node)return o+off;const pt=document.createRange();try{pt.setStart(node,off)}catch(e){return -1}
+    for(const [n,o] of S.nodes)if(pt.comparePoint(n,0)>=0)return o;return S.txt.length};
+  let a=pos(r.startContainer,r.startOffset);if(a<0||a>=S.txt.length)return null;
+  /* end = exactly as many characters as the browser says are selected (ignoring spacing), so a highlight never runs past the selection */
+  const want=sel.toString().replace(/\s+/g,'');let b=a,k=0;while(b<S.txt.length&&k<want.length){const ch=S.txt[b];if(!/\s/.test(ch)){if(ch!==want[k])break;k++}b++}
+  if(k<want.length){const e=pos(r.endContainer,r.endOffset);if(k===0||e<=a)return null;b=Math.min(b,e)}
   const q=S.txt.slice(a,b);if(q.trim().length<2)return null;const lead=q.length-q.trimStart().length,trail=q.length-q.trimEnd().length;a+=lead;b-=trail;
   return{c,s:si,q:S.txt.slice(a,b),p:S.txt.slice(Math.max(0,a-32),a),rect:r.getBoundingClientRect()}}
 function hlBar(){let bar=$('hlbar');if(!bar){bar=document.createElement('div');bar.id='hlbar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Highlight');document.body.appendChild(bar)}return bar}
