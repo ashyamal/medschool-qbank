@@ -529,11 +529,11 @@ function noteHTML(c,pre){const secs=D.notes[c]||[];const n=Q.filter(q=>q.T===c).
   const HLN=hlLive().filter(([k,v])=>v.c===c).length;
   return `<p class="hint">Week ${LEC[c].w} · ${esc(c)}${HLN?` · 🖍 ${HLN} highlight${HLN>1?'s':''}`:''}${(pre==='n'||pre==='d')&&isRead(c)?' · <b style="color:var(--ok)">✓ read</b>':''}</p><h2>${esc(LEC[c].nt)}</h2>${RB?`<div style="margin:0 0 10px">${RB}</div>`:''}
   ${pre==='n'&&'speechSynthesis' in window?`<div class="secbar" style="margin-bottom:8px"><button data-nlis="${esc(c)}|0" type="button">🎧 Listen to these notes</button>${voiceSel()}${st.opt&&st.opt.npos&&st.opt.npos.c===c&&st.opt.npos.k>0?`<button data-nres="${esc(c)}" type="button">▶ Resume where I stopped</button>`:''}</div>${VTIP}`:''}
-  <div class="secbar"><button class="pri" data-pl="${esc(c)}">Practice all ${n} questions</button>${secs.length>1?`<span>Jump to:</span>${secs.map((s,i)=>`<button class="link" data-jump="${pre}-${i}">${esc(s.h)}</button>`).join('')}`:''}</div>
+  <div class="secbar">${LPB(c,'')}<button class="pri" data-pl="${esc(c)}">Practice all ${n} questions</button>${secs.length>1?`<span>Jump to:</span>${secs.map((s,i)=>`<button class="link" data-jump="${pre}-${i}">${esc(s.h)}</button>`).join('')}`:''}</div>
   ${(()=>{const ids=Object.keys(st.nt||{}).map(Number).filter(id=>Q[id]&&Q[id].T===c&&myNote(id));return ids.length?`<h3>Your notes for this lecture (${ids.length})</h3>${noteCards(ids)}`:''})()}
   ${secs.map((s,i)=>{const k=secQs(c,i).length;return `<h3 id="${pre}-${i}">${esc(s.h)}</h3>${pre==='n'&&'speechSynthesis' in window?`<button class="link" data-nlis="${esc(c)}|${i}" type="button">🔊 Listen from here</button> `:''}${k?`<button class="link" data-ps="${esc(c)}|${i}">Practice ${k} linked question${k>1?'s':''}</button>`:''}${md(s.md)}${(()=>{const im=s.im||[];const F=m=>`<figure class="nfig"><img src="img/${esc(m.f)}.jpg" alt="${esc(m.c)}" loading="lazy" decoding="async" data-zoom="1"><figcaption>${esc(m.c)}${im.length>2?'':' · tap to enlarge'}</figcaption></figure>`;
     return im.length>2?`<div class="nfigs"><p class="hint" style="margin:0 0 6px">🖼 ${im.length} images · tap any to enlarge</p><div class="nfgrid">${im.map(F).join('')}</div></div>`:im.map(F).join('')})()}`}).join('')}
-  ${(pre==='n'||pre==='d')?`<div class="rdend">${isRead(c)?`<p style="margin:0"><b style="color:var(--ok)">✓ You've read this lecture.</b> <button type="button" class="link" data-nread="${esc(c)}|0">Mark unread</button></p>`:`<button type="button" class="pri" data-nread="${esc(c)}|1|end">✓ Done: mark this lecture as read</button>`}${(()=>{const L=D.lects.filter(l=>D.notes[l.c]),i=L.findIndex(l=>l.c===c),nx=L.slice(i+1).find(l=>!isRead(l.c));return nx&&pre==='n'?` <button type="button" data-nl="${esc(nx.c)}">Next unread: ${esc(nx.c+' · '+nx.t)} →</button>`:''})()}</div>`:''}`}
+  ${(pre==='n'||pre==='d')?`<div class="rdend">${isRead(c)?`<p style="margin:0"><b style="color:var(--ok)">✓ You've read this lecture.</b> <button type="button" class="link" data-nread="${esc(c)}|0">Mark unread</button></p>`:`<button type="button" class="pri" data-nread="${esc(c)}|1|end">✓ Done: mark this lecture as read</button>`}${LPB(c,'next')}${(()=>{const L=D.lects.filter(l=>D.notes[l.c]),i=L.findIndex(l=>l.c===c),nx=L.slice(i+1).find(l=>!isRead(l.c));return nx&&pre==='n'?` <button type="button" data-nl="${esc(nx.c)}">Next unread: ${esc(nx.c+' · '+nx.t)} →</button>`:''})()}</div>`:''}`}
 
 /* ---------- views ---------- */
 const VIEWS=['practice','quiz','results','notes','progress','drugs','flash'];
@@ -765,8 +765,8 @@ const stopSpeech=()=>{SPG++;wakeOff();try{AU.pause()}catch(e){}try{speechSynthes
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SPG&&(NA.on&&!NA.paused||FL&&FL.listen&&!FL.paused))wakeOn()});
 function renderFlash(){const F=FL,box=$('flash');if(!F){flashHome();return}
   if(F.i>=F.deck.length){F.key=null;const cards=pearlCards(),un=cards.filter(id=>!PL(id).s).length,fl=cards.filter(id=>PL(id).m).length;
-    box.innerHTML=`<h2 style="font-size:clamp(28px,4vw,40px)">Done with this set</h2><p>${F.ok} known (Good/Easy), ${F.again} “Again”. ${un?`${un} pearl${un===1?'':'s'} still not seen.`:'You have now seen every pearl in this set.'} ${fl?`${fl} flagged for next time.`:''}</p><div class="go"><button class="pri" id="fchome" type="button">Pearls menu</button><button data-go="practice">Back to Practice</button></div>`;
-    $('fchome').onclick=()=>{FL=null;flashHome()};return}
+    box.innerHTML=`<h2 style="font-size:clamp(28px,4vw,40px)">Done with this set</h2><p>${F.ok} known (Good/Easy), ${F.again} “Again”. ${un?`${un} pearl${un===1?'':'s'} still not seen.`:'You have now seen every pearl in this set.'} ${fl?`${fl} flagged for next time.`:''}</p><div class="go">${F.from?(()=>{const L=D.lects.filter(l=>D.notes[l.c]),i=L.findIndex(l=>l.c===F.from),nx=L.slice(i+1).find(l=>!isRead(l.c))||L[i+1];return `${nx?`<button class="pri" type="button" data-nl2="${esc(nx.c)}">Next lecture's notes: ${esc(nx.c+' · '+nx.t)} →</button>`:''}<button type="button" data-nl2="${esc(F.from)}">Back to ${esc(F.from)} notes</button>`})():''}<button ${F.from?'':'class="pri" '}id="fchome" type="button">Pearls menu</button><button data-go="practice">Back to Practice</button></div>`;
+    $('fchome').onclick=()=>{FL=null;flashHome()};box.querySelectorAll('[data-nl2]').forEach(b=>b.onclick=()=>{FL=null;curNote=b.dataset.nl2;view='notes';if(location.hash!=='#notes')location.hash='notes';else{show('notes')}window.scrollTo(0,0)});return}
   const id=F.deck[F.i],q=PQ(id),pl=PL(id);if(F.listen)F.shown=true;
   const IMG=q.img?`<img class="plimg" src="img/${q.img}.jpg" alt="" loading="lazy">`:'';
   box.innerHTML=`<div class="qtop"><span class="meta">Pearl ${F.i+1} of ${F.deck.length} · ${esc(lt(q.T))}${pl.m?' · <b style="color:#b07d00">⚑ flagged</b>':''}${pl.n?' · 📝':''}</span><button id="fcnoteb" type="button" aria-pressed="${!!F.noteOpen}">📝 Note</button><button id="fcflag" type="button" aria-pressed="${!!pl.m}" class="flag">${pl.m?'⚑ Flagged':'⚑ Flag'}</button><button id="fcshuf" type="button">${F.shuffled?'Shuffled':'Shuffle'}</button><button id="fcend" type="button">End</button></div>
@@ -921,6 +921,12 @@ function hlListHTML(fl){const lo={};D.lects.forEach((l,i)=>lo[l.c]=i);
   const by={};for(const x of L)(by[x[1].c]=by[x[1].c]||[]).push(x);
   return `<h2 style="margin-top:40px">🖍 Highlights &amp; comments</h2><p class="hint">Select any text in a lecture's notes (on the Notes tab or in the side panel from a pearl or question) to highlight it or add a comment. Tap a highlight to change its color, edit the comment or remove it.</p>
   ${L.length?Object.entries(by).map(([c,xs])=>`<h3>${esc(lt(c))} <span class="hint" style="font-weight:400">· ${xs.length}</span></h3>${xs.map(([id,v])=>`<div class="hli"><mark class="uh uh-${v.col||'y'}">${esc(v.q.length>320?v.q.slice(0,320)+'…':v.q)}</mark>${v.cm?`<p class="hlic">💬 ${esc(v.cm)}</p>`:''}<button type="button" class="link" data-note="${esc(c)}|${v.s}">Open in notes${D.notes[c][v.s]?' → '+esc(D.notes[c][v.s].h):''}</button></div>`).join('')}`).join(''):`<p>${fl?'No highlights match your search.':'No highlights yet.'}</p>`}`}
+/* ---------- this lecture's pearls, straight from its notes ---------- */
+const lecPearls=c=>(D.pd||[]).filter(p=>p.T===c).sort((a,b)=>((a.s||0)-(b.s||0))||(a.id-b.id)).map(p=>p.id);
+function LPB(c,kind){const ids=lecPearls(c);if(!ids.length)return '';const nw=ids.filter(id=>!PL(id).s).length,due=ids.filter(plDue).length;
+  const info=nw===ids.length?'':nw?` · ${nw} new`:due?` · ${due} due`:' · all seen';
+  return `<button type="button" class="${kind==='next'?'pri ':''}lpb" data-lpl="${esc(c)}">💡 ${kind==='next'?'Now study':'Study'} this lecture's ${ids.length} pearl${ids.length>1?'s':''}${info}</button>`}
+function startLecPearls(c){const ids=lecPearls(c);if(!ids.length)return;closeDrawer();view='flash';startDeck(ids,'lec');FL.from=c;if(location.hash!=='#flash')location.hash='flash';else{show('flash');renderFlash()}window.scrollTo(0,0)}
 /* ---------- notes read tracking: st.nr = {lecture:{r:1|0,t}} ---------- */
 const isRead=c=>!!(st.nr&&st.nr[c]&&st.nr[c].r);
 function setRead(c,v){st.nr=Object.assign({},st.nr);st.nr[c]={r:v?1:0,t:Date.now()};save()}
@@ -1692,6 +1698,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-go]
   else if(d.nread&&b.closest('#drawer')){const [c,v]=d.nread.split('|');setRead(c,v==='1');const dr=$('drawer'),y=dr.scrollTop;$('dnote').innerHTML=noteHTML(c,'d');applyHL($('dnote'),c,'d');dr.scrollTop=y}
   else if(d.nread){const [c,v,end]=d.nread.split('|');setRead(c,v==='1');const y=window.scrollY;renderNotes();if(!end)window.scrollTo(0,y);else{const x=document.querySelector('.rdend');if(x)x.scrollIntoView({block:'center'})}}
   else if(d.rdv){RDV.dim=d.rdv;renderNotes()}
+  else if(d.lpl){startLecPearls(d.lpl)}
   else if(d.nl){curNote=d.nl;renderNotes();window.scrollTo(0,0)}
   else if(d.jump){const h=$(d.jump);if(h)h.scrollIntoView({block:'start'})}
   else if(d.pl){closeDrawer();startSession(shuffle(Q.filter(q=>q.T===d.pl).map(q=>q.id)),'lecture')}
