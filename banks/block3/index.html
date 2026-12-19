@@ -192,6 +192,7 @@ mark.uh.has-c{border-bottom:2px solid light-dark(#b08a00,#e8c95a)}.hlcm{cursor:p
 #hlbar[hidden],#hlpop[hidden]{display:none}#hlbar button{min-height:40px}.hlsw{width:32px;min-width:32px;height:32px;min-height:32px!important;border-radius:50%;border:2px solid var(--line);padding:0}.hlsw[aria-pressed=true]{border-color:var(--ink)}
 #hlpop{flex-direction:column;align-items:stretch;padding:10px}#hlpop .hlpt{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#hlpop [data-hlx]{margin-left:auto;min-width:32px}#hlpop .hint{flex-basis:100%}#hlpop textarea{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:14px;background:var(--bg);color:var(--ink);box-sizing:border-box}
 .hli{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px;line-height:1.55}.hlic{margin:6px 0 4px;font-size:14px}
+.nfigs{margin:14px 0 18px}.nfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.nfgrid .nfig{margin:0}.nfgrid .nfig img{width:100%;height:150px;object-fit:contain;max-height:none;border-radius:10px;cursor:zoom-in}.nfgrid figcaption{font-size:13px;line-height:1.35;margin-top:4px}
 .why{font-size:15.5px;line-height:1.55;color:var(--ink);border-left:3px solid var(--acc);padding:4px 0 4px 12px;margin:12px 0 6px}.why b{color:var(--acc)}
 .note .plhl{background:light-dark(#fff3b0,#3a3210);box-shadow:0 0 0 4px light-dark(#fff3b0,#3a3210);border-radius:4px;scroll-margin:120px}.note tr.plhl td{background:light-dark(#fff3b0,#3a3210)}
 .note .plhl[data-hlab]::before{content:attr(data-hlab);display:block;font:600 12px/1.4 system-ui,sans-serif;color:light-dark(#7a5d00,#e8c95a);margin-bottom:2px}.note tr.plhl[data-hlab]::before{display:none}
@@ -284,6 +285,7 @@ section.ptab{display:none}.weakd summary{cursor:pointer;min-height:44px;display:
 .nside button.mine{font-weight:600;margin-bottom:6px;background:light-dark(#fffaf0,#2a2412)}
 #lb[hidden],#lbx[hidden],#hlbtn[hidden]{display:none!important}
 #lb{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.92);overflow:auto;display:grid;place-items:center}
+#lbcap{position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px 16px 14px;background:rgb(0 0 0/.75);color:#fff;font-size:15px;line-height:1.4;text-align:center}#lbcap[hidden]{display:none}
 #lb img{max-width:100vw;max-height:100vh;cursor:zoom-in;touch-action:pinch-zoom}
 #lb.z{place-items:start}#lb.z img{max-width:none;max-height:none;width:220vw;cursor:zoom-out}
 #lbx{position:fixed;top:10px;right:10px;z-index:41;background:#fff;color:#000}
@@ -330,7 +332,7 @@ section.ptab{display:none}.weakd summary{cursor:pointer;min-height:44px;display:
 <canvas id="confetti" hidden></canvas>
 <div class="drawer" id="chal" role="dialog" aria-modal="true" aria-label="Challenge" hidden><div class="dtop"><button id="chx" type="button">Close</button></div><div id="chbody"></div></div>
 <div class="drawer" id="together" role="dialog" aria-modal="true" aria-label="Study together" hidden><div class="dtop"><button id="tgx" type="button">Close</button></div><div id="togbody"></div></div>
-<div id="lb" hidden><img id="lbimg" alt="Enlarged question image"></div><button id="lbx" type="button" hidden>Close</button>
+<div id="lb" hidden><img id="lbimg" alt="Enlarged question image"><p id="lbcap" hidden></p></div><button id="lbx" type="button" hidden>Close</button>
 <div class="drawer labs" id="labs" role="dialog" aria-modal="true" aria-label="Lab values" hidden><div class="dtop"><button id="labsx">Close</button></div><div id="labsbody"></div></div>
 <section id="v-flash" hidden><div class="qwrap" id="flash"></div></section>
 <section id="v-results" hidden><div class="qwrap res" id="res"></div></section>
@@ -529,7 +531,8 @@ function noteHTML(c,pre){const secs=D.notes[c]||[];const n=Q.filter(q=>q.T===c).
   ${pre==='n'&&'speechSynthesis' in window?`<div class="secbar" style="margin-bottom:8px"><button data-nlis="${esc(c)}|0" type="button">🎧 Listen to these notes</button>${voiceSel()}${st.opt&&st.opt.npos&&st.opt.npos.c===c&&st.opt.npos.k>0?`<button data-nres="${esc(c)}" type="button">▶ Resume where I stopped</button>`:''}</div>${VTIP}`:''}
   <div class="secbar"><button class="pri" data-pl="${esc(c)}">Practice all ${n} questions</button>${secs.length>1?`<span>Jump to:</span>${secs.map((s,i)=>`<button class="link" data-jump="${pre}-${i}">${esc(s.h)}</button>`).join('')}`:''}</div>
   ${(()=>{const ids=Object.keys(st.nt||{}).map(Number).filter(id=>Q[id]&&Q[id].T===c&&myNote(id));return ids.length?`<h3>Your notes for this lecture (${ids.length})</h3>${noteCards(ids)}`:''})()}
-  ${secs.map((s,i)=>{const k=secQs(c,i).length;return `<h3 id="${pre}-${i}">${esc(s.h)}</h3>${pre==='n'&&'speechSynthesis' in window?`<button class="link" data-nlis="${esc(c)}|${i}" type="button">🔊 Listen from here</button> `:''}${k?`<button class="link" data-ps="${esc(c)}|${i}">Practice ${k} linked question${k>1?'s':''}</button>`:''}${md(s.md)}${(s.im||[]).map(m=>`<figure class="nfig"><img src="img/${esc(m.f)}.jpg" alt="${esc(m.c)}" loading="lazy" decoding="async" data-zoom="1"><figcaption>${esc(m.c)} · tap to enlarge</figcaption></figure>`).join('')}`}).join('')}
+  ${secs.map((s,i)=>{const k=secQs(c,i).length;return `<h3 id="${pre}-${i}">${esc(s.h)}</h3>${pre==='n'&&'speechSynthesis' in window?`<button class="link" data-nlis="${esc(c)}|${i}" type="button">🔊 Listen from here</button> `:''}${k?`<button class="link" data-ps="${esc(c)}|${i}">Practice ${k} linked question${k>1?'s':''}</button>`:''}${md(s.md)}${(()=>{const im=s.im||[];const F=m=>`<figure class="nfig"><img src="img/${esc(m.f)}.jpg" alt="${esc(m.c)}" loading="lazy" decoding="async" data-zoom="1"><figcaption>${esc(m.c)}${im.length>2?'':' · tap to enlarge'}</figcaption></figure>`;
+    return im.length>2?`<div class="nfigs"><p class="hint" style="margin:0 0 6px">🖼 ${im.length} images · tap any to enlarge</p><div class="nfgrid">${im.map(F).join('')}</div></div>`:im.map(F).join('')})()}`}).join('')}
   ${(pre==='n'||pre==='d')?`<div class="rdend">${isRead(c)?`<p style="margin:0"><b style="color:var(--ok)">✓ You've read this lecture.</b> <button type="button" class="link" data-nread="${esc(c)}|0">Mark unread</button></p>`:`<button type="button" class="pri" data-nread="${esc(c)}|1|end">✓ Done: mark this lecture as read</button>`}${(()=>{const L=D.lects.filter(l=>D.notes[l.c]),i=L.findIndex(l=>l.c===c),nx=L.slice(i+1).find(l=>!isRead(l.c));return nx&&pre==='n'?` <button type="button" data-nl="${esc(nx.c)}">Next unread: ${esc(nx.c+' · '+nx.t)} →</button>`:''})()}</div>`:''}`}
 
 /* ---------- views ---------- */
@@ -857,7 +860,7 @@ const HLC={y:'Yellow',g:'Green',b:'Blue',p:'Pink'};
 const hlLive=()=>Object.entries(st.hl||{}).filter(([k,v])=>!v.del&&v.q);
 function hlSet(id,o){st.hl=Object.assign({},st.hl);st.hl[id]=Object.assign({},st.hl[id],o,{t:Date.now()});save()}
 /* text nodes of one note section (skips buttons and figures) */
-function secNodes(root,pre,i){const h=root.querySelector('#'+pre+'-'+i);if(!h)return null;const els=[];for(let el=h.nextElementSibling;el&&el.tagName!=='H3'&&!el.classList.contains('rdend');el=el.nextElementSibling)if(!el.matches('button,figure'))els.push(el);
+function secNodes(root,pre,i){const h=root.querySelector('#'+pre+'-'+i);if(!h)return null;const els=[];for(let el=h.nextElementSibling;el&&el.tagName!=='H3'&&!el.classList.contains('rdend');el=el.nextElementSibling)if(!el.matches('button,figure,.nfigs'))els.push(el);
   const nodes=[];let txt='';for(const el of els){const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('button,figure,.hlcm')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while(n=w.nextNode()){nodes.push([n,txt.length]);txt+=n.data}}return{nodes,txt}}
 function applyHL(root,c,pre){if(!root)return;const by={};for(const [id,v] of hlLive())if(v.c===c)(by[v.s]=by[v.s]||[]).push([id,v]);
   for(const [si,list] of Object.entries(by)){for(const [id,v] of list){const S=secNodes(root,pre,+si);if(!S)continue;
@@ -1788,7 +1791,7 @@ document.addEventListener('click',e=>{const d=e.target.closest('[data-ndel],[dat
   if(d.dataset.pq){closeDrawer();startSession([+d.dataset.pq],'note')}});$('labsx').onclick=closeLabs;
 $('qimga').addEventListener('click',e=>{e.preventDefault();$('lbimg').src=$('qimg').src;$('lb').hidden=false;$('lbx').hidden=false;$('lb').classList.remove('z')});
 $('lbimg').onclick=e=>{e.stopPropagation();$('lb').classList.toggle('z')};
-document.addEventListener('click',e=>{const im=e.target.closest('img[data-zoom]');if(!im)return;$('lbimg').src=im.src;$('lb').hidden=false;$('lbx').hidden=false;$('lb').classList.remove('z')});
+document.addEventListener('click',e=>{const im=e.target.closest('img[data-zoom]');if(!im)return;$('lbimg').src=im.src;const fc=im.closest('figure'),cp=fc&&fc.querySelector('figcaption');$('lbcap').textContent=cp?cp.textContent.replace(/ · tap to enlarge$/,''):'';$('lbcap').hidden=!cp;$('lb').hidden=false;$('lbx').hidden=false;$('lb').classList.remove('z')});
 const closeLb=()=>{$('lb').hidden=true;$('lbx').hidden=true};$('lb').onclick=closeLb;$('lbx').onclick=closeLb;$('next').onclick=()=>move(1);$('end').onclick=finish;
 $('flag').onclick=()=>{const id=st.ses.ids[st.ses.i];const k=st.f.indexOf(id);k<0?st.f.push(id):st.f.splice(k,1);save();renderQ()};
 
