@@ -506,13 +506,13 @@ function md(src){
   return out}
 function secQs(c,s){return Q.filter(q=>q.T===c&&q.s===s).map(q=>q.id)}
 function noteHTML(c,pre){const secs=D.notes[c]||[];const n=Q.filter(q=>q.T===c).length;
-  const RB=pre==='n'?(isRead(c)?`<button type="button" data-nread="${esc(c)}|0" class="rdon">✓ Read · mark unread</button>`:`<button type="button" data-nread="${esc(c)}|1">Mark as read</button>`):'';
-  return `<p class="hint">Week ${LEC[c].w} · ${esc(c)}${pre==='n'&&isRead(c)?' · <b style="color:var(--ok)">✓ read</b>':''}</p><h2>${esc(LEC[c].nt)}</h2>${RB?`<div style="margin:0 0 10px">${RB}</div>`:''}
+  const RB=(pre==='n'||pre==='d')?(isRead(c)?`<button type="button" data-nread="${esc(c)}|0" class="rdon">✓ Read · mark unread</button>`:`<button type="button" data-nread="${esc(c)}|1">Mark as read</button>`):'';
+  return `<p class="hint">Week ${LEC[c].w} · ${esc(c)}${(pre==='n'||pre==='d')&&isRead(c)?' · <b style="color:var(--ok)">✓ read</b>':''}</p><h2>${esc(LEC[c].nt)}</h2>${RB?`<div style="margin:0 0 10px">${RB}</div>`:''}
   ${pre==='n'&&'speechSynthesis' in window?`<div class="secbar" style="margin-bottom:8px"><button data-nlis="${esc(c)}|0" type="button">🎧 Listen to these notes</button>${voiceSel()}${st.opt&&st.opt.npos&&st.opt.npos.c===c&&st.opt.npos.k>0?`<button data-nres="${esc(c)}" type="button">▶ Resume where I stopped</button>`:''}</div>${VTIP}`:''}
   <div class="secbar"><button class="pri" data-pl="${esc(c)}">Practice all ${n} questions</button>${secs.length>1?`<span>Jump to:</span>${secs.map((s,i)=>`<button class="link" data-jump="${pre}-${i}">${esc(s.h)}</button>`).join('')}`:''}</div>
   ${(()=>{const ids=Object.keys(st.nt||{}).map(Number).filter(id=>Q[id]&&Q[id].T===c&&myNote(id));return ids.length?`<h3>Your notes for this lecture (${ids.length})</h3>${noteCards(ids)}`:''})()}
   ${secs.map((s,i)=>{const k=secQs(c,i).length;return `<h3 id="${pre}-${i}">${esc(s.h)}</h3>${pre==='n'&&'speechSynthesis' in window?`<button class="link" data-nlis="${esc(c)}|${i}" type="button">🔊 Listen from here</button> `:''}${k?`<button class="link" data-ps="${esc(c)}|${i}">Practice ${k} linked question${k>1?'s':''}</button>`:''}${md(s.md)}${(s.im||[]).map(m=>`<figure class="nfig"><img src="img/${esc(m.f)}.jpg" alt="${esc(m.c)}" loading="lazy" decoding="async" data-zoom="1"><figcaption>${esc(m.c)} · tap to enlarge</figcaption></figure>`).join('')}`}).join('')}
-  ${pre==='n'?`<div class="rdend">${isRead(c)?`<p style="margin:0"><b style="color:var(--ok)">✓ You've read this lecture.</b> <button type="button" class="link" data-nread="${esc(c)}|0">Mark unread</button></p>`:`<button type="button" class="pri" data-nread="${esc(c)}|1|end">✓ Done: mark this lecture as read</button>`}${(()=>{const L=D.lects.filter(l=>D.notes[l.c]),i=L.findIndex(l=>l.c===c),nx=L.slice(i+1).find(l=>!isRead(l.c));return nx?` <button type="button" data-nl="${esc(nx.c)}">Next unread: ${esc(nx.c+' · '+nx.t)} →</button>`:''})()}</div>`:''}`}
+  ${(pre==='n'||pre==='d')?`<div class="rdend">${isRead(c)?`<p style="margin:0"><b style="color:var(--ok)">✓ You've read this lecture.</b> <button type="button" class="link" data-nread="${esc(c)}|0">Mark unread</button></p>`:`<button type="button" class="pri" data-nread="${esc(c)}|1|end">✓ Done: mark this lecture as read</button>`}${(()=>{const L=D.lects.filter(l=>D.notes[l.c]),i=L.findIndex(l=>l.c===c),nx=L.slice(i+1).find(l=>!isRead(l.c));return nx&&pre==='n'?` <button type="button" data-nl="${esc(nx.c)}">Next unread: ${esc(nx.c+' · '+nx.t)} →</button>`:''})()}</div>`:''}`}
 
 /* ---------- views ---------- */
 const VIEWS=['practice','quiz','results','notes','progress','drugs','flash'];
@@ -1601,6 +1601,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-go]
   else if(d.org!==undefined){if(!d.org)cfg.orgs.clear();else cfg.orgs.has(d.org)?cfg.orgs.delete(d.org):cfg.orgs.add(d.org);renderSetup()}
   else if(d.k!==undefined&&b.classList.contains('opt'))answer(+d.k)
   else if(d.note){const [c,s,pid]=d.note.split('|');openNote(c,+s,view==='quiz'||view==='results'||view==='flash',pid)}
+  else if(d.nread&&b.closest('#drawer')){const [c,v]=d.nread.split('|');setRead(c,v==='1');const dr=$('drawer'),y=dr.scrollTop;$('dnote').innerHTML=noteHTML(c,'d');dr.scrollTop=y}
   else if(d.nread){const [c,v,end]=d.nread.split('|');setRead(c,v==='1');const y=window.scrollY;renderNotes();if(!end)window.scrollTo(0,y);else{const x=document.querySelector('.rdend');if(x)x.scrollIntoView({block:'center'})}}
   else if(d.rdv){RDV.dim=d.rdv;renderNotes()}
   else if(d.nl){curNote=d.nl;renderNotes();window.scrollTo(0,0)}
