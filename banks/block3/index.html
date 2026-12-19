@@ -183,6 +183,8 @@ details.lec summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .sr-no{border-color:#d9534f!important;color:#c0392b}.sr-hd{border-color:#e0a800!important}.sr-ok{border-color:#2e9d5b!important;color:#1f7a45}.sr-ez{border-color:#2b6cd6!important;color:#2456b3}
 .plfc{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;height:150px;align-items:end}.plfc .c{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mute)}.plfc .c i{display:block;width:100%;max-width:26px;background:var(--acc);border-radius:4px 4px 0 0;min-height:1px}.plfc .v{font-size:11px;color:var(--ink);margin-bottom:2px}.plfc .d{margin-top:4px;white-space:nowrap}.plfc .d.ex{color:var(--bad);font-weight:700}
 .plrows .bar{padding:8px 0;border-bottom:1px solid var(--line)}.plmeta{grid-column:1/-1;color:var(--mute);font-size:13px}.plhard{margin:0;padding-left:18px;font-size:14.5px;line-height:1.5}.plhard li{margin:3px 0}
+.rdl{list-style:none;margin:6px 0 18px;padding:0;columns:2 280px;column-gap:24px}.rdl li{break-inside:avoid;padding:3px 0;font-size:14.5px}.rdl li.rd button{color:var(--mute)}.rdl button{text-align:left}.rdg{margin-top:10px}
+.rdend{margin:34px 0 10px;padding:18px 0 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}.rdon{color:var(--ok);border-color:var(--ok)}.rdk{color:var(--ok);font-weight:700}
 .why{font-size:15.5px;line-height:1.55;color:var(--ink);border-left:3px solid var(--acc);padding:4px 0 4px 12px;margin:12px 0 6px}.why b{color:var(--acc)}
 .note .plhl{background:light-dark(#fff3b0,#3a3210);box-shadow:0 0 0 4px light-dark(#fff3b0,#3a3210);border-radius:4px;scroll-margin:120px}.note tr.plhl td{background:light-dark(#fff3b0,#3a3210)}
 .note .plhl[data-hlab]::before{content:attr(data-hlab);display:block;font:600 12px/1.4 system-ui,sans-serif;color:light-dark(#7a5d00,#e8c95a);margin-bottom:2px}.note tr.plhl[data-hlab]::before{display:none}
@@ -406,6 +408,7 @@ function merge(a,b){const o=Object.assign(blank(),a);o.h=Object.assign({},a.h||{
   {const seen=new Set(),L=[];for(const e of [...(a.log||[]),...(b.log||[])]){const k=e[0]+'|'+e[2];if(!seen.has(k)){seen.add(k);L.push(e)}}L.sort((x,y)=>x[2]-y[2]);o.log=L}
   o.pl=Object.assign({},a.pl||{});for(const [k,v] of Object.entries(b.pl||{}))if(!o.pl[k]||(v.t||0)>(o.pl[k].t||0))o.pl[k]=v;
   o.opt=Object.assign({},b.opt||{},a.opt||{});o.nt=Object.assign({},a.nt||{});for(const [k,v] of Object.entries(b.nt||{}))if(!o.nt[k]||(v.t||0)>(o.nt[k].t||0))o.nt[k]=v;
+  o.nr=Object.assign({},a.nr||{});for(const [k,v] of Object.entries(b.nr||{}))if(!o.nr[k]||(v.t||0)>(o.nr[k].t||0))o.nr[k]=v;
   o.sv=Object.assign({},a.sv||{});for(const [k,v] of Object.entries(b.sv||{}))if(!o.sv[k]||(v.t||0)>(o.sv[k].t||0))o.sv[k]=v;
   o.f=[...new Set([...(a.f||[]),...(b.f||[])])];o.ptr=Math.max(a.ptr||0,b.ptr||0);return o}
 async function pushRemote(){if(!DOCREF)return;if(writing){pending=true;return}writing=true;
@@ -503,11 +506,13 @@ function md(src){
   return out}
 function secQs(c,s){return Q.filter(q=>q.T===c&&q.s===s).map(q=>q.id)}
 function noteHTML(c,pre){const secs=D.notes[c]||[];const n=Q.filter(q=>q.T===c).length;
-  return `<p class="hint">Week ${LEC[c].w} · ${esc(c)}</p><h2>${esc(LEC[c].nt)}</h2>
+  const RB=pre==='n'?(isRead(c)?`<button type="button" data-nread="${esc(c)}|0" class="rdon">✓ Read · mark unread</button>`:`<button type="button" data-nread="${esc(c)}|1">Mark as read</button>`):'';
+  return `<p class="hint">Week ${LEC[c].w} · ${esc(c)}${pre==='n'&&isRead(c)?' · <b style="color:var(--ok)">✓ read</b>':''}</p><h2>${esc(LEC[c].nt)}</h2>${RB?`<div style="margin:0 0 10px">${RB}</div>`:''}
   ${pre==='n'&&'speechSynthesis' in window?`<div class="secbar" style="margin-bottom:8px"><button data-nlis="${esc(c)}|0" type="button">🎧 Listen to these notes</button>${voiceSel()}${st.opt&&st.opt.npos&&st.opt.npos.c===c&&st.opt.npos.k>0?`<button data-nres="${esc(c)}" type="button">▶ Resume where I stopped</button>`:''}</div>${VTIP}`:''}
   <div class="secbar"><button class="pri" data-pl="${esc(c)}">Practice all ${n} questions</button>${secs.length>1?`<span>Jump to:</span>${secs.map((s,i)=>`<button class="link" data-jump="${pre}-${i}">${esc(s.h)}</button>`).join('')}`:''}</div>
   ${(()=>{const ids=Object.keys(st.nt||{}).map(Number).filter(id=>Q[id]&&Q[id].T===c&&myNote(id));return ids.length?`<h3>Your notes for this lecture (${ids.length})</h3>${noteCards(ids)}`:''})()}
-  ${secs.map((s,i)=>{const k=secQs(c,i).length;return `<h3 id="${pre}-${i}">${esc(s.h)}</h3>${pre==='n'&&'speechSynthesis' in window?`<button class="link" data-nlis="${esc(c)}|${i}" type="button">🔊 Listen from here</button> `:''}${k?`<button class="link" data-ps="${esc(c)}|${i}">Practice ${k} linked question${k>1?'s':''}</button>`:''}${md(s.md)}${(s.im||[]).map(m=>`<figure class="nfig"><img src="img/${esc(m.f)}.jpg" alt="${esc(m.c)}" loading="lazy" decoding="async" data-zoom="1"><figcaption>${esc(m.c)} · tap to enlarge</figcaption></figure>`).join('')}`}).join('')}`}
+  ${secs.map((s,i)=>{const k=secQs(c,i).length;return `<h3 id="${pre}-${i}">${esc(s.h)}</h3>${pre==='n'&&'speechSynthesis' in window?`<button class="link" data-nlis="${esc(c)}|${i}" type="button">🔊 Listen from here</button> `:''}${k?`<button class="link" data-ps="${esc(c)}|${i}">Practice ${k} linked question${k>1?'s':''}</button>`:''}${md(s.md)}${(s.im||[]).map(m=>`<figure class="nfig"><img src="img/${esc(m.f)}.jpg" alt="${esc(m.c)}" loading="lazy" decoding="async" data-zoom="1"><figcaption>${esc(m.c)} · tap to enlarge</figcaption></figure>`).join('')}`}).join('')}
+  ${pre==='n'?`<div class="rdend">${isRead(c)?`<p style="margin:0"><b style="color:var(--ok)">✓ You've read this lecture.</b> <button type="button" class="link" data-nread="${esc(c)}|0">Mark unread</button></p>`:`<button type="button" class="pri" data-nread="${esc(c)}|1|end">✓ Done: mark this lecture as read</button>`}${(()=>{const L=D.lects.filter(l=>D.notes[l.c]),i=L.findIndex(l=>l.c===c),nx=L.slice(i+1).find(l=>!isRead(l.c));return nx?` <button type="button" data-nl="${esc(nx.c)}">Next unread: ${esc(nx.c+' · '+nx.t)} →</button>`:''})()}</div>`:''}`}
 
 /* ---------- views ---------- */
 const VIEWS=['practice','quiz','results','notes','progress','drugs','flash'];
@@ -828,14 +833,33 @@ function renderResults(){const S=st.ses,ans=S.ids.filter(id=>S.ans[id]!==undefin
 
 /* ---------- notes ---------- */
 let curNote=null;
+/* ---------- notes read tracking: st.nr = {lecture:{r:1|0,t}} ---------- */
+const isRead=c=>!!(st.nr&&st.nr[c]&&st.nr[c].r);
+function setRead(c,v){st.nr=Object.assign({},st.nr);st.nr[c]={r:v?1:0,t:Date.now()};save()}
+const RDV={dim:'w',un:false};
+function lecTops(c){const qs=Q.filter(q=>q&&q.T===c);if(!qs.length)return ['Other'];const n={};for(const q of qs)for(const t of q.tp)n[t]=(n[t]||0)+1;
+  const e=Object.entries(n).sort((a,b)=>b[1]-a[1]);return e.filter(([t,k],i)=>i===0||k/qs.length>=.25).map(([t])=>t)}
+function readHTML(){const L=D.lects.filter(l=>D.notes[l.c]),rd=L.filter(l=>isRead(l.c)).length;
+  const g=new Map(),add=(k,lab,l)=>{if(!g.has(k))g.set(k,{lab,ls:[]});g.get(k).ls.push(l)};
+  for(const l of L){if(RDV.dim==='w')add(l.w,D.weeks[l.w]||'Week '+l.w,l);else if(RDV.dim==='org')add(organ(l.c),ORGN[organ(l.c)]||'Other',l);else for(const t of lecTops(l.c))add(t,t,l)}
+  let gs=[...g.entries()];const ti=t=>{const i=TOPS.indexOf(t);return i<0?99:i};if(RDV.dim==='tp')gs.sort((a,b)=>ti(a[0])-ti(b[0]));else if(RDV.dim==='w')gs.sort((a,b)=>a[0]-b[0]);
+  const when=c=>new Date(st.nr[c].t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  return `<p class="hint">Notes</p><h2>📚 Reading progress</h2><p class="lede" style="margin-bottom:12px">You've read <b>${rd} of ${L.length}</b> lecture note pages. Tap <b>Mark as read</b> at the top or bottom of any note page; tap a lecture below to open it.</p>
+  <div class="bar" style="margin-bottom:16px"><span><b>All lectures</b></span><span class="n">${pct(rd,L.length)}%</span><span class="tr"><i style="width:${pct(rd,L.length)}%;background:var(--ok)"></i></span></div>
+  <div class="vctl"><span class="hint" style="margin:0">Group by:</span><div class="seg">${[['w','Week'],['tp','Subtopic'],['org','Heart · lung · kidney']].map(([k,l])=>`<button type="button" data-rdv="${k}" aria-pressed="${RDV.dim===k}">${l}</button>`).join('')}</div><label class="hint" style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" data-rdu="1" ${RDV.un?'checked':''}> Unread only</label></div>
+  ${RDV.dim==='tp'?'<p class="hint" style="margin-top:0">Each lecture sits under its main subtopic(s), based on its questions, so a lecture can appear more than once.</p>':''}
+  ${gs.map(([k,v])=>{const n=v.ls.length,r=v.ls.filter(l=>isRead(l.c)).length,ls=RDV.un?v.ls.filter(l=>!isRead(l.c)):v.ls;if(!ls.length&&RDV.un)return '';
+    return `<section class="rdg"><div class="bar"><span><b>${esc(v.lab)}</b> <span class="hint" style="margin:0">· ${r}/${n} read</span></span><span class="n">${pct(r,n)}%</span><span class="tr"><i style="width:${pct(r,n)}%;background:var(--ok)"></i></span></div>
+    <ul class="rdl">${ls.map(l=>`<li class="${isRead(l.c)?'rd':''}"><button type="button" class="link" data-nl="${esc(l.c)}">${isRead(l.c)?'✓':'○'} ${esc(l.c+' · '+l.t)}</button>${isRead(l.c)?`<span class="hint" style="margin:0"> · read ${when(l.c)}</span>`:''}</li>`).join('')}</ul></section>`}).join('')}`}
 function renderNotes(){if(!curNote)curNote=noteCount()?'__mine':D.lects.find(l=>D.notes[l.c]).c;
   const f=($('nq')||{}).value||'';const fl=f.toLowerCase();
   const items=D.lects.filter(l=>D.notes[l.c]&&(!fl||(l.nt+' '+l.t+' '+l.c+' '+D.notes[l.c].map(s=>s.h+' '+s.md).join(' ')).toLowerCase().includes(fl)));
   const by={};for(const l of items)(by[l.w]=by[l.w]||[]).push(l);
   if(!$('nq'))$('nside').innerHTML=`<input id="nq" type="search" placeholder="Search notes" aria-label="Search notes"><select id="nsel" aria-label="Choose a lecture"></select><div id="nlist"></div>`;
-  $('nsel').innerHTML=`<option value="__mine" ${curNote==='__mine'?'selected':''}>My notes (${noteCount()})</option>`+Object.keys(by).map(w=>`<optgroup label="${esc(D.weeks[w])}">`+by[w].map(l=>`<option value="${esc(l.c)}" ${l.c===curNote?'selected':''}>${esc(l.c+' · '+l.t)}</option>`).join('')+'</optgroup>').join('');
-  $('nlist').innerHTML=`<button class="mine" data-nl="__mine" aria-current="${curNote==='__mine'}">My notes (${noteCount()})</button>`+Object.keys(by).map(w=>`<h4>${esc(D.weeks[w])}</h4>`+by[w].map(l=>`<button data-nl="${esc(l.c)}" aria-current="${l.c===curNote}">${esc(l.c+' · '+l.t)}</button>`).join('')).join('')||'<p class="hint">No lectures match.</p>';
-  $('note').innerHTML=curNote==='__mine'?myNotesHTML():noteHTML(curNote,'n');if(NA.on)NA.mark()}
+  $('nsel').innerHTML=`<option value="__mine" ${curNote==='__mine'?'selected':''}>My notes (${noteCount()})</option><option value="__read" ${curNote==='__read'?'selected':''}>📚 Reading progress</option>`+Object.keys(by).map(w=>`<optgroup label="${esc(D.weeks[w])}">`+by[w].map(l=>`<option value="${esc(l.c)}" ${l.c===curNote?'selected':''}>${isRead(l.c)?'✓ ':''}${esc(l.c+' · '+l.t)}</option>`).join('')+'</optgroup>').join('');
+  const nrd=D.lects.filter(l=>D.notes[l.c]&&isRead(l.c)).length,ntot=D.lects.filter(l=>D.notes[l.c]).length;
+  $('nlist').innerHTML=`<button class="mine" data-nl="__mine" aria-current="${curNote==='__mine'}">My notes (${noteCount()})</button><button class="mine" data-nl="__read" aria-current="${curNote==='__read'}">📚 Reading progress (${nrd}/${ntot})</button>`+Object.keys(by).map(w=>`<h4>${esc(D.weeks[w])} <span style="font-weight:400">· ${by[w].filter(l=>isRead(l.c)).length}/${by[w].length} read</span></h4>`+by[w].map(l=>`<button data-nl="${esc(l.c)}" aria-current="${l.c===curNote}">${isRead(l.c)?'<span class="rdk" aria-label="read">✓</span> ':''}${esc(l.c+' · '+l.t)}</button>`).join('')).join('')||'<p class="hint">No lectures match.</p>';
+  $('note').innerHTML=curNote==='__mine'?myNotesHTML():curNote==='__read'?readHTML():noteHTML(curNote,'n');if(NA.on)NA.mark()}
 function openNote(c,s,inDrawer,pid){if(!D.notes[c])return;
   if(inDrawer){$('dnote').innerHTML=noteHTML(c,'d');$('drawer').hidden=false;$('drawer').dataset.c=c;const h=$('d-'+s);$('drawer').scrollTop=0;if(h&&s>0){h.classList.add('hl');h.scrollIntoView({block:'start'})}else if(h)h.classList.add('hl');$('d-close').focus();
     if(pid!==undefined&&pid!==''){const m=hlNote('d',s,+pid);if(m)m.scrollIntoView({block:'center'})}return}
@@ -1475,7 +1499,7 @@ function renderProgress(){const s=stats();
   <h3 style="font-size:22px;margin-top:28px">Start over</h3><p class="hint">Clears your question-bank answers and flags on every device (the drug quiz keeps its own history).</p><button id="reset">${resetArm?'Click again to confirm reset':'Reset progress'}</button></div></section></div>`;
   setPT(PTAB,true);paintPlStats();if(PTAB==='chal'){paintChStats();loadChallenges();loadAllChallenges()}xferWire();$('repload').onclick=loadReports;wireOT();wireBoard();
   const pmb=$('pm');if(pmb)pmb.onclick=()=>startSession(shuffle(missed.slice()),'missed');
-  $('reset').onclick=()=>{if(!resetArm){resetArm=true;renderProgress();return}resetArm=false;st={h:{},f:[],ptr:0,ses:null,dh:st.dh,dses:st.dses,nt:st.nt,log:st.log,opt:st.opt,pl:st.pl};lsSet(LKEY(AUTH.uid),JSON.stringify(st));clearTimeout(wTimer);wTimer=null;pushRemote();renderProgress()}}
+  $('reset').onclick=()=>{if(!resetArm){resetArm=true;renderProgress();return}resetArm=false;st={h:{},f:[],ptr:0,ses:null,dh:st.dh,dses:st.dses,nt:st.nt,log:st.log,opt:st.opt,pl:st.pl,nr:st.nr};lsSet(LKEY(AUTH.uid),JSON.stringify(st));clearTimeout(wTimer);wTimer=null;pushRemote();renderProgress()}}
 
 
 /* ---------- drug quiz ---------- */
@@ -1577,6 +1601,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-go]
   else if(d.org!==undefined){if(!d.org)cfg.orgs.clear();else cfg.orgs.has(d.org)?cfg.orgs.delete(d.org):cfg.orgs.add(d.org);renderSetup()}
   else if(d.k!==undefined&&b.classList.contains('opt'))answer(+d.k)
   else if(d.note){const [c,s,pid]=d.note.split('|');openNote(c,+s,view==='quiz'||view==='results'||view==='flash',pid)}
+  else if(d.nread){const [c,v,end]=d.nread.split('|');setRead(c,v==='1');const y=window.scrollY;renderNotes();if(!end)window.scrollTo(0,y);else{const x=document.querySelector('.rdend');if(x)x.scrollIntoView({block:'center'})}}
+  else if(d.rdv){RDV.dim=d.rdv;renderNotes()}
   else if(d.nl){curNote=d.nl;renderNotes();window.scrollTo(0,0)}
   else if(d.jump){const h=$(d.jump);if(h)h.scrollIntoView({block:'start'})}
   else if(d.pl){closeDrawer();startSession(shuffle(Q.filter(q=>q.T===d.pl).map(q=>q.id)),'lecture')}
@@ -1680,6 +1706,7 @@ document.addEventListener('click',e=>{const im=e.target.closest('img[data-zoom]'
 const closeLb=()=>{$('lb').hidden=true;$('lbx').hidden=true};$('lb').onclick=closeLb;$('lbx').onclick=closeLb;$('next').onclick=()=>move(1);$('end').onclick=finish;
 $('flag').onclick=()=>{const id=st.ses.ids[st.ses.i];const k=st.f.indexOf(id);k<0?st.f.push(id):st.f.splice(k,1);save();renderQ()};
 $('d-close').onclick=closeDrawer;$('d-open').onclick=()=>{const c=$('drawer').dataset.c;closeDrawer();view='notes';curNote=c;location.hash='notes';renderNotes()};
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.rdu){RDV.un=e.target.checked;renderNotes()}});
 $('nside').addEventListener('change',e=>{if(e.target.id==='nsel'){curNote=e.target.value;renderNotes()}});
 $('nside').addEventListener('input',e=>{if(e.target.id==='nq'){const v=e.target.value;renderNotes();const i=$('nq');i.value=v;i.focus()}});
 document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.target.matches('input,select,textarea,[contenteditable]'))return;
